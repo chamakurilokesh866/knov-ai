@@ -1,4 +1,3 @@
-import os
 import os, tempfile, unittest
 from rag.feedback import record_feedback, record_preference, export_training
 from rag.images import filter_relevant
@@ -8,9 +7,9 @@ from rag.web import RagWebApp
 class V13(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        os.environ["DOCUMIND_FEEDBACK_PATH"] = self.tmp.name + "/fb.jsonl"
+        os.environ["KNOV_FEEDBACK_PATH"] = self.tmp.name + "/fb.jsonl"
     def tearDown(self):
-        os.environ.pop("DOCUMIND_FEEDBACK_PATH", None); self.tmp.cleanup()
+        os.environ.pop("KNOV_FEEDBACK_PATH", None); self.tmp.cleanup()
     def test_feedback_and_export(self):
         self.assertEqual(record_feedback(
             {"rating":"like","reason":"helpful","question":"q","answer":"a"}, 7)[0], 200)
@@ -54,18 +53,3 @@ class ScriptFix(unittest.TestCase):
             .read_text(encoding="utf-8").splitlines() if l.strip()]
         self.assertGreaterEqual(len(rows), 50)
         self.assertGreaterEqual(len({r["language"] for r in rows}), 12)
-
-
-def setUpModule():
-    # v14.4: unit tests must never call real fallback image
-    # providers; tests for the fallbacks enable them with mocks.
-    global _dm_saved_fallbacks
-    _dm_saved_fallbacks = os.environ.get("IMAGE_FALLBACKS")
-    os.environ["IMAGE_FALLBACKS"] = "off"
-
-
-def tearDownModule():
-    if _dm_saved_fallbacks is None:
-        os.environ.pop("IMAGE_FALLBACKS", None)
-    else:
-        os.environ["IMAGE_FALLBACKS"] = _dm_saved_fallbacks

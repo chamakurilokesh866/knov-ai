@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: documind-ai
+    name: knov-ai
     runtime: python
     plan: free
     buildCommand: "python -m rag eval > /dev/null"

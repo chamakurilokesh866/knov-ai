@@ -1,7 +1,6 @@
-import os
 """Data-quality guards for the shipped corpus, datasets and eval set.
 
-These tests keep the expanded Documind-1B training data honest and
+These tests keep the expanded Knov-1B training data honest and
 usable: no empty or duplicated documents, QA answers grounded in
 their hinted source, a valid labelled eval set, and a model
 artefact whose counts match the data it was trained on.
@@ -20,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CORPUS = ROOT / "data" / "corpus"
 DATASETS = ROOT / "data" / "datasets"
 EVAL = ROOT / "data" / "eval" / "questions.json"
-MODEL = ROOT / "data" / "model" / "documind-1b.json"
+MODEL = ROOT / "data" / "model" / "knov-1b.json"
 
 
 def _qa_rows():
@@ -146,18 +145,3 @@ class EvalAndModelQualityTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-def setUpModule():
-    # v14.4: unit tests must never call real fallback image
-    # providers; tests for the fallbacks enable them with mocks.
-    global _dm_saved_fallbacks
-    _dm_saved_fallbacks = os.environ.get("IMAGE_FALLBACKS")
-    os.environ["IMAGE_FALLBACKS"] = "off"
-
-
-def tearDownModule():
-    if _dm_saved_fallbacks is None:
-        os.environ.pop("IMAGE_FALLBACKS", None)
-    else:
-        os.environ["IMAGE_FALLBACKS"] = _dm_saved_fallbacks

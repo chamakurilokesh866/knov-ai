@@ -1,4 +1,4 @@
-"""DocuMind v6 backend: auth, dashboard CRUD, memory, image generation.
+"""Knov v6 backend: auth, dashboard CRUD, memory, image generation.
 
 Covers the API contract the UI builds against: cookie-session auth
 with CSRF header, chats/documents/memory/stats, auto-memory +
@@ -415,8 +415,7 @@ class TestImageGeneration(V6Base):
                           "working_model": None,
                           "attempted_models": [],
                           "candidate_models": [],
-                          "key_source": None,
-                          "fallback_providers": []})
+                          "key_source": None})
         self.assertEqual(body["images"][0]["generated"], False)
         self.assertEqual(body["images"][0]["retrieved"], True)
         self.assertIn("not AI-generated", body["answer"])
@@ -479,7 +478,6 @@ class TestImageGeneration(V6Base):
         self.assertNotIn("img-secret", json.dumps(body))
 
     def test_imagegen_unconfigured_raises(self):
-        os.environ["IMAGE_FALLBACKS"] = "off"  # v14.4: fallbacks disabled
         with self.assertRaises(ImageGenError) as ctx:
             generate_image("a cat")
         self.assertEqual(ctx.exception.category, "not_configured")
@@ -599,10 +597,10 @@ class TestSupabaseStore(V6Base):
         self.assertEqual(store.kind, "supabase")
         with self.assertRaises(DbError):
             store_from_env({"SUPABASE_URL": "https://proj.supabase.co"})
-        store = store_from_env({"DOCUMIND_DB_PATH": ":memory:"})
+        store = store_from_env({"KNOV_DB_PATH": ":memory:"})
         self.assertEqual(store.kind, "sqlite")
         with self.assertRaises(DbError):
-            store_from_env({"DOCUMIND_DB_PATH": "none"})
+            store_from_env({"KNOV_DB_PATH": "none"})
 
 
 class LiveServer:
@@ -659,7 +657,7 @@ class TestHandlerAuthCsrf(V6Base):
                          "password": "password1", "name": "A"})
             self.assertEqual(status, 201)
             cookie = headers.get("Set-Cookie")
-            self.assertIn("documind_session=", cookie)
+            self.assertIn("knov_session=", cookie)
             self.assertIn("HttpOnly", cookie)
             self.assertIn("SameSite=Lax", cookie)
             self.assertIn("Path=/", cookie)
@@ -683,7 +681,7 @@ class TestHandlerAuthCsrf(V6Base):
                 headers={"Cookie": session})
             self.assertEqual(status, 403)
 
-            csrf = {"Cookie": session, "X-DocuMind-Request": "1"}
+            csrf = {"Cookie": session, "X-Knov-Request": "1"}
             status, _h, body = server.request(
                 "/api/chats", method="POST", payload={}, headers=csrf)
             self.assertEqual(status, 201)
@@ -753,18 +751,3 @@ class TestHandlerAuthCsrf(V6Base):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-def setUpModule():
-    # v14.4: unit tests must never call real fallback image
-    # providers; tests for the fallbacks enable them with mocks.
-    global _dm_saved_fallbacks
-    _dm_saved_fallbacks = os.environ.get("IMAGE_FALLBACKS")
-    os.environ["IMAGE_FALLBACKS"] = "off"
-
-
-def tearDownModule():
-    if _dm_saved_fallbacks is None:
-        os.environ.pop("IMAGE_FALLBACKS", None)
-    else:
-        os.environ["IMAGE_FALLBACKS"] = _dm_saved_fallbacks

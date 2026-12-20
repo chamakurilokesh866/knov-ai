@@ -1,4 +1,4 @@
-"""DocuMind v6 persistence: Supabase Postgres primary, SQLite fallback.
+"""Knov v6 persistence: Supabase Postgres primary, SQLite fallback.
 
 Primary backend is Supabase Postgres reached through its PostgREST
 REST API with stdlib ``urllib`` only. The service-role key comes only
@@ -8,7 +8,7 @@ dashboard); it is never sent to the browser, never asked for in the
 UI/chat, and never logged or echoed in errors/health.
 
 When Supabase env vars are absent, a local SQLite database
-(``DOCUMIND_DB_PATH``, default ``data/documind.db``) provides the
+(``KNOV_DB_PATH``, default ``data/knov.db``) provides the
 exact same interface for development. Both backends implement
 :class:`Store`, so the web layer does not care which is active.
 
@@ -40,7 +40,7 @@ from pathlib import Path
 
 SESSION_TTL_DAYS = 30
 PBKDF2_ITERATIONS = 200_000
-DEFAULT_SQLITE_PATH = "data/documind.db"
+DEFAULT_SQLITE_PATH = "data/knov.db"
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -639,7 +639,7 @@ class SupabaseStore(Store):
             "apikey": self._key,
             "Authorization": f"Bearer {self._key}",
             "Accept": "application/json",
-            "User-Agent": "DocuMindAI/6.0",
+            "User-Agent": "KnovAI/6.0",
         }
         data = None
         if payload is not None:
@@ -939,7 +939,7 @@ class SupabaseStore(Store):
 def store_from_env(env: dict | None = None) -> Store:
     """Supabase when configured, else the SQLite dev fallback.
 
-    ``DOCUMIND_DB_PATH`` of ``none``/``off`` disables persistence
+    ``KNOV_DB_PATH`` of ``none``/``off`` disables persistence
     (raises DbError('config')); the web layer then reports
     ``db: "none"`` and guest mode keeps working.
     """
@@ -952,7 +952,7 @@ def store_from_env(env: dict | None = None) -> Store:
         # Half-configured: fail loudly as "none" rather than silently
         # writing production accounts into an ephemeral SQLite file.
         raise DbError("config")
-    path = (env.get("DOCUMIND_DB_PATH") or "").strip() or DEFAULT_SQLITE_PATH
+    path = (env.get("KNOV_DB_PATH") or "").strip() or DEFAULT_SQLITE_PATH
     if path.lower() in ("none", "off", "disabled"):
         raise DbError("config")
     return SqliteStore(path)

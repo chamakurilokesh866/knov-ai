@@ -1,4 +1,4 @@
-"""DocuMind AI.
+"""Knov AI.
 
 Document & world-knowledge assistant in English, German and
 Indian languages (Hindi, Telugu, Tamil, Kannada, Malayalam,
@@ -32,4 +32,4 @@ __all__ = [
     "classify",
 ]
 
-__version__ = "16.0.0"
+__version__ = "14.2.0"

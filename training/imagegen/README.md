@@ -1,7 +1,7 @@
 # VisionMind-1B — text-to-image LoRA training on Kaggle
 
-VisionMind-1B is the image-generation companion to Documind-1B /
-CodeMind-1B in the WiseNtry / DocuMind ecosystem. It is a **LoRA
+VisionMind-1B is the image-generation companion to Knov-1B /
+CodeMind-1B in the WiseNtry / Knov ecosystem. It is a **LoRA
 fine-tune of an open Stable Diffusion 1.5-class base model**,
 trained on a free Kaggle GPU. Budget: €0.
 
@@ -176,11 +176,11 @@ Deployment paths:
 2. **Hugging Face** — push the adapter as its own repo with a
    model card (`base_model: stable-diffusion-v1-5/...`, licence
    `creativeml-openrail-m`). Token via Kaggle Secrets only.
-3. **API for WiseNtry/DocuMind** — serve base+LoRA behind an
+3. **API for WiseNtry/Knov** — serve base+LoRA behind an
    OpenAI-compatible `POST /images/generations` endpoint
    (FastAPI + diffusers on any GPU host) and point the app's
    `IMAGE_BASE_URL` / `IMAGE_MODEL=visionmind-1b` env vars at it.
-   The DocuMind backend already speaks this protocol
+   The Knov backend already speaks this protocol
    (`rag/imagegen.py`); no app code change needed. Add a prompt
    blocklist, per-user rate limits and an "AI-generated" label in
    the serving layer.

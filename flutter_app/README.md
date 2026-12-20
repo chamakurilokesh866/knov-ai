@@ -1,207 +1,120 @@
-# Documind Flutter client
+# Knov AI — Flutter client
 
-Cross-platform client for [Documind AI](https://documind-ai-h4cm.onrender.com). It talks to the same HTTP API as the web UI: streaming chat, model modes, sticky reply language, image generation with a progress placeholder, document upload, follow-up suggestions, Student Hub, Studio, and the document tools.
+Cross-platform client (Android, iOS, Windows, macOS, Linux, Web) for the
+Knov AI backend in this repo. It talks to the real HTTP API in
+`rag/web.py` — no invented endpoints, and **no API keys in the app**
+(all keys stay on the server).
 
-Supported targets:
+Default backend: `https://knov-ai-h4cm.onrender.com`
+(change it in **Settings → Backend URL**, or build with
+`--dart-define=KNOV_BACKEND=https://your-server` … note: the in-app
+setting is the supported way; the default is compiled in).
 
-| Target | In this repo | How you run it |
-| --- | --- | --- |
-| Android | yes | debug APK from CI, or `flutter run` |
-| iOS | project files, no signing | needs Lokesh's Apple team |
-| Web | yes | same-origin only (see below) |
-| Linux | yes | `flutter run -d linux` |
-| Windows | project files | `flutter run -d windows` |
-| macOS | project files, no signing | needs Lokesh's Apple team |
+## Features
 
-The Python server is unchanged. Guest chat does not need an account. Chats are stored on the device.
+- Streaming chat (`POST /api/ask/stream`, SSE meta/progress/delta/done)
+  with a non-streaming `/api/ask` fallback on network failure.
+- Model modes: Auto, Knov-1B, CodeMind-1B, VisionMind-1B,
+  ResearchMind-1B, DeepSeek (labelled third-party).
+- Reply language that sticks (sent as `reply_language` on every
+  request): English, Hindi, Telugu, Tamil, Kannada, Malayalam, Marathi,
+  Bengali, Gujarati, Punjabi, Odia, Assamese, Urdu, Sanskrit, German,
+  or Auto (script + romanized-input detection on the server).
+- Image generation with a progress placeholder animating to 100%
+  (server progress events), then the generated image; retrieved images
+  are labelled "Retrieved", never presented as generated.
+- PDF / DOCX / TXT / MD / CSV / JSON upload (`POST /api/upload`,
+  base64) via the system file picker.
+- Dynamic follow-up suggestion chips from the server response.
+- Student Hub: college predictor + scholarships. There is no
+  student-hub API on the server, so these screens send structured
+  prompts to `/api/ask` and are clearly labelled **AI guidance, not
+  official data** — always verify on official counselling/NSP sites.
+- Material 3, custom teal theme, dark/light/system, iOS-style Liquid
+  Glass (translucent blurred chrome/cards, specular borders; default
+  on iOS/macOS, toggle in Settings), real Knov logo (`assets/knov-logo.png`, icon mark `assets/knov-icon.png`) + Material vector icons; regenerate platform icons/splash with `python3 tool/generate_icons.py`
+  only (no emojis anywhere in the UI), markdown + code
+  rendering, copy/share, pinch-zoom image viewer, chat history saved
+  locally (shared_preferences), drawer on phones / sidebar on
+  tablet & desktop, safe areas + keyboard handling.
+- Render cold-start friendly: "Waking the server…" banner with retry.
 
-## Requirements
+## Run it
 
-- Flutter 3.50 or newer (stable), Dart 3.14
-- For Android: Android SDK 35, a JDK 17
-- For Linux desktop: `clang`, `cmake`, `ninja`, `pkg-config`, GTK 3 (`libgtk-3-dev`)
+Prerequisites: [Flutter stable](https://docs.flutter.dev/get-started/install)
+(3.x) and, per platform, Android Studio/SDK, Xcode (iOS/macOS, on a Mac),
+or the desktop toolchains (`flutter doctor` tells you what's missing).
 
 ```bash
 cd flutter_app
 flutter pub get
+flutter run                 # connected device / emulator
+flutter run -d chrome       # web
+flutter run -d linux        # or windows / macos
 ```
 
-## Backend URL
+Point at a local backend: run `python -m rag serve --port 8000` in the
+repo root, then set Settings → Backend URL to `http://localhost:8000`
+(use `http://10.0.2.2:8000` from the Android emulator).
 
-The default is `https://documind-ai-h4cm.onrender.com`.
-
-Change it in the app under **Settings → Backend URL**, or at build time:
+## Build
 
 ```bash
-flutter run --dart-define=DOCUMIND_API_BASE=http://127.0.0.1:8000
+flutter build apk --debug        # build/app/outputs/flutter-apk/app-debug.apk
+flutter build apk --release      # release APK (signing below)
+flutter build appbundle --release  # Play Store bundle (.aab)
+flutter build web                # build/web/
+flutter build linux              # build/linux/x64/release/bundle/
+flutter build windows            # on Windows
+flutter build macos              # on macOS
+flutter build ios --release      # on macOS, needs signing (below)
+flutter build ipa                # App Store / TestFlight archive
 ```
 
-Use `same-origin` on web when the Flutter build is served from the Documind host (or a reverse proxy in front of it):
+CI (`.github/workflows/flutter.yml`) builds the Android debug APK, web
+and Linux bundles on every push/PR touching `flutter_app/**` and uploads
+them as artifacts.
+
+### Android release signing
+
+1. Create a keystore:
+   `keytool -genkey -v -keystore ~/knov.jks -keyalg RSA -keysize 2048 -validity 10000 -alias knov`
+2. Create `android/key.properties` (never commit it):
+   ```
+   storeFile=/absolute/path/knov.jks
+   storePassword=…
+   keyAlias=knov
+   keyPassword=…
+   ```
+3. In `android/app/build.gradle.kts`, load `key.properties` and use it in
+   `signingConfigs.release` (see Flutter docs "Sign the app"), then
+   `flutter build appbundle --release`.
+
+Without `key.properties` the release build falls back to the debug key —
+fine for testing, not for the Play Store.
+
+### iOS / macOS signing (Apple account required)
+
+You need a Mac with Xcode and an Apple ID (free account works for
+running on your own device; a paid Apple Developer account is needed
+for TestFlight/App Store).
+
+1. `open ios/Runner.xcworkspace` (or `macos/Runner.xcworkspace`).
+2. Select the **Runner** target → **Signing & Capabilities** →
+   tick **Automatically manage signing** → choose your **Team**.
+3. Change the bundle identifier if Xcode says it's taken
+   (`com.knov.knovAi` by default).
+4. Run from Xcode, or from the CLI:
+   `flutter run -d <your-iphone>` / `flutter build ipa`.
+5. For TestFlight/App Store: `flutter build ipa`, then upload
+   `build/ios/ipa/*.ipa` with Transporter or Xcode Organizer.
+
+## Tests
 
 ```bash
-flutter build web --dart-define=DOCUMIND_API_BASE=same-origin
-```
-
-### Render cold starts
-
-The free Render service sleeps after about 15 minutes. The first request can take up to a minute and may come back as a gateway timeout. The app shows a waking banner with **Retry** instead of a blank error. Health checks wait up to 90 seconds.
-
-### Web and CORS
-
-The Python server does not send `Access-Control-Allow-Origin` (OPTIONS returns 405). That is intentional.
-
-- Android, iOS, Windows, macOS and Linux call the API directly. CORS does not apply.
-- A browser build can call the API only when the page and the API share an origin. Opening the web build from another host, or from `flutter run -d chrome` against the Render URL, is blocked by the browser.
-
-To try the web UI against the live server, put a same-origin proxy in front of both the static files and `/api`.
-
-## Run
-
-```bash
-cd flutter_app
-flutter run                       # the connected phone, or the desktop default
-flutter run -d chrome             # web, subject to CORS
-flutter run -d linux
-flutter run -d windows
-flutter run -d macos
-```
-
-Phone layout uses a drawer. At 900px and wider the navigation stays in a sidebar. The composer moves with the keyboard, and the thread list is a reversed `ListView.builder` so scrolling stays cheap while answers stream.
-
-## What the app calls
-
-These are the routes the server actually implements. The client does not invent paths.
-
-| Feature | Request |
-| --- | --- |
-| Health / languages / model list | `GET /api/health` |
-| Streaming answer | `POST /api/ask/stream` (SSE: `meta`, `progress`, `delta`, `done`) |
-| Non-streaming fallback | `POST /api/ask` |
-| Upload PDF, text, docx, image | `POST /api/upload` (`content_base64` or `text`, plus `session_id`) |
-| Image OCR, then index the text | `POST /api/ocr` then `/api/upload` |
-| Add a web page | `POST /api/link` |
-| Library | `GET /api/sources?session_id=` |
-| Clear guest uploads | `DELETE /api/session?session_id=` |
-| Feedback | `POST /api/feedback` (`rating`: `up` or `down`) |
-| Export | `POST /api/export` (`markdown`, `pdf`, `share_card`) |
-| Student Hub | `GET /api/student/meta`, `POST /api/student/schemes`, `/predict`, `/plan` |
-| Studio | `GET /api/studio/meta`, `POST /api/studio/document`, `/api/studio/draft`, `GET /api/download/{id}` |
-| X-ray, CV match, flashcards | `POST /api/xray`, `/api/cv-match`, `/api/exam` |
-| Study quiz | `POST /api/study` |
-| Agent team / compare | `POST /api/team`, `/api/compare` |
-| Account | `POST /api/auth/signup`, `/api/auth/login`, `/api/auth/logout`, `GET /api/auth/me` |
-| Memory | `GET/POST /api/memory`, `DELETE /api/memory/{id}` |
-
-Signed-in mutations send `X-DocuMind-Request: 1` and the `documind_session` cookie. Guests work without either; the app sends the header anyway, the same way the web UI does.
-
-Ask bodies use the fields the server validates: `question`, `model` (`auto`, `documind-1b`, `codemind-1b`, `visionmind-1b`, `researchmind-1b`, `deepseek`), `top_k`, `session_id`, `history`, `images`, `reply_language`, `privacy_mode`, `learn_consent`, optional `source` and `regenerate`.
-
-Image prompts show a placeholder that eases toward 95% (server `progress` events can push it) and jumps to 100% when the picture arrives.
-
-Voice input on the website uses the browser speech API when the server has no token. This client does not record audio. Scanned PDFs that need a browser rasteriser are the same: paste the text, or upload a text-based PDF.
-
-## Android release APK
-
-CI uploads a **debug** APK (no upload key). A release APK needs a keystore you keep private.
-
-```bash
-keytool -genkey -v -keystore upload-keystore.jks -keyalg RSA \
-  -keysize 2048 -validity 10000 -alias upload
-```
-
-Create `flutter_app/android/key.properties` (do not commit it):
-
-```
-storePassword=...
-keyPassword=...
-keyAlias=upload
-storeFile=/absolute/path/upload-keystore.jks
-```
-
-Point `android/app/build.gradle.kts` `release.signingConfig` at that keystore, then:
-
-```bash
-flutter build apk --release
-flutter build appbundle --release
-```
-
-Outputs:
-
-- `build/app/outputs/flutter-apk/app-release.apk`
-- `build/app/outputs/bundle/release/app-release.aab`
-
-`minSdk` follows the Flutter default. The manifest allows cleartext HTTP so a LAN backend works; the default server is HTTPS.
-
-Install a debug build with:
-
-```bash
-flutter build apk --debug
-adb install build/app/outputs/flutter-apk/app-debug.apk
-```
-
-## iOS and macOS
-
-The `ios/` and `macos/` projects are in the tree. They are not signed here because that needs Lokesh's Apple Developer account. GitHub's Ubuntu runners cannot produce an App Store IPA.
-
-### iOS (IPA)
-
-1. Open `flutter_app/ios/Runner.xcworkspace` in Xcode on a Mac.
-2. Select the **Runner** target → **Signing & Capabilities**.
-3. Choose Lokesh's Team and a unique bundle id if `ai.documind.documind` is taken.
-4. From `flutter_app`:
-
-```bash
-flutter build ipa --release
-```
-
-The `.ipa` is under `build/ios/ipa/`. Xcode's **Product → Archive**, then **Distribute App**, is the other path (TestFlight or Ad Hoc).
-
-`NSAllowsArbitraryLoads` is on so a custom `http://` backend works. App Store review may ask you to narrow that to the Render host if you ship only HTTPS.
-
-### macOS
-
-1. Open `flutter_app/macos/Runner.xcworkspace` in Xcode.
-2. Select the **Runner** target → **Signing & Capabilities** → Lokesh's Team.
-3. The entitlements already allow outbound network and user-selected files (uploads).
-
-```bash
-flutter build macos --release
-```
-
-The app is `build/macos/Build/Products/Release/documind.app`. Notarize it with `notarytool` before sharing it outside the team.
-
-## Linux, Windows, web builds
-
-```bash
-flutter build linux --release
-flutter build windows --release
-flutter build web --release
-```
-
-Linux bundle: `build/linux/x64/release/bundle/`.
-
-Web output: `build/web/`. Host it on the same origin as the API, or behind a proxy that forwards `/api`.
-
-## Checks
-
-```bash
-cd flutter_app
 flutter analyze
 flutter test
 ```
 
-From the repo root, the Python suite is unchanged:
-
-```bash
-python3 -m unittest discover -s tests
-```
-
-## CI
-
-`.github/workflows/flutter.yml` analyzes, runs the widget tests, and uploads:
-
-- Android debug APK
-- Web build
-- Linux desktop bundle
-
-iOS and macOS are not built in CI.
+The Python backend is untouched; from the repo root
+`python3 -m unittest discover -s tests` still passes.

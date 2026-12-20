@@ -1,4 +1,3 @@
-import os
 """Tests for v1.1: fuzzy/phrase retrieval, datasets, web UI/API."""
 
 import json
@@ -252,7 +251,7 @@ class TestWebApp(unittest.TestCase):
         try:
             with urllib.request.urlopen(base + "/", timeout=5) as response:
                 page = response.read().decode("utf-8")
-            self.assertIn("DocuMind AI", page)
+            self.assertIn("Knov AI", page)
             with urllib.request.urlopen(base + "/api/health", timeout=5) as r:
                 self.assertEqual(json.loads(r.read())["status"], "ok")
             request = urllib.request.Request(
@@ -274,18 +273,3 @@ class TestWebApp(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-def setUpModule():
-    # v14.4: unit tests must never call real fallback image
-    # providers; tests for the fallbacks enable them with mocks.
-    global _dm_saved_fallbacks
-    _dm_saved_fallbacks = os.environ.get("IMAGE_FALLBACKS")
-    os.environ["IMAGE_FALLBACKS"] = "off"
-
-
-def tearDownModule():
-    if _dm_saved_fallbacks is None:
-        os.environ.pop("IMAGE_FALLBACKS", None)
-    else:
-        os.environ["IMAGE_FALLBACKS"] = _dm_saved_fallbacks

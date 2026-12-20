@@ -1,4 +1,4 @@
-"""DocuMind v7: Truth Score, X-Ray, CV Match, tri-lingual,
+"""Knov v7: Truth Score, X-Ray, CV Match, tri-lingual,
 Agent Team poster, Memory Timeline, Exam Mode, WhatsApp stub,
 Privacy Mode, Citation Graph."""
 
@@ -91,9 +91,9 @@ class TestFeatures(unittest.TestCase):
     def test_whatsapp_parse(self):
         payload = {"entry": [{"changes": [{"value": {"messages": [
             {"from": "49123", "id": "w1",
-             "text": {"body": "Hello DocuMind"}}]}}]}]}
+             "text": {"body": "Hello Knov"}}]}}]}]}
         msgs = parse_whatsapp_payload(payload)
-        self.assertEqual(msgs[0]["text"], "Hello DocuMind")
+        self.assertEqual(msgs[0]["text"], "Hello Knov")
 
 
 class TestV7Endpoints(unittest.TestCase):
@@ -101,7 +101,7 @@ class TestV7Endpoints(unittest.TestCase):
         self.app = small_app()
         self._saved = {k: os.environ.get(k) for k in
                        ("NVIDIA_API_KEY", "IMAGE_API_KEY",
-                        "WHATSAPP_VERIFY_TOKEN", "IMAGE_FALLBACKS")}
+                        "WHATSAPP_VERIFY_TOKEN")}
         for k in self._saved:
             os.environ.pop(k, None)
 
@@ -139,13 +139,12 @@ class TestV7Endpoints(unittest.TestCase):
         self.assertEqual(status, 400)
 
     def test_poster_pipeline_honest_without_image_key(self):
-        os.environ["IMAGE_FALLBACKS"] = "off"  # v14.4: fallbacks disabled
         status, body = self.app.poster(
             None, {"topic": "Kidney health camp"})
         self.assertEqual(status, 200)
         poster = body["poster"]
         self.assertEqual(poster["agents"],
-                         ["Documind-1B", "VisionMind-1B"])
+                         ["Knov-1B", "VisionMind-1B"])
         self.assertIsNone(poster["image"])
         self.assertEqual(poster["image_error"], "not_configured")
         self.assertTrue(poster["headline"])
@@ -229,25 +228,10 @@ class TestV7Endpoints(unittest.TestCase):
                        "Trust Panel", "Citation Graph",
                        "Offline Privacy Mode", "reply-language",
                        "తెలుగు", "SpeechRecognition",
-                       "speechSynthesis", "documind_srs",
+                       "speechSynthesis", "knov_srs",
                        "whatsapp-status"):
             self.assertIn(marker, INDEX_HTML, marker)
 
 
 if __name__ == "__main__":
     unittest.main()
-
-
-def setUpModule():
-    # v14.4: unit tests must never call real fallback image
-    # providers; tests for the fallbacks enable them with mocks.
-    global _dm_saved_fallbacks
-    _dm_saved_fallbacks = os.environ.get("IMAGE_FALLBACKS")
-    os.environ["IMAGE_FALLBACKS"] = "off"
-
-
-def tearDownModule():
-    if _dm_saved_fallbacks is None:
-        os.environ.pop("IMAGE_FALLBACKS", None)
-    else:
-        os.environ["IMAGE_FALLBACKS"] = _dm_saved_fallbacks

@@ -35,6 +35,7 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 from .ingest import Chunk, Document, chunk_document, is_squad_payload, squad_documents
+from .ocr_benchmark import normalize_ocr_text
 from .retrieval import HybridRetriever
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB per file
@@ -55,6 +56,22 @@ IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".ti
 SUPPORTED_SUFFIXES = TEXT_SUFFIXES | IMAGE_SUFFIXES | {".pdf", ".docx"}
 
 _SESSION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+
+
+def clean_ocr_text(text: str) -> str:
+    """Conservative cleanup for browser-OCR text before indexing.
+
+    Native-script digits become ASCII, ``₨`` becomes ``₹``, broken
+    spacing around numeric separators is joined and digit/letter
+    confusions are repaired only inside numeric tokens
+    (``₹l2,5OO`` -> ``₹12,500``, ``l5/O1/2O26`` -> ``15/01/2026``);
+    ordinary words and short codes are left alone.  Applied only
+    when a document is added with ``kind="ocr"`` -- pasted or
+    file-extracted text is indexed exactly as supplied.
+    """
+    lines = [line.strip() for line in
+             normalize_ocr_text(text).splitlines()]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
 class UploadError(ValueError):
@@ -565,7 +582,13 @@ class SessionStore:
     def add_document(
         self, session_id: str, filename: str, text: str, *, kind: str = "upload"
     ) -> dict:
-        """Chunk and index one uploaded document. Returns its metadata."""
+        """Chunk and index one uploaded document. Returns its metadata.
+
+        ``kind="ocr"`` runs :func:`clean_ocr_text` first; every
+        other kind is indexed verbatim.
+        """
+        if kind == "ocr":
+            text = clean_ocr_text(text)
         text = text.strip()
         if not text:
             raise UploadError("No text could be extracted from that file.")

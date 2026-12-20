@@ -4,7 +4,7 @@ All drafts: `RUN=False` default, licence must be re-verified on official HF card
 
 | Notebook | Model | Purpose |
 |---|---|---|
-| `qwen35_2b_chat_sft.ipynb` | Qwen/Qwen3.5-2B | Qwen3.5-2B chat SFT (Documind next base) |
+| `qwen35_2b_chat_sft.ipynb` | Qwen/Qwen3.5-2B | Qwen3.5-2B chat SFT (Knov next base) |
 | `qwen_coder_codemind.ipynb` | Qwen/Qwen2.5-Coder-3B-Instruct | Qwen Coder CodeMind SFT |
 | `bge_m3_embeddings.ipynb` | BAAI/bge-m3 | bge-m3 embeddings fine-tune (retrieval) |
 | `donut_ocr.ipynb` | naver-clova-ix/donut-base | Donut document OCR fine-tune |

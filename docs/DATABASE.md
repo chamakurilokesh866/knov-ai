@@ -1,4 +1,4 @@
-# DocuMind AI — Database
+# Knov AI — Database
 
 ## Today
 Two interchangeable stores behind one interface (`rag/db.py`):
@@ -9,8 +9,8 @@ Two interchangeable stores behind one interface (`rag/db.py`):
   Supabase SQL editor and setting `SUPABASE_URL` +
   `SUPABASE_SERVICE_ROLE_KEY` in Render (never in browser/git/chat).
   Verify `GET /api/health` → `features.db == "supabase"`.
-- **SQLite fallback** (local/dev): `DOCUMIND_DB_PATH`, default
-  `data/documind.db`. On Render the disk is ephemeral, so accounts
+- **SQLite fallback** (local/dev): `KNOV_DB_PATH`, default
+  `data/knov.db`. On Render the disk is ephemeral, so accounts
   need Supabase in production. Half-configured Supabase → auth
   returns 503 rather than silently losing data.
 
@@ -28,7 +28,7 @@ Original file bytes are not stored — extracted text only.
 Guest chats/documents live in browser localStorage / server
 memory (session TTL ~2h), never in the DB. Privacy Mode skips
 DB/memory entirely. Pinned chats (v12) are a browser preference
-(`documind_pinned_chats`), not yet a DB column.
+(`knov_pinned_chats`), not yet a DB column.
 
 ## Security model
 RLS enabled on every table with **no** anon/authenticated

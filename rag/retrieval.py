@@ -155,7 +155,7 @@ class HybridRetriever:
         {"skills", "required", "role", "company", "fintech"}
     )
 
-    # Documind-1B learned weights are a gentle nudge, never a
+    # Knov-1B learned weights are a gentle nudge, never a
     # ranking override: at most +4% fused score from term weights,
     # and only strong learned expansions join the query.
     TERM_WEIGHT_BOOST_CAP = 0.04
@@ -166,7 +166,7 @@ class HybridRetriever:
         self, chunks: list[Chunk],
         model: ModelArtefact | dict | None = None,
     ):
-        """``model``: None loads the shipped Documind-1B artefact;
+        """``model``: None loads the shipped Knov-1B artefact;
         pass ``{}`` to disable learned weights (plain BM25+TF-IDF,
         used by training itself), or a ModelArtefact/dict to apply
         a specific artefact."""
@@ -200,7 +200,7 @@ class HybridRetriever:
         """
         terms = expand_query(query)
         seen = set(terms)
-        # Documind-1B learned expansions: terms that co-occurred with
+        # Knov-1B learned expansions: terms that co-occurred with
         # this question term in training answers (see rag/train.py).
         if self.model and self.model.expansions:
             for token in tokenize(query):

@@ -1,13 +1,13 @@
 """ResearchMind-1B engine selection and Perplexity Sonar client (v11).
 
-ResearchMind-1B is DocuMind's own research agent/persona.  It is not
+ResearchMind-1B is Knov's own research agent/persona.  It is not
 a claim that Perplexity Sonar is available through NVIDIA NIM: Sonar
 is a separate, paid Perplexity API product.  When the operator sets
 ``PERPLEXITY_API_KEY`` in the server environment, ResearchMind uses
 Perplexity's OpenAI-compatible chat endpoint (default model
 ``sonar``, override with ``PERPLEXITY_MODEL``) and returns its web
 citations.  Without that key the web layer falls back to the
-configured NVIDIA/other server AI plus DocuMind retrieval and image
+configured NVIDIA/other server AI plus Knov retrieval and image
 search, and health/Settings disclose which engine is active.
 
 Keys are read only from the server environment, never accepted from
@@ -31,7 +31,7 @@ PERPLEXITY_DEFAULT_BASE_URL = "https://api.perplexity.ai"
 PERPLEXITY_DEFAULT_MODEL = "sonar"
 
 RESEARCH_SYSTEM_PROMPT = (
-    "You are ResearchMind-1B, the research agent of DocuMind AI, "
+    "You are ResearchMind-1B, the research agent of Knov AI, "
     "built by Lokesh Chamakuri for people all over the world — "
     "many users are in India, so prefer Indian context, sources, "
     "prices in rupees and examples when the question is about "
@@ -64,7 +64,7 @@ RESEARCH_SYSTEM_PROMPT = (
 # facts (live prices, tomorrow's lottery) may be declined, and
 # then only that part.
 RESEARCH_GENERAL_SYSTEM_PROMPT = (
-    "You are ResearchMind-1B, the research agent of DocuMind AI, "
+    "You are ResearchMind-1B, the research agent of Knov AI, "
     "built by Lokesh Chamakuri for people all over the world — "
     "many users are in India, so use Indian context and examples "
     "when they fit, without assuming every user is Indian. Live "
@@ -296,7 +296,7 @@ def call_perplexity(
         headers={
             "Content-Type": "application/json",
             "Accept": "application/json",
-            "User-Agent": "DocuMind-AI/11.0",
+            "User-Agent": "Knov-AI/11.0",
             "Authorization": f"Bearer {config.api_key}",
         },
         method="POST",

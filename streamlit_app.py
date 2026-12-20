@@ -30,8 +30,8 @@ def load_retriever() -> HybridRetriever:
 
 
 def main() -> None:
-    st.set_page_config(page_title="DocuMind AI", page_icon="🎓")
-    st.title("DocuMind AI")
+    st.set_page_config(page_title="Knov AI", page_icon="🎓")
+    st.title("Knov AI")
     st.caption(
         "Hybrid BM25 + TF-IDF retrieval · citations · abstention · EN/DE. "
         "Answers come only from the corpus documents and datasets."

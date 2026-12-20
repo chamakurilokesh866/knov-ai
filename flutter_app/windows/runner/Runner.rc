@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "ai.documind" "\0"
-            VALUE "FileDescription", "documind" "\0"
+            VALUE "CompanyName", "com.knov" "\0"
+            VALUE "FileDescription", "knov_ai" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "documind" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 ai.documind. All rights reserved." "\0"
-            VALUE "OriginalFilename", "documind.exe" "\0"
-            VALUE "ProductName", "documind" "\0"
+            VALUE "InternalName", "knov_ai" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 com.knov. All rights reserved." "\0"
+            VALUE "OriginalFilename", "knov_ai.exe" "\0"
+            VALUE "ProductName", "knov_ai" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

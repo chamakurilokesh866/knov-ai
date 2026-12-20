@@ -1,15 +1,15 @@
-"""Documind-1B artefact loading.
+"""Knov-1B artefact loading.
 
-Documind-1B is *not* a neural language model. It is a small JSON
+Knov-1B is *not* a neural language model. It is a small JSON
 artefact of statistics learned from QA data by ``rag/train.py``
 (term weights, query-expansion weights and a calibrated abstention
 threshold) that the BM25 + TF-IDF retriever and the confidence gate
 apply at runtime. See ``rag/train.py`` for the honest description of
 what is learned and how.
 
-The shipped artefact lives at ``data/model/documind-1b.json`` and can
+The shipped artefact lives at ``data/model/knov-1b.json`` and can
 be regenerated with ``python -m rag train``. Set the environment
-variable ``DOCUMIND_MODEL_PATH`` to load a different artefact, or to
+variable ``KNOV_MODEL_PATH`` to load a different artefact, or to
 an empty string to disable the artefact entirely (plain v2 behaviour).
 A missing or malformed artefact is never fatal: the system falls
 back to the built-in defaults.
@@ -22,8 +22,8 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
-MODEL_NAME = "Documind-1B"
-MODEL_ID = "documind-1b"
+MODEL_NAME = "Knov-1B"
+MODEL_ID = "knov-1b"
 CODEMIND_NAME = "CodeMind-1B"  # coding agent (v5)
 CODEMIND_ID = "codemind-1b"
 VISIONMIND_NAME = "VisionMind-1B"  # image generation agent (v6.1)
@@ -36,10 +36,10 @@ GPT_OSS_NAME = "gpt-oss-20b (third-party)"  # OpenAI open-weight, not ChatGPT
 GPT_OSS_ID = "gpt-oss"
 AGENT_MODES = ("auto", MODEL_ID, CODEMIND_ID, VISIONMIND_ID,
                RESEARCHMIND_ID, DEEPSEEK_ID, GPT_OSS_ID)
-COMING_SOON_MODELS = {"documind-2b": "Documind-2B", "documind-3b": "Documind-3B"}
+COMING_SOON_MODELS = {"knov-2b": "Knov-2B", "knov-3b": "Knov-3B"}
 
 DEFAULT_MODEL_PATH = (
-    Path(__file__).resolve().parent.parent / "data" / "model" / "documind-1b.json"
+    Path(__file__).resolve().parent.parent / "data" / "model" / "knov-1b.json"
 )
 
 # Built-in abstention threshold, used when no artefact is present.
@@ -114,7 +114,7 @@ def load_model(path: str | Path | None = None) -> ModelArtefact | None:
     use built-in defaults, so a bad artefact can never break serving.
     """
     if path is None:
-        env_path = os.environ.get("DOCUMIND_MODEL_PATH")
+        env_path = os.environ.get("KNOV_MODEL_PATH")
         if env_path is not None:
             if not env_path.strip():
                 return None  # explicitly disabled

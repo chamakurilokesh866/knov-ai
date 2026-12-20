@@ -1,4 +1,4 @@
-"""DocuMind v14: language/script/task analysis, conversation
+"""Knov v14: language/script/task analysis, conversation
 correction detection, and answer verification.
 
 Root cause of the Lokesh/Telugu failure: language, script and task
@@ -17,10 +17,22 @@ This module is the dedicated layer that fixes that permanently:
   instruction compliance, context consistency and grounding.
   Factual correctness is reported as *not independently verified*
   unless cited evidence exists — never as a fabricated score.
+- Arithmetic/consistency checks recompute explicit claims in the
+  answer (equations, percentages, averages, listed totals) and
+  completeness checks look for missing requested parts/formats
+  (multi-part questions, pros/cons, list counts, table/example/
+  step requests, truncation, placeholders). Both are conservative:
+  only machine-checkable claims are judged, and "no claim found"
+  is reported as unknown, never as a fabricated pass score.
+- A reasoning check rejects leaked private chain-of-thought
+  (``<think>`` blocks, scratch-work headings); concise checkable
+  justification (formula, key steps, evidence) is welcome.
 """
 
 from __future__ import annotations
 
+import ast
+import math
 import re
 from dataclasses import dataclass, field
 
@@ -295,6 +307,586 @@ def _aspect_missing(question: str, answer: str) -> str:
     return ""
 
 
+# ------------------------------------------------------------------
+# Arithmetic / consistency verification
+# ------------------------------------------------------------------
+# Numbers with Western (100,000) or Indian (1,00,000) grouping.
+_NUM = r"[+-]?(?:\d{1,3}(?:,\d{2,3})+|\d+)(?:\.\d+)?"
+_CUR = r"(?:₹|Rs\.?|INR|\$|€|£|USD|EUR|GBP)"
+_APPROX = (r"(?:≈|~|about|approx\.?|approximately|roughly|around|"
+           r"nearly)")
+_ATOM = rf"(?:{_CUR}\s*)?{_NUM}\s*%?"
+_OP = r"(?:\+|-|\*|/|×|÷|x|X)"
+_EXPR = rf"{_ATOM}(?:\s*{_OP}\s*{_ATOM})+"
+# "is/equals" form: no bare "-" or "/" (ranges/dates read that way).
+_EXPR_IS = (rf"{_ATOM}(?:\s*(?:\+|\*|×|÷|x|X)\s*{_ATOM}"
+            rf"|\s+/\s+{_ATOM})+")
+
+
+def _parse_number(text: str) -> float:
+    return float(str(text).replace(",", "").replace("%", "").strip())
+
+
+def _fmt_number(value: float) -> str:
+    if math.isfinite(value) and abs(value - round(value)) < 1e-9 \
+            and abs(value) < 1e15:
+        return f"{int(round(value)):,}"
+    return f"{value:,.4f}".rstrip("0").rstrip(".")
+
+
+def _close(expected: float, claimed_text: str,
+           approx: bool = False) -> bool:
+    """Claimed value matches, allowing honest rounding.
+
+    Tolerance is half a unit of the claimed value's last decimal
+    place (10/3 = 3.33 and 1/3 = 33% pass; 2 + 2 = 5 and a total
+    off by 1 fail). An explicit approximation marker (about/≈/~)
+    widens it to 5% relative.
+    """
+    claimed = _parse_number(claimed_text)
+    decimals = (len(claimed_text.split(".")[1])
+                if "." in claimed_text else 0)
+    tolerance = 0.5 * 10 ** (-decimals) + abs(expected) * 1e-9 + 1e-9
+    if approx:
+        tolerance = max(tolerance, abs(expected) * 0.05)
+    return abs(expected - claimed) <= tolerance
+
+
+def _strip_non_prose(text: str) -> str:
+    """Remove code, URLs and citation markers before checking.
+
+    Code is not prose arithmetic (``x = 2 + 2`` assignments and
+    example output must not be judged as claims), and citation
+    numbers like [1] are not quantities.
+    """
+    cleaned = re.sub(r"```.*?```", " ", text or "", flags=re.DOTALL)
+    cleaned = re.sub(r"~~~.*?~~~", " ", cleaned, flags=re.DOTALL)
+    cleaned = re.sub(r"`[^`\n]*`", " ", cleaned)
+    cleaned = re.sub(r"https?://\S+", " ", cleaned)
+    cleaned = re.sub(r"\[\d+\]", " ", cleaned)
+    return cleaned
+
+
+def _eval_expression(expr: str) -> float | None:
+    """Safely evaluate a numbers-and-operators expression (AST)."""
+    cleaned = (expr.replace("×", "*").replace("÷", "/")
+               .replace(",", "").replace("%", ""))
+    cleaned = re.sub(r"(?<=\d)\s*[xX]\s*(?=[+-]?\d)", "*", cleaned)
+    cleaned = re.sub(_CUR, "", cleaned)
+    if len(cleaned) > 200 or not re.fullmatch(
+            r"[0-9+\-*/().\s]+", cleaned):
+        return None
+    try:
+        tree = ast.parse(cleaned.strip(), mode="eval")
+    except SyntaxError:
+        return None
+
+    def walk(node) -> float:
+        if isinstance(node, ast.Expression):
+            return walk(node.body)
+        if isinstance(node, ast.Constant) \
+                and isinstance(node.value, (int, float)):
+            return float(node.value)
+        if isinstance(node, ast.UnaryOp) \
+                and isinstance(node.op, (ast.UAdd, ast.USub)):
+            value = walk(node.operand)
+            return value if isinstance(node.op, ast.UAdd) else -value
+        if isinstance(node, ast.BinOp) and isinstance(
+                node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div)):
+            left, right = walk(node.left), walk(node.right)
+            if isinstance(node.op, ast.Add):
+                return left + right
+            if isinstance(node.op, ast.Sub):
+                return left - right
+            if isinstance(node.op, ast.Mult):
+                return left * right
+            return left / right  # ZeroDivisionError handled below
+        raise ValueError("unsupported expression")
+
+    try:
+        result = walk(tree)
+    except (ValueError, ZeroDivisionError, OverflowError):
+        return None
+    return result if math.isfinite(result) else None
+
+
+def _arithmetic_check(answer: str) -> tuple[list[str], int]:
+    """(issues, claims_checked) for explicit arithmetic claims."""
+    text = _strip_non_prose(answer)
+    issues: list[str] = []
+    checked = 0
+    claimed_spans: list[tuple[int, int]] = []
+
+    def overlaps(span: tuple[int, int]) -> bool:
+        return any(span[0] < end and start < span[1]
+                   for start, end in claimed_spans)
+
+    def claim(match: re.Match, expected: float | None,
+              claimed_text: str, *, approx: bool = False,
+              percent: bool = False, label: str = "") -> None:
+        nonlocal checked
+        if expected is None or overlaps(match.span()):
+            return
+        claimed_spans.append(match.span())
+        checked += 1
+        if not _close(expected, claimed_text, approx):
+            shown = (label or match.group(0)).strip()
+            shown = re.sub(r"\s+", " ", shown)[:90]
+            suffix = "%" if percent else ""
+            issues.append(
+                f"Arithmetic claim \"{shown}\" is wrong: claimed "
+                f"{claimed_text}{suffix}, correct value is "
+                f"{_fmt_number(expected)}{suffix}")
+
+    # "20% of 500 (rupees/students) is/= 100"
+    for m in re.finditer(
+            rf"({_NUM})\s*%\s+of\s+(?:{_CUR}\s*)?({_NUM})"
+            rf"(?:\s*(?:{_CUR}|[A-Za-z]+))?\s*(?:=|is|equals)\s*"
+            rf"({_APPROX}\s*)?(?:{_CUR}\s*)?({_NUM})",
+            text, re.IGNORECASE):
+        claim(m, _parse_number(m.group(1)) / 100
+              * _parse_number(m.group(2)), m.group(4),
+              approx=bool(m.group(3)))
+    # "100 (rupees) is 20% of 500"
+    for m in re.finditer(
+            rf"(?<![\w.%-])(?:{_CUR}\s*)?({_NUM})"
+            rf"(?:\s*(?:{_CUR}|[A-Za-z]+))?\s+is\s+"
+            rf"({_APPROX}\s*)?({_NUM})\s*%\s+of\s+"
+            rf"(?:{_CUR}\s*)?({_NUM})",
+            text, re.IGNORECASE):
+        base = _parse_number(m.group(4))
+        if base:
+            claim(m, _parse_number(m.group(1)) / base * 100,
+                  m.group(3), approx=bool(m.group(2)), percent=True)
+    # "3 out of 5 (students) is/= 60%"
+    for m in re.finditer(
+            rf"({_NUM})\s+(?:out of|of)\s+({_NUM})"
+            rf"(?:\s+[A-Za-z]+)?\s*(?:=|is|equals)\s*"
+            rf"({_APPROX}\s*)?({_NUM})\s*%",
+            text, re.IGNORECASE):
+        base = _parse_number(m.group(2))
+        if base:
+            claim(m, _parse_number(m.group(1)) / base * 100,
+                  m.group(4), approx=bool(m.group(3)), percent=True)
+    # "from 100 to 150 ... 40% increase" (+ direction consistency)
+    for m in re.finditer(
+            rf"from\s+(?:{_CUR}\s*)?({_NUM})\s+to\s+"
+            rf"(?:{_CUR}\s*)?({_NUM})\b[^.\n]{{0,60}}?"
+            rf"({_NUM})\s*%\s*(increase|decrease|rise|fall|drop|"
+            rf"growth|decline|higher|lower)",
+            text, re.IGNORECASE):
+        start, end = _parse_number(m.group(1)), _parse_number(m.group(2))
+        if not start or overlaps(m.span()):
+            continue
+        up = m.group(4).lower() in (
+            "increase", "rise", "growth", "higher")
+        if (up and end < start) or (not up and end > start):
+            claimed_spans.append(m.span())
+            checked += 1
+            issues.append(
+                f"Direction is inconsistent: {_fmt_number(start)} "
+                f"to {_fmt_number(end)} is not a "
+                f"{m.group(4).lower()}")
+        else:
+            claim(m, abs(end - start) / abs(start) * 100,
+                  m.group(3), percent=True)
+    # "increased by 40% from 100 to 150"
+    for m in re.finditer(
+            rf"(increased|decreased|rose|fell|dropped|grew|"
+            rf"declined)\s+by\s+({_NUM})\s*%\s+from\s+"
+            rf"(?:{_CUR}\s*)?({_NUM})\s+to\s+(?:{_CUR}\s*)?({_NUM})",
+            text, re.IGNORECASE):
+        start, end = _parse_number(m.group(3)), _parse_number(m.group(4))
+        if start:
+            claim(m, abs(end - start) / abs(start) * 100,
+                  m.group(2), percent=True)
+    # "150 is 40% more/less than 100"
+    for m in re.finditer(
+            rf"(?:{_CUR}\s*)?({_NUM})\s+is\s+({_APPROX}\s*)?"
+            rf"({_NUM})\s*%\s+(more|higher|greater|less|lower|"
+            rf"fewer)\s+than\s+(?:{_CUR}\s*)?({_NUM})",
+            text, re.IGNORECASE):
+        value, base = _parse_number(m.group(1)), _parse_number(m.group(5))
+        if base:
+            claim(m, abs(value - base) / abs(base) * 100,
+                  m.group(3), approx=bool(m.group(2)), percent=True)
+    # "average/mean/sum/total of 10, 20 and 30 is/= 25"
+    for m in re.finditer(
+            rf"(average|mean|sum|total)\s+of\s+"
+            rf"((?:{_NUM}\s*(?:,|and)\s*)+{_NUM})\s*"
+            rf"(?:=|is|equals)\s*({_APPROX}\s*)?"
+            rf"(?:{_CUR}\s*)?({_NUM})",
+            text, re.IGNORECASE):
+        values = [_parse_number(v)
+                  for v in re.findall(_NUM, m.group(2))]
+        if len(values) >= 2:
+            expected = (sum(values) / len(values)
+                        if m.group(1).lower() in ("average", "mean")
+                        else sum(values))
+            claim(m, expected, m.group(4), approx=bool(m.group(3)))
+    # "difference/product/quotient of 10 and 4 is/= 6"
+    for m in re.finditer(
+            rf"(difference|product|quotient)\s+of\s+({_NUM})\s+"
+            rf"and\s+({_NUM})\s*(?:=|is|equals)\s*"
+            rf"({_APPROX}\s*)?({_NUM})",
+            text, re.IGNORECASE):
+        a, b = _parse_number(m.group(2)), _parse_number(m.group(3))
+        kind = m.group(1).lower()
+        expected = (abs(a - b) if kind == "difference"
+                    else a * b if kind == "product"
+                    else a / b if b else None)
+        claim(m, expected, m.group(5), approx=bool(m.group(4)))
+    # Explicit unit conversions: "2 hours = 120 minutes",
+    # "100°C = 212°F" (and reverse).
+    _ratios = {
+        ("hour", "minute"): 60, ("day", "hour"): 24,
+        ("week", "day"): 7, ("year", "month"): 12,
+        ("kilometre", "metre"): 1000, ("kilometer", "meter"): 1000,
+        ("km", "m"): 1000, ("kg", "g"): 1000,
+        ("litre", "ml"): 1000, ("liter", "ml"): 1000,
+        ("metre", "centimetre"): 100, ("meter", "centimeter"): 100,
+    }
+    for m in re.finditer(
+            rf"(?<![\w.])({_NUM})\s*([A-Za-z]+)\s*(?:=|is)\s*"
+            rf"({_APPROX}\s*)?({_NUM})\s*([A-Za-z]+)\b",
+            text, re.IGNORECASE):
+        # "4 hours a day on 5 days = 20 hours" is a worked
+        # example, not a 5-days conversion claim: another
+        # quantity earlier in the same sentence means the
+        # left side is not a standalone conversion.
+        clause_start = max(text.rfind(".", 0, m.start()),
+                           text.rfind(";", 0, m.start()),
+                           text.rfind("\n", 0, m.start()))
+        if any(ch.isdigit()
+               for ch in text[clause_start + 1:m.start()]):
+            continue
+        src = m.group(2).lower().rstrip("s")
+        dst = m.group(5).lower().rstrip("s")
+        ratio = _ratios.get((src, dst))
+        if ratio is None and (dst, src) in _ratios:
+            ratio = 1 / _ratios[(dst, src)]
+        if ratio is not None:
+            claim(m, _parse_number(m.group(1)) * ratio,
+                  m.group(4), approx=bool(m.group(3)))
+    for m in re.finditer(
+            rf"({_NUM})\s*°\s*([CF])\s*(?:=|is)\s*"
+            rf"({_APPROX}\s*)?({_NUM})\s*°\s*([CF])",
+            text, re.IGNORECASE):
+        if m.group(2).upper() == m.group(5).upper():
+            continue
+        value = _parse_number(m.group(1))
+        expected = (value * 9 / 5 + 32
+                    if m.group(2).upper() == "C"
+                    else (value - 32) * 5 / 9)
+        claim(m, expected, m.group(4), approx=bool(m.group(3)))
+    # Generic equations: "2 + 2 = 5", "4 × 5 is 20", "1/3 = 33%".
+    for pattern in (
+            rf"(?<![\w.])({_EXPR})\s*=\s*({_APPROX}\s*)?"
+            rf"(?:{_CUR}\s*)?({_NUM})\s*(%?)",
+            rf"(?<![\w.])({_EXPR_IS})\s+(?:is|equals|makes)\s+"
+            rf"({_APPROX}\s*)?(?:{_CUR}\s*)?({_NUM})\s*(%?)"):
+        for m in re.finditer(pattern, text, re.IGNORECASE):
+            expr = m.group(1).strip()
+            # A date written 2026-12-20 is not a subtraction claim.
+            if re.fullmatch(r"\d{4}\s*-\s*\d{1,2}\s*-\s*\d{1,2}",
+                            expr):
+                continue
+            expected = _eval_expression(expr)
+            if expected is None:
+                continue
+            percent = m.group(4) == "%"
+            if percent and "%" not in expr and "/" in expr \
+                    and not _close(expected, m.group(3),
+                                   bool(m.group(2))):
+                expected *= 100  # 1/3 = 33%, not 0.33%
+            claim(m, expected, m.group(3),
+                  approx=bool(m.group(2)), percent=percent)
+    # Listed items vs a stated total (bullets, "Label: amount"
+    # lines, or a markdown table total row).
+    lines = text.splitlines()
+    total_re = re.compile(
+        rf"^\s*(?:[-*•]\s*)?(?:\*\*)?(?:grand\s+total|total|sum)"
+        rf"(?:\*\*)?\s*(?:is|:|=)?\s*({_APPROX}\s*)?"
+        rf"({_CUR}\s*)?({_NUM})\s*({_CUR}|%|[A-Za-z]{{1,12}})?"
+        rf"\s*\.?\s*$", re.IGNORECASE)
+    item_re = re.compile(
+        rf"^\s*(?:[-*•]|\d+[.)])\s+(.+?)(?:[:\-–]\s*)?"
+        rf"({_CUR}\s*)?({_NUM})\s*({_CUR}|%|[A-Za-z]{{1,12}})?"
+        rf"\s*\.?\s*$", re.IGNORECASE)
+    plain_item_re = re.compile(
+        rf"^\s*([A-Za-z][^:|\n]{{0,60}}?):\s*({_CUR}\s*)?"
+        rf"({_NUM})\s*({_CUR}|%|[A-Za-z]{{1,12}})?\s*\.?\s*$",
+        re.IGNORECASE)
+
+    def _check_total(index: int, claimed_text: str, approx: bool,
+                     currency: str, table: bool) -> None:
+        nonlocal checked
+        items: list[tuple[int, float, str]] = []
+        for back in range(index - 1, max(index - 13, -1), -1):
+            raw_line = lines[back]
+            line = raw_line.strip()
+            indent = len(raw_line) - len(raw_line.lstrip())
+            if not line:
+                continue
+            if line.startswith("#") or total_re.match(line):
+                break
+            value = None
+            item_currency = ""
+            if table:
+                if not line.startswith("|"):
+                    break
+                cells = [c.strip() for c in line.strip("|").split("|")]
+                if not cells or re.fullmatch(r"[-: ]+", cells[-1]):
+                    continue  # separator row
+                label = cells[0].lower()
+                if "total" in label or "subtotal" in label:
+                    break
+                match = re.fullmatch(
+                    rf"(?:\*\*)?({_CUR}\s*)?({_NUM})"
+                    rf"\s*({_CUR}|%|[A-Za-z]{{1,12}})?(?:\*\*)?",
+                    cells[-1], re.IGNORECASE)
+                if not match or match.group(3) == "%":
+                    if items:
+                        break
+                    continue  # header row above the items
+                value = _parse_number(match.group(2))
+                item_currency = (match.group(1) or "").strip()
+            else:
+                match = item_re.match(line) or plain_item_re.match(line)
+                if not match or match.group(4) == "%" \
+                        or "total" in match.group(1).lower() \
+                        or "subtotal" in match.group(1).lower():
+                    break
+                value = _parse_number(match.group(3))
+                item_currency = (match.group(2) or "").strip()
+            items.append((indent, value, item_currency))
+        if len(items) < 2:
+            return
+        # Nested sub-items (deeper indent) break down a parent
+        # item; counting both would double-count.
+        shallowest = min(indent for indent, _v, _c in items)
+        items = [item for item in items if item[0] == shallowest]
+        if len(items) < 2:
+            return
+        currencies = {c for _i, _v, c in items if c}
+        # Mixed currencies need conversion rates we do not have.
+        if len(currencies) > 1 or (currency and currencies
+                                   and currency not in currencies):
+            return
+        checked += 1
+        total = sum(value for _i, value, _c in items)
+        if not _close(total, claimed_text, approx):
+            issues.append(
+                f"Listed items add up to {_fmt_number(total)}, "
+                f"not the stated total {claimed_text}")
+
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("|"):
+            cells = [c.strip() for c in stripped.strip("|").split("|")]
+            if cells and re.fullmatch(
+                    r"(?:\*\*)?(?:grand\s+)?(?:total|sum)(?:\*\*)?",
+                    cells[0], re.IGNORECASE):
+                match = re.fullmatch(
+                    rf"(?:\*\*)?({_CUR}\s*)?({_NUM})"
+                    rf"\s*({_CUR}|%|[A-Za-z]{{1,12}})?(?:\*\*)?",
+                    cells[-1], re.IGNORECASE)
+                if match and match.group(3) != "%":
+                    _check_total(index, match.group(2), False,
+                                 (match.group(1) or "").strip(),
+                                 table=True)
+            continue
+        match = total_re.match(line)
+        if match and match.group(4) != "%":
+            _check_total(index, match.group(3), bool(match.group(1)),
+                         (match.group(2) or "").strip(), table=False)
+    # De-duplicate while keeping order.
+    return list(dict.fromkeys(issues)), checked
+
+
+def arithmetic_issues(answer: str) -> list[str]:
+    """Wrong explicit arithmetic claims in ``answer`` (may be [])."""
+    return _arithmetic_check(answer)[0]
+
+
+# ------------------------------------------------------------------
+# Completeness + reasoning-leakage verification
+# ------------------------------------------------------------------
+def _stem(word: str) -> str:
+    for suffix in ("ing", "edly", "ed", "es", "s"):
+        if word.endswith(suffix) and len(word) - len(suffix) >= 3:
+            return word[: -len(suffix)]
+    return word
+
+
+def _stems(text: str) -> set[str]:
+    return {_stem(w) for w in _content_words(text)}
+
+
+_NUMBER_WORDS = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+    "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11,
+    "twelve": 12, "fifteen": 15, "twenty": 20,
+}
+_PAIRS = (
+    (("pros", "advantages", "benefits", "strengths"),
+     ("cons", "disadvantages", "drawbacks", "weaknesses", "risks")),
+)
+_LEAKAGE_RE = re.compile(
+    r"<\s*/?\s*think\s*>|"
+    r"^\s*(?:my\s+)?(?:internal reasoning|chain[- ]of[- ]thought|"
+    r"scratch ?(?:work|pad)|private reasoning|reasoning process)"
+    r"\s*[:\-]",
+    re.IGNORECASE | re.MULTILINE)
+
+
+def reasoning_leakage_issues(answer: str) -> list[str]:
+    """Leaked private reasoning markers (never user-visible)."""
+    if _LEAKAGE_RE.search(answer or ""):
+        return ["Answer leaks private reasoning "
+                "(think/scratch-work content)"]
+    return []
+
+
+def completeness_issues(question: str, answer: str) -> list[str]:
+    """Missing requested parts/formats, truncation, placeholders.
+
+    Conservative: each rule needs an explicit request signal in
+    the question (or an unambiguous defect in the answer), so a
+    correct short answer is not punished for lacking structure
+    nobody asked for.
+    """
+    q = (question or "").lower()
+    text = (answer or "").strip()
+    issues: list[str] = []
+    if not text:
+        return ["Answer is empty"]
+    lowered = text.lower()
+
+    # Unambiguous defects, whatever was asked.
+    if text.count("```") % 2 == 1:
+        issues.append("Answer has an unclosed code block "
+                      "(looks truncated)")
+    if re.search(r"\[\s*(?:insert|your|name|date|amount|text)"
+                 r"[^\]]*\]|\bTODO\b|lorem ipsum", text,
+                 re.IGNORECASE):
+        issues.append("Answer contains placeholder text")
+    tail = re.sub(r"[\s*_`>]+$", "", text)
+    if tail and (tail[-1] in ",;:" or re.search(
+            r"\b(?:and|or|the|a|an|to|with|of|for|but|because|"
+            r"which|that)$", tail, re.IGNORECASE)):
+        # A trailing list/heading colon is truncation only when
+        # nothing follows it in the answer.
+        issues.append("Answer ends mid-sentence (looks truncated)")
+
+    # Paired aspects: pros AND cons, advantages AND disadvantages.
+    for positives, negatives in _PAIRS:
+        asked_pos = [w for w in positives if re.search(rf"\b{w}\b", q)]
+        asked_neg = [w for w in negatives if re.search(rf"\b{w}\b", q)]
+        if asked_pos and asked_neg:
+            if not any(re.search(rf"\b{w}\b", lowered)
+                       for w in positives):
+                issues.append(
+                    f"Question asks for {asked_pos[0]} and "
+                    f"{asked_neg[0]} but the answer gives no "
+                    f"{asked_pos[0]}")
+            if not any(re.search(rf"\b{w}\b", lowered)
+                       for w in negatives):
+                issues.append(
+                    f"Question asks for {asked_pos[0]} and "
+                    f"{asked_neg[0]} but the answer gives no "
+                    f"{asked_neg[0]}")
+
+    # Explicit format requests.
+    if re.search(r"\b(?:in|as|into)\s+a\s+table\b|table\s+format|"
+                 r"comparison\s+table|(?:make|create|give|show|"
+                 r"present)\b[^.?\n]{0,30}\btable\b", q) \
+            and not re.search(r"^\s*\|.+\|\s*$", text, re.MULTILINE):
+        issues.append("Question asks for a table but the answer "
+                      "has no table")
+    if re.search(r"\bwith\s+(?:an?\s+)?example|give\s+(?:an?\s+)?"
+                 r"example|example\s+please|using\s+an?\s+example|"
+                 r"explain\s+with\s+examples?\b", q) \
+            and not re.search(r"\bexample\b|e\.g\.|for instance|"
+                              r"\bsuppose\b|\bimagine\b", lowered):
+        issues.append("Question asks for an example but the "
+                      "answer gives none")
+    if re.search(r"\bstep[- ]by[- ]step\b", q) \
+            and not re.search(
+                r"^\s*(?:\d+[.)]|[-*•])\s+\S|"
+                r"\b(?:first|then|next|finally|step\s*\d)\b",
+                text, re.IGNORECASE | re.MULTILINE):
+        issues.append("Question asks for step-by-step guidance "
+                      "but the answer has no steps")
+    if re.search(r"\b(?:write|create|give|show)\b[^.?\n]{0,40}"
+                 r"\b(?:code|function|program|script|query)\b", q) \
+            and "```" not in text \
+            and not re.search(r"`[^`\n]{10,}`|\bdef\s+\w+\s*\(|"
+                              r"\bfunction\s+\w+\s*\(|"
+                              r"\bSELECT\b.+\bFROM\b", text,
+                              re.IGNORECASE | re.DOTALL):
+        issues.append("Question asks for code but the answer "
+                      "contains no code")
+
+    # "List/give/top N ..." — structured items must reach N; a
+    # prose answer is only judged when far too short to hold N.
+    count_match = re.search(
+        r"\b(?:list|name|give|mention|top|first)\s+"
+        r"(\d+|" + "|".join(_NUMBER_WORDS) + r")\b", q) or re.search(
+        r"\b(\d+|" + "|".join(_NUMBER_WORDS) + r")\s+"
+        r"(?:tips|examples|ways|reasons|steps|points|ideas|"
+        r"benefits|features|questions)\b", q)
+    if count_match:
+        raw_count = count_match.group(1)
+        wanted = (int(raw_count) if raw_count.isdigit()
+                  else _NUMBER_WORDS[raw_count])
+        items = len(re.findall(r"^\s*(?:[-*•]|\d+[.)])\s+\S",
+                               text, re.MULTILINE))
+        if 2 <= wanted <= 30 and items and items < wanted:
+            issues.append(
+                f"Question asks for {wanted} items but the answer "
+                f"lists only {items}")
+        elif 3 <= wanted <= 30 and not items \
+                and len(text.split()) < wanted * 3:
+            issues.append(
+                f"Question asks for {wanted} items but the answer "
+                f"is too short to contain them")
+
+    # Compare/difference: both sides must actually appear.
+    compare = re.search(
+        r"(?:difference between|compare|comparison of|"
+        r"versus|vs\.?)\s+(.+?)\s+(?:and|vs\.?|versus)\s+"
+        r"(.+?)(?:\?|\.|$)", q)
+    if compare:
+        answer_stems = _stems(text)
+        for side in compare.groups():
+            side_stems = _stems(side) - {
+                "differ", "difference", "compare", "comparison"}
+            if side_stems and not (side_stems & answer_stems):
+                issues.append(
+                    "Comparison does not mention "
+                    f"\"{side.strip()[:60]}\"")
+                break
+
+    # Multi-part questions: a detailed answer that addresses one
+    # part and shares no topic words with another substantive
+    # part has likely dropped it. Short answers are exempt (a
+    # correct "Paris and Berlin" shares no words with either
+    # part), as are explicitly short requests.
+    segments = [s.strip() for s in (question or "").split("?")
+                if len(_content_words(s)) >= 3]
+    if len(segments) >= 2 and len(text) > 200 \
+            and not re.search(r"\b(?:short|brief|one[- ]line)\b", q):
+        answer_stems = _stems(text)
+        addressed = [bool(_stems(s) & answer_stems) for s in segments]
+        if any(addressed) and not all(addressed):
+            missing = segments[addressed.index(False)]
+            issues.append(
+                "Multi-part question: one part looks unanswered "
+                f"(\"{missing[:80]}...\")")
+    return list(dict.fromkeys(issues))
+
+
 def verify_answer(*, question: str, answer: str, language: str = "en",
                   mode: str = "general-ai", citations: list | None = None,
                   abstained: bool = False,
@@ -405,6 +997,48 @@ def verify_answer(*, question: str, answer: str, language: str = "en",
                "General answer — no documents used; that does not "
                "mean it is wrong")
 
+    # Arithmetic/consistency: recompute explicit claims only.
+    # No claim found is unknown, not a pass we cannot support.
+    if abstained or not text:
+        record("arithmetic", "unknown",
+               "No substantive answer to check")
+    else:
+        arith_issues, arith_checked = _arithmetic_check(text)
+        if arith_issues:
+            record("arithmetic", "fail", "; ".join(arith_issues))
+        elif arith_checked:
+            record("arithmetic", "pass",
+                   f"{arith_checked} arithmetic claim(s) recomputed "
+                   f"and correct")
+        else:
+            record("arithmetic", "unknown",
+                   "No explicit arithmetic claim to check")
+
+    # Completeness: missing requested parts/formats, truncation.
+    # Language tasks are judged by the script/instruction checks.
+    if abstained or not text:
+        record("completeness", "unknown",
+               "No substantive answer to check")
+    elif task in ("transliteration", "translation"):
+        record("completeness", "pass",
+               "Language task — answered directly")
+    else:
+        missing = completeness_issues(question, text)
+        if missing:
+            record("completeness", "fail", "; ".join(missing))
+        else:
+            record("completeness", "pass",
+                   "No missing requested part or format detected")
+
+    # Reasoning: private chain-of-thought must never be visible;
+    # concise checkable justification is fine and not flagged.
+    leakage = reasoning_leakage_issues(text)
+    if leakage:
+        record("reasoning", "fail", "; ".join(leakage))
+    else:
+        record("reasoning", "pass",
+               "No private-reasoning leakage detected")
+
     # Factual correctness: only cited evidence supports a claim.
     if citations and not abstained:
         record("factual", "unknown",
@@ -425,10 +1059,24 @@ def regen_instruction(question: str, verification: Verification,
                       language: str) -> str:
     """One controlled regeneration instruction from failed checks."""
     from .languages import script_instruction
+    detail_lines = [
+        f"- {name}: {verification.checks[name]['detail']}"
+        for name in verification.failures
+        if name in verification.checks
+        and verification.checks[name].get("detail")]
     lines = [
         "Your previous answer failed verification: "
         + ", ".join(verification.failures) + ".",
+        *detail_lines,
         f"Original request: {question}",
+        "Use the silent plan-check-answer scaffold: privately "
+        "identify every part and constraint, plan the order, "
+        "recompute any total/percentage/date from its components, "
+        "then re-read the request and confirm every part is "
+        "answered and nothing contradicts itself. Never reveal "
+        "private reasoning, chain-of-thought, scratch work or "
+        "<think> content; show only concise checkable "
+        "justification (key steps, formula, evidence). "
         "Answer it again correctly and in detail: direct answer "
             "first, explanation, example, key points, caveats and "
             "next steps, with the actual number/date when asked. "

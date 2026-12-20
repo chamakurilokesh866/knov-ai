@@ -103,7 +103,7 @@ class DeepSeekProviderTests(unittest.TestCase):
     def test_health_discloses_deepseek(self):
         with mock.patch.dict(os.environ, {**CLEAN, "HF_TOKEN": "x"}):
             health = RagWebApp.from_directories("data/corpus", "data/datasets").health()
-        self.assertEqual(health["version"], "v16")
+        self.assertEqual(health["version"], "v14.2")
         features = health["features"]
         self.assertTrue(features["deepseek_configured"])
         self.assertTrue(features["deepseek_third_party"])
@@ -113,7 +113,7 @@ class DeepSeekProviderTests(unittest.TestCase):
 class DeepSeekTrainingPackageTests(unittest.TestCase):
     def test_notebook_and_plan(self):
         nb = json.loads((ROOT / "training" /
-                         "kaggle_finetune_documind_v2_deepseek.ipynb"
+                         "kaggle_finetune_knov_v2_deepseek.ipynb"
                          ).read_text(encoding="utf-8"))
         src = "\n".join("".join(c.get("source", []))
                         for c in nb["cells"])
@@ -146,18 +146,3 @@ class DeepSeekTrainingPackageTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-def setUpModule():
-    # v14.4: unit tests must never call real fallback image
-    # providers; tests for the fallbacks enable them with mocks.
-    global _dm_saved_fallbacks
-    _dm_saved_fallbacks = os.environ.get("IMAGE_FALLBACKS")
-    os.environ["IMAGE_FALLBACKS"] = "off"
-
-
-def tearDownModule():
-    if _dm_saved_fallbacks is None:
-        os.environ.pop("IMAGE_FALLBACKS", None)
-    else:
-        os.environ["IMAGE_FALLBACKS"] = _dm_saved_fallbacks

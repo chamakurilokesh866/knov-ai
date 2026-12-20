@@ -1,4 +1,4 @@
-"""DocuMind v6.1: NVIDIA NIM image generation provider.
+"""Knov v6.1: NVIDIA NIM image generation provider.
 
 NVIDIA_API_KEY alone (the chat key) enables FLUX.1-schnell via
 POST https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.1-schnell
@@ -151,7 +151,7 @@ class TestNvidiaGenerate(NvidiaImageGenBase):
                         fake_urlopen):
             result = generate_image("a cat")
         # 400 retry uses minimal payload.
-        self.assertTrue(calls[1]["prompt"].startswith("a cat, photorealistic"))  # v14.5 realism
+        self.assertEqual(calls[1], {"prompt": "a cat"})
         self.assertTrue(result["generated"])
 
     def test_fallback_to_next_slug_on_provider_error(self):
@@ -173,7 +173,6 @@ class TestNvidiaGenerate(NvidiaImageGenBase):
                          "black-forest-labs/flux_1-schnell")
 
     def test_explicit_model_has_no_fallback(self):
-        os.environ["IMAGE_FALLBACKS"] = "off"  # v14.4: primary provider only
         os.environ["IMAGE_MODEL"] = "black-forest-labs/flux.1-dev"
         urls = []
 
@@ -293,18 +292,3 @@ class TestVisionMindAgent(NvidiaImageGenBase):
                        "Describe an image for VisionMind-1B",
                        "Auto-switched to "):
             self.assertIn(marker, INDEX_HTML)
-
-
-def setUpModule():
-    # v14.4: unit tests must never call real fallback image
-    # providers; tests for the fallbacks enable them with mocks.
-    global _dm_saved_fallbacks
-    _dm_saved_fallbacks = os.environ.get("IMAGE_FALLBACKS")
-    os.environ["IMAGE_FALLBACKS"] = "off"
-
-
-def tearDownModule():
-    if _dm_saved_fallbacks is None:
-        os.environ.pop("IMAGE_FALLBACKS", None)
-    else:
-        os.environ["IMAGE_FALLBACKS"] = _dm_saved_fallbacks

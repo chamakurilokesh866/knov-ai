@@ -1,4 +1,3 @@
-import os
 import inspect, unittest
 from rag import answer, db, decider, imagegen, research
 from rag.ui import INDEX_HTML
@@ -6,7 +5,7 @@ from rag.ui import INDEX_HTML
 class V102(unittest.TestCase):
     def test_right_panel_hidden_drawer(self):
         for m in ['id="right-panel"','id="right-panel-toggle"','id="right-panel-close"',
-                  'id="right-panel-backdrop"','documind_right_panel',
+                  'id="right-panel-backdrop"','knov_right_panel',
                   'translateX(105%)','aria-expanded="false"','inert']:
             self.assertIn(m, INDEX_HTML)
         self.assertIn('.home-grid{display:grid;grid-template-columns:minmax(0,1fr)', INDEX_HTML)
@@ -20,18 +19,3 @@ class V102(unittest.TestCase):
         self.assertIn('deadline', inspect.getsource(decider.decide))
 if __name__ == '__main__':
     unittest.main()
-
-
-def setUpModule():
-    # v14.4: unit tests must never call real fallback image
-    # providers; tests for the fallbacks enable them with mocks.
-    global _dm_saved_fallbacks
-    _dm_saved_fallbacks = os.environ.get("IMAGE_FALLBACKS")
-    os.environ["IMAGE_FALLBACKS"] = "off"
-
-
-def tearDownModule():
-    if _dm_saved_fallbacks is None:
-        os.environ.pop("IMAGE_FALLBACKS", None)
-    else:
-        os.environ["IMAGE_FALLBACKS"] = _dm_saved_fallbacks

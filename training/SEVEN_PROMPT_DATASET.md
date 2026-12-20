@@ -17,6 +17,6 @@ not provider-generated; safe to train on).
 
 Format: chat JSONL — `{"messages":[{user},{assistant}], "category", "kind",
 "language", "source": "authored-seven-prompt"}`. Mix into SFT alongside
-`documind_instruction.jsonl`, `teacher_distillation.jsonl` and
+`knov_instruction.jsonl`, `teacher_distillation.jsonl` and
 `detailed_answer_examples.jsonl`; upweight ×3 for style. Held-out eval
 prompts must stay out of training. Regenerate: `python3 training/make_seven_prompt_data.py`.

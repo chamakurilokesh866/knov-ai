@@ -68,8 +68,6 @@ the sniffed MIME type and canonical base64.
 from __future__ import annotations
 
 import base64
-import re
-import time
 import binascii
 import json
 import math
@@ -598,35 +596,19 @@ def env_image_config(env: dict | None = None) -> ImageConfig | None:
 
 
 def image_generation_configured() -> bool:
-    """True when a keyed provider OR a free fallback is available."""
-    return env_image_config() is not None or bool(available_fallbacks())
+    return env_image_config() is not None
 
 
 def image_status() -> dict:
     """Safe status for health/answers — provider/model, never the key."""
     config = env_image_config()
     working, attempted = _slug_state()
-    fallbacks = available_fallbacks()
     if config is None:
-        if fallbacks:
-            # v14.4: no keyed provider, but free fallbacks can
-            # still generate (Pollinations needs no key).
-            first = fallbacks[0]
-            return {"configured": True, "status": "configured",
-                    "provider": "hf-inference" if first == "hf"
-                    else "pollinations",
-                    "model": HF_IMAGE_MODELS[0] if first == "hf"
-                    else "pollinations/flux",
-                    "working_model": working,
-                    "attempted_models": attempted,
-                    "candidate_models": [], "key_source": None,
-                    "fallback_providers": fallbacks}
         return {"configured": False, "status": "not_configured",
                 "provider": None, "model": None,
                 "working_model": working,
                 "attempted_models": attempted,
-                "candidate_models": [], "key_source": None,
-                "fallback_providers": []}
+                "candidate_models": [], "key_source": None}
     candidates = list(NVIDIA_MODEL_CHAIN) \
         if config.provider == "nvidia-nim" \
         and not config.model_explicit else [config.model]
@@ -635,8 +617,7 @@ def image_status() -> dict:
             "working_model": working,
             "attempted_models": attempted,
             "candidate_models": candidates,
-            "key_source": config.key_source,
-            "fallback_providers": fallbacks}
+            "key_source": config.key_source}
 
 
 def _categorise(status: int) -> str:
@@ -659,7 +640,7 @@ def _post_json(url: str, payload: dict, api_key: str,
         headers={
             "Content-Type": "application/json",
             "Accept": "application/json",
-            "User-Agent": "DocuMindAI/6.1",
+            "User-Agent": "KnovAI/6.1",
             "Authorization": f"Bearer {api_key}",
         },
         method="POST",
@@ -960,326 +941,25 @@ def _generate_openai_compatible(prompt: str, config: ImageConfig,
             "model": config.model}
 
 
-# --- v14.4: free fallback providers -------------------------------------
-# The configured provider (NVIDIA NIM / OpenAI-compatible) stays first.
-# When it is missing or fails (bad key, retired slug, quota, timeout),
-# two more providers are tried so image generation keeps working:
-#   1. Hugging Face Inference (text-to-image) when HF_TOKEN,
-#      HUGGINGFACE_API_KEY or DOCUMIND_API_KEY holds an HF token.
-#   2. Pollinations (https://image.pollinations.ai) - no key needed.
-# IMAGE_FALLBACKS optionally restricts/orders them ("hf,pollinations",
-# "pollinations", or "off" to disable). Every result goes through the
-# same magic-byte / black-frame validation as the primary provider.
-# v14.5: realism. Short prompts ("a lion") give flat, illustrated
-# results; a photo-quality suffix steers the models towards realistic
-# photos. Skipped when the user asked for a non-photo style.
-REALISM_SUFFIX = ("photorealistic, highly detailed, natural lighting, "
-                  "sharp focus, high resolution photograph")
-_NON_PHOTO_STYLE_RE = re.compile(
-    r"\b(cartoon|anime|manga|drawing|sketch|paint(?:ing)?|illustration|"
-    r"illustrated|logo|icon|clipart|clip art|pixel(?: art)?|watercolou?r|"
-    r"vector|3d render|render|comic|doodle|line art|pencil|oil|poster|"
-    r"diagram|chart|map|sticker|emoji|chibi|clay|low poly|abstract|"
-    r"minimalist|flat design|blueprint|colou?ring)\b", re.I)
-_ALREADY_REAL_RE = re.compile(
-    r"photoreal|realistic|photo(?:graph)?\b|dslr|cinematic", re.I)
-
-
-def realism_enabled(env: dict | None = None) -> bool:
-    env = os.environ if env is None else env
-    return (env.get("IMAGE_REALISM") or "").strip().lower() not in (
-        "off", "0", "false", "no")
-
-
-def enhance_realism(prompt: str, env: dict | None = None) -> str:
-    """Add photo-quality hints unless the prompt asks for another style."""
-    text = (prompt or "").strip()
-    if not text or not realism_enabled(env):
-        return text
-    if _NON_PHOTO_STYLE_RE.search(text) or _ALREADY_REAL_RE.search(text):
-        return text
-    suffix = ", " + REALISM_SUFFIX
-    room = MAX_PROMPT_CHARS - len(suffix)
-    return text[:room].rstrip(" .,") + suffix
-
-
-HF_INFERENCE_BASE_URL = "https://router.huggingface.co/hf-inference/models"
-HF_IMAGE_MODELS = (
-    "black-forest-labs/FLUX.1-schnell",
-    "stabilityai/stable-diffusion-xl-base-1.0",
-)
-POLLINATIONS_BASE_URL = "https://image.pollinations.ai/prompt"
-FALLBACK_TIMEOUT_SECONDS = 45
-_DEFAULT_FALLBACKS = ("hf", "nebula", "pollinations")
-_last_fallback_errors: list[dict] = []
-
-
-def fallback_providers(env: dict | None = None) -> list[str]:
-    env = os.environ if env is None else env
-    raw = (env.get("IMAGE_FALLBACKS") or "").strip().lower()
-    if not raw:
-        return list(_DEFAULT_FALLBACKS)
-    if raw in ("off", "none", "0", "false", "no"):
-        return []
-    picked: list[str] = []
-    for part in re.split(r"[,\s]+", raw):
-        name = {"huggingface": "hf", "hf-inference": "hf",
-                "pollination": "pollinations"}.get(part, part)
-        if name in _DEFAULT_FALLBACKS and name not in picked:
-            picked.append(name)
-    return picked
-
-
-def _hf_image_token(env: dict | None = None) -> tuple[str | None, str | None]:
-    env = os.environ if env is None else env
-    for name in ("HF_TOKEN", "HUGGINGFACE_API_KEY", "DOCUMIND_API_KEY"):
-        value = (env.get(name) or "").strip()
-        # Only Hugging Face user tokens (hf_...) are sent to HF.
-        if value.startswith("hf_") and len(value) <= 500:
-            return value, name
-    return None, None
-
-
-def available_fallbacks(env: dict | None = None) -> list[str]:
-    out = []
-    for name in fallback_providers(env):
-        if name == "hf" and _hf_image_token(env)[0] is None:
-            continue
-        out.append(name)
-    return out
-
-
-def _get_bytes(url: str, *, timeout: float, api_key: str | None = None,
-               payload: dict | None = None) -> bytes:
-    headers = {"User-Agent": "DocuMindAI/14.4", "Accept": "image/*,*/*"}
-    data = None
-    if payload is not None:
-        data = json.dumps(payload).encode("utf-8")
-        headers["Content-Type"] = "application/json"
-    if api_key:
-        headers["Authorization"] = f"Bearer {api_key}"
-    request = urllib.request.Request(
-        url, data=data, headers=headers,
-        method="POST" if data is not None else "GET")
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            raw = response.read(MAX_RESPONSE_BYTES + 1)
-    except urllib.error.HTTPError as exc:
-        category = "model_not_found" if exc.code == 410 \
-            else _categorise(exc.code)
-        raise ImageGenError(category, exc.code) from None
-    except (TimeoutError, urllib.error.URLError) as exc:
-        reason = str(getattr(exc, "reason", exc)).lower()
-        raise ImageGenError(
-            "timeout" if "timed out" in reason
-            or isinstance(exc, TimeoutError) else "network"
-        ) from None
-    except OSError:
-        raise ImageGenError("network") from None
-    if len(raw) > MAX_RESPONSE_BYTES:
-        raise ImageGenError("bad_response")
-    if not raw:
-        raise ImageGenError("empty_response")
-    return raw
-
-
-def _bytes_to_data_uri(raw: bytes) -> str:
-    # Some gateways answer JSON (e.g. {"error": ...}) with 200.
-    if raw[:1] in (b"{", b"["):
-        raise ImageGenError("bad_response")
-    mime, _w, _h = validate_image_bytes(raw)
-    return f"data:{mime};base64," + base64.b64encode(raw).decode("ascii")
-
-
-def _generate_pollinations(prompt: str, timeout: float) -> dict:
-    path = (f"{POLLINATIONS_BASE_URL}/"
-            f"{urllib.parse.quote(prompt, safe='')}")
-    # flux first; the free tier sometimes answers 402/5xx "at its
-    # limit" for one model, so retry once with the default model.
-    variants = (
-        {"width": 1024, "height": 1024, "nologo": "true",
-         "model": "flux"},
-        {"width": 1024, "height": 1024, "nologo": "true"},
-    )
-    raw = b""
-    last: ImageGenError | None = None
-    for params in variants:
-        try:
-            raw = _get_bytes(
-                f"{path}?{urllib.parse.urlencode(params)}",
-                timeout=timeout)
-            last = None
-            break
-        except ImageGenError as exc:
-            last = exc
-            if exc.category in ("timeout", "network"):
-                break
-    if last is not None:
-        raise last
-    return {"url": _bytes_to_data_uri(raw), "prompt": prompt,
-            "generated": True, "provider": "pollinations",
-            "model": "pollinations/flux"}
-
-
-def _generate_hf(prompt: str, timeout: float) -> dict:
-    token, key_source = _hf_image_token()
-    if not token:
-        raise ImageGenError("not_configured")
-    base = (os.environ.get("HF_IMAGE_BASE_URL") or HF_INFERENCE_BASE_URL) \
-        .strip().rstrip("/")
-    if not _valid_base_url(base):
-        raise ImageGenError("not_configured")
-    override = (os.environ.get("HF_IMAGE_MODEL") or "").strip()
-    models = [override] if override else list(HF_IMAGE_MODELS)
-    last: ImageGenError | None = None
-    for model in models:
-        try:
-            raw = _get_bytes(
-                f"{base}/{model}", timeout=timeout, api_key=token,
-                payload={"inputs": prompt})
-            return {"url": _bytes_to_data_uri(raw), "prompt": prompt,
-                    "generated": True, "provider": "hf-inference",
-                    "model": model, "key_source": key_source}
-        except ImageGenError as exc:
-            last = exc
-            if exc.category in ("auth", "rate_limited", "timeout",
-                                "network"):
-                break
-    raise last or ImageGenError("provider_error")
-
-
-NEBULA_BASE_URL = "https://nebula.thetempleofdoom.com"
-NEBULA_TIMEOUT_SECONDS = 60
-
-
-def _nebula_json(url: str, *, timeout: float, payload: dict | None = None) -> dict:
-    raw = _get_bytes(url, timeout=timeout, payload=payload)
-    try:
-        data = json.loads(raw.decode("utf-8"))
-    except (ValueError, UnicodeDecodeError):
-        raise ImageGenError("bad_response") from None
-    if not isinstance(data, dict):
-        raise ImageGenError("bad_response")
-    return data
-
-
-def _generate_nebula(prompt: str, timeout: float, *,
-                     photo: bool = True) -> dict:
-    """Nebula (keyless, no watermark, 1024px RealVisXL photo preset).
-
-    POST /api/v1/generate returns a job; poll it until the image is
-    ready or the time budget runs out, then download the PNG.
-    """
-    base = (os.environ.get("NEBULA_BASE_URL") or NEBULA_BASE_URL) \
-        .strip().rstrip("/")
-    if not _valid_base_url(base):
-        raise ImageGenError("not_configured")
-    deadline = time.monotonic() + max(10.0, timeout)
-    body = {"prompt": prompt, "wait": 50}
-    if photo:
-        body["preset"] = "photo"
-    job = _nebula_json(base + "/api/v1/generate",
-                       timeout=min(55.0, max(10.0, timeout)),
-                       payload=body)
-    polls = 0
-    while job.get("status") != "done" and polls < 4:
-        if job.get("status") in ("failed", "error", "rejected", "blocked"):
-            raise ImageGenError("provider_error")
-        job_id = str(job.get("job_id") or "")
-        remaining = deadline - time.monotonic()
-        if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", job_id) or remaining < 3:
-            raise ImageGenError("timeout")
-        job = _nebula_json(
-            f"{base}/api/v1/jobs/{job_id}?wait={int(min(50, remaining))}",
-            timeout=remaining + 5)
-        polls += 1
-    if job.get("status") != "done":
-        raise ImageGenError("timeout")
-    image_url = str(job.get("image_url") or "")
-    # Only download from the same Nebula host.
-    if not image_url.startswith(base + "/"):
-        raise ImageGenError("bad_response")
-    raw = _get_bytes(image_url, timeout=30)
-    return {"url": _bytes_to_data_uri(raw), "prompt": prompt,
-            "generated": True, "provider": "nebula",
-            "model": "nebula/" + str(job.get("preset") or "default")}
-
-
-def _generate_primary(prompt: str, config: ImageConfig,
-                      timeout: float) -> dict:
-    if config.provider == "nvidia-nim":
-        return _generate_nvidia(prompt, config, timeout)
-    return _generate_openai_compatible(prompt, config, timeout)
-
-
 def generate_image(prompt: str, *, timeout: float = TIMEOUT_SECONDS,
                    config: ImageConfig | None = None) -> dict:
     """Generate one image. Returns {url, prompt, generated: True,
     provider, model}.
 
-    Provider order (v14.4): the configured provider (NVIDIA NIM /
-    OpenAI-compatible) -> Hugging Face Inference (only with an HF
-    token) -> Pollinations (keyless). Fallbacks run when the
-    configured provider is missing or fails for any reason. An
-    explicit config argument disables fallbacks.
-
-    url is the provider URL, or a data:<mime>;base64,... URI (MIME
-    sniffed from the decoded bytes) for base64 / binary responses.
-    Black, uniform or otherwise invalid frames count as failures
-    and move on to the next provider.
-    Raises ImageGenError with a safe category when every provider
-    fails; the key and provider body are never exposed.
+    ``url`` is the provider URL, or a ``data:<mime>;base64,...``
+    URI (MIME sniffed from the decoded bytes) for base64
+    responses (NVIDIA NIM artifacts / b64_json). Black, uniform
+    or otherwise invalid frames raise category ``invalid_image``
+    so the caller can fall back to retrieved pictures.
+    Raises :class:`ImageGenError` with a safe category on failure;
+    the key and provider body are never exposed.
     """
-    global _last_fallback_errors
-    explicit = config is not None
     config = config or env_image_config()
+    if config is None:
+        raise ImageGenError("not_configured")
     prompt = (prompt or "").strip()[:MAX_PROMPT_CHARS]
     if not prompt:
         raise ImageGenError("bad_request")
-    original_prompt = prompt
-    prompt = enhance_realism(prompt)
-    try:
-        result = _generate_chain(prompt, config, explicit, timeout)
-    except ImageGenError:
-        raise
-    # Keep the user's own prompt (used by the UI and reply follow-ups).
-    result["prompt"] = original_prompt
-    return result
-
-
-def _generate_chain(prompt: str, config: ImageConfig | None,
-                    explicit: bool, timeout: float) -> dict:
-    if config is not None:
-        try:
-            return _generate_primary(prompt, config, timeout)
-        except ImageGenError as exc:
-            primary_error = exc
-    else:
-        primary_error = ImageGenError("not_configured")
-    fallbacks = [] if explicit else available_fallbacks()
-    attempts: list[dict] = []
-    for name in fallbacks:
-        try:
-            if name == "hf":
-                result = _generate_hf(prompt, max(
-                    timeout, FALLBACK_TIMEOUT_SECONDS))
-            elif name == "nebula":
-                result = _generate_nebula(
-                    prompt, NEBULA_TIMEOUT_SECONDS,
-                    photo=prompt.endswith(REALISM_SUFFIX))
-            else:
-                result = _generate_pollinations(prompt, max(
-                    timeout, FALLBACK_TIMEOUT_SECONDS))
-            result["fallback_used"] = True
-            result["primary_error"] = primary_error.category
-            _last_fallback_errors = attempts
-            return result
-        except ImageGenError as exc:
-            attempts.append({"provider": name, **exc.detail})
-    _last_fallback_errors = attempts
-    if config is None and not fallbacks:
-        raise ImageGenError("not_configured")
-    if config is None and attempts:
-        last = attempts[-1]
-        raise ImageGenError(last["category"], last["http_status"])
-    raise primary_error
+    if config.provider == "nvidia-nim":
+        return _generate_nvidia(prompt, config, timeout)
+    return _generate_openai_compatible(prompt, config, timeout)

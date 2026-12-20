@@ -1,6 +1,6 @@
 {
-    "name": "documind",
-    "short_name": "documind",
+    "name": "knov_ai",
+    "short_name": "knov_ai",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

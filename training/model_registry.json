@@ -4,14 +4,14 @@
    "base_licence": "Apache 2.0",
    "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
    "base_parameters": "1.5B",
-   "display_name": "Documind-1B",
-   "family": "Documind",
-   "id": "documind-1b",
-   "in_app_today": "Retrieval + calibration artefact data/model/documind-1b.json plus server AI provider; the neural checkpoint is not hosted in the app yet.",
+   "display_name": "Knov-1B",
+   "family": "Knov",
+   "id": "knov-1b",
+   "in_app_today": "Retrieval + calibration artefact data/model/knov-1b.json plus server AI provider; the neural checkpoint is not hosted in the app yet.",
    "kind": "language",
    "method": "QLoRA (4-bit base + LoRA adapters), merge after training",
    "parameter_note": "Product name says 1B; actual base checkpoint is 1.5B parameters. It is NOT a Qwen 3B checkpoint and NOT trained from scratch.",
-   "serving": "Merge LoRA -> GGUF Q4/Q8 (Ollama) or AWQ (vLLM) -> OpenAI-compatible endpoint -> DOCUMIND_BASE_URL / DOCUMIND_MODEL=documind-1b (or legacy LLM_*).",
+   "serving": "Merge LoRA -> GGUF Q4/Q8 (Ollama) or AWQ (vLLM) -> OpenAI-compatible endpoint -> KNOV_BASE_URL / KNOV_MODEL=knov-1b (or legacy LLM_*).",
    "status": "training",
    "training": {
     "composition": {
@@ -23,10 +23,10 @@
     "epochs": 2,
     "eval": null,
     "examples": 28150,
-    "kaggle_notebook": "https://www.kaggle.com/code/chamakurilokesh/documind-1b-finetune",
+    "kaggle_notebook": "https://www.kaggle.com/code/chamakurilokesh/knov-1b-finetune",
     "loss": null,
     "max_length": 1024,
-    "notebook": "training/kaggle_finetune_documind_1b.ipynb",
+    "notebook": "training/kaggle_finetune_knov_1b.ipynb",
     "platform": "Kaggle GPU T4 x2 (free tier)",
     "progress_snapshot": "Running at last check 2026-12-15 ~20:53 CET (started 17:31 CET); step/loss not flushed to Kaggle log view; output 0 B at that check. ETA was ~22:15 CET, auto-check 22:30 CET.",
     "skipped": "GermanQuAD skipped in v1 (dataset scripts no longer supported)"
@@ -38,8 +38,8 @@
      "version": "v1"
     },
     {
-     "data": "v1 mix + training/data/documind_instruction.jsonl (1,361 examples, upweighted x3) + optional coding set capped 4k",
-     "notebook": "training/kaggle_finetune_documind_1b_v2.ipynb",
+     "data": "v1 mix + training/data/knov_instruction.jsonl (1,361 examples, upweighted x3) + optional coding set capped 4k",
+     "notebook": "training/kaggle_finetune_knov_1b_v2.ipynb",
      "recipe": "LoRA r32/alpha64, 3 epochs, 12-prompt benchmark",
      "status": "prepared_not_run",
      "version": "v2"
@@ -54,7 +54,7 @@
      "base_licence": "MIT (Qwen2.5-Math-1.5B Apache-2.0)",
      "base_model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B",
      "data": "SQuAD 12k + Dolly 6k + instruction x3 + Indian-script x10 + feedback/teacher if attached",
-     "notebook": "training/kaggle_finetune_documind_v2_deepseek.ipynb",
+     "notebook": "training/kaggle_finetune_knov_v2_deepseek.ipynb",
      "plan": "training/DEEPSEEK_V2.md",
      "status": "prepared_not_run",
      "version": "v2-deepseek"
@@ -66,7 +66,7 @@
    "base_model": "stable-diffusion-v1-5/stable-diffusion-v1-5",
    "base_parameters": "~1.07B total (UNet ~860M + CLIP ~123M + VAE ~83M)",
    "display_name": "VisionMind-1B",
-   "family": "Documind",
+   "family": "Knov",
    "id": "visionmind-1b",
    "in_app_today": "NVIDIA NIM FLUX chain via IMAGE_API_KEY/NVIDIA_API_KEY; own LoRA not hosted yet.",
    "kind": "image",
@@ -98,7 +98,7 @@
   },
   {
    "display_name": "CodeMind-1B",
-   "family": "Documind",
+   "family": "Knov",
    "id": "codemind-1b",
    "kind": "agent",
    "note": "Coding agent persona/routing over the same engine today; specialised fine-tune only if evaluation shows a shared base + adapter is insufficient (see docs/MODEL_AUDIT.md).",
@@ -112,7 +112,7 @@
   },
   {
    "display_name": "ResearchMind-1B",
-   "family": "Documind",
+   "family": "Knov",
    "id": "researchmind-1b",
    "kind": "agent",
    "note": "Research agent over retrieval + server AI today; Perplexity Sonar only if paid PERPLEXITY_API_KEY set (not NVIDIA).",
@@ -136,7 +136,7 @@
    "licence": "Apache-2.0",
    "method": "Teacher/provider only; too large for free fine-tune",
    "name": "gpt-oss-20b (third-party)",
-   "note": "OpenAI open-weight model, not ChatGPT. Too large for free training/hosting; distill validated detailed answers into Documind via training/distill_gpt_oss.py.",
+   "note": "OpenAI open-weight model, not ChatGPT. Too large for free training/hosting; distill validated detailed answers into Knov via training/distill_gpt_oss.py.",
    "parameter_note": "OpenAI open-weight, not ChatGPT.",
    "parameters": "21B total / 3.6B active",
    "serving": "HF Inference / NVIDIA if served",
@@ -273,17 +273,17 @@
  "note": "Static registry (honest snapshot). Live training telemetry is not connected yet; update this file when a run finishes. Never overwrite checkpoints/datasets referenced here.",
  "provider_priority": [
   {
-   "description": "Own Documind models first (hosted endpoint or local Ollama/vLLM).",
+   "description": "Own Knov models first (hosted endpoint or local Ollama/vLLM).",
    "env": [
-    "DOCUMIND_BASE_URL",
-    "DOCUMIND_MODEL",
-    "DOCUMIND_API_KEY"
+    "KNOV_BASE_URL",
+    "KNOV_MODEL",
+    "KNOV_API_KEY"
    ],
-   "provider": "documind",
+   "provider": "knov",
    "rank": 1
   },
   {
-   "description": "Generic OpenAI-compatible own-hosted endpoint (legacy name for Documind hosting).",
+   "description": "Generic OpenAI-compatible own-hosted endpoint (legacy name for Knov hosting).",
    "env": [
     "LLM_BASE_URL",
     "LLM_MODEL",

@@ -1,5 +1,4 @@
-import os
-"""Documind v3 UI tests: ChatGPT-style layout, model selector, labels.
+"""Knov v3 UI tests: ChatGPT-style layout, model selector, labels.
 
 The UI is the embedded ``INDEX_HTML`` served by ``rag.web``; these
 tests assert the served markup/JS contract without a browser.
@@ -20,14 +19,14 @@ class TestV3ModelSelector(unittest.TestCase):
         self.assertNotIn('id="model-btn"', INDEX_HTML)
         self.assertIn('aria-haspopup="menu"', INDEX_HTML)
 
-    def test_documind_1b_selected_with_subtitle(self):
-        self.assertIn("Documind-1B", INDEX_HTML)
+    def test_knov_1b_selected_with_subtitle(self):
+        self.assertIn("Knov-1B", INDEX_HTML)
         self.assertIn("Fast · documents + world knowledge", INDEX_HTML)
         self.assertIn('aria-checked="true"', INDEX_HTML)
-        self.assertIn('data-model="documind-1b"', INDEX_HTML)
+        self.assertIn('data-model="knov-1b"', INDEX_HTML)
 
     def test_2b_3b_coming_soon_disabled(self):
-        for name in ("Documind-2B", "Documind-3B"):
+        for name in ("Knov-2B", "Knov-3B"):
             self.assertIn(name, INDEX_HTML)
         self.assertGreaterEqual(INDEX_HTML.count("Coming soon"), 2)
         self.assertGreaterEqual(INDEX_HTML.count('aria-disabled="true"'), 2)
@@ -35,13 +34,13 @@ class TestV3ModelSelector(unittest.TestCase):
 
     def test_honest_engine_footnote_no_parameter_claim(self):
         self.assertIn(
-            "Documind-1B is our retrieval + server AI engine", INDEX_HTML
+            "Knov-1B is our retrieval + server AI engine", INDEX_HTML
         )
         self.assertNotIn("1 billion parameter", INDEX_HTML.lower())
         self.assertNotIn("1b parameters", INDEX_HTML.lower())
 
     def test_ask_payload_carries_model_id(self):
-        self.assertIn('const MODEL_ID = "documind-1b"', INDEX_HTML)
+        self.assertIn('const MODEL_ID = "knov-1b"', INDEX_HTML)
         self.assertIn("model: agentMode", INDEX_HTML)
 
 
@@ -53,7 +52,7 @@ class TestV3Layout(unittest.TestCase):
         self.assertIn("Your documents", INDEX_HTML)
         self.assertIn("Your Library", INDEX_HTML)
         self.assertNotIn("Built-in sources", INDEX_HTML)
-        self.assertIn("documind_chats", INDEX_HTML)  # localStorage history
+        self.assertIn("knov_chats", INDEX_HTML)  # localStorage history
 
     def test_empty_state_and_suggestion_cards(self):
         self.assertIn("How can I help?", INDEX_HTML)
@@ -66,7 +65,7 @@ class TestV3Layout(unittest.TestCase):
             self.assertIn(label, INDEX_HTML)
 
     def test_composer_and_attach_menu_labels(self):
-        self.assertIn("Message Documind-1B…", INDEX_HTML)
+        self.assertIn("Message Knov-1B…", INDEX_HTML)
         self.assertIn('id="attach-btn"', INDEX_HTML)
         for label in (
             "Upload CV / PDF / DOCX",
@@ -153,7 +152,7 @@ class TestV3SafetyAndFeatures(unittest.TestCase):
         self.assertGreaterEqual(INDEX_HTML.count("aria-label="), 20)
         for label in (
             'aria-label="Attach or add a document"',
-            'aria-label="Message Documind-1B"',
+            'aria-label="Message Knov-1B"',
             'aria-label="New chat',
             '"Delete chat: "',  # set via setAttribute in renderChatList
         ):
@@ -162,18 +161,3 @@ class TestV3SafetyAndFeatures(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-def setUpModule():
-    # v14.4: unit tests must never call real fallback image
-    # providers; tests for the fallbacks enable them with mocks.
-    global _dm_saved_fallbacks
-    _dm_saved_fallbacks = os.environ.get("IMAGE_FALLBACKS")
-    os.environ["IMAGE_FALLBACKS"] = "off"
-
-
-def tearDownModule():
-    if _dm_saved_fallbacks is None:
-        os.environ.pop("IMAGE_FALLBACKS", None)
-    else:
-        os.environ["IMAGE_FALLBACKS"] = _dm_saved_fallbacks

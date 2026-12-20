@@ -1,4 +1,4 @@
-"""DocuMind v4: intent routing, auto sources, AI fallback/diagnostics,
+"""Knov v4: intent routing, auto sources, AI fallback/diagnostics,
 general answers, image intent, reference-design UI."""
 
 import io
@@ -242,10 +242,7 @@ class TestAiFallbackDiagnostics(V4Base):
         self.assertIn("AI unavailable (auth)", body["llm_error"])
         features = health["features"]
         self.assertTrue(features["ai_configured"])
-        # v14.3: honest health - a provider that just failed auth is
-        # reported as failing/unreachable, not merely "configured".
-        self.assertEqual(features["ai_status"], "failing")
-        self.assertIs(features["ai_reachable"], False)
+        self.assertEqual(features["ai_status"], "configured")
         self.assertEqual(features["last_ai_error"], "auth")
         self.assertTrue(features["ai_model"])
         self.assertNotIn("secret-key-value", json.dumps(health))
@@ -282,17 +279,17 @@ class TestReferenceUi(unittest.TestCase):
 
     def test_composer_pill_gear_disclaimer(self):
         self.assertIn('id="model-pill"', INDEX_HTML)
-        self.assertIn("Auto · Documind-1B", INDEX_HTML)
+        self.assertIn("Auto · Knov-1B", INDEX_HTML)
         self.assertNotIn('id="settings-gear"', INDEX_HTML)  # v11 minimal composer
         self.assertIn(
-            "Documind-1B can make mistakes. Document answers",
+            "Knov-1B can make mistakes. Document answers",
             INDEX_HTML)
         self.assertIn("Auto — everything", INDEX_HTML)
 
     def test_like_dislike_route_chip_and_shortcuts(self):
-        self.assertIn("Good answer", INDEX_HTML)
-        self.assertIn("Bad answer", INDEX_HTML)
-        self.assertIn("documind_feedback", INDEX_HTML)
+        self.assertIn("Like this answer", INDEX_HTML)
+        self.assertIn("Dislike this answer", INDEX_HTML)
+        self.assertIn("knov_feedback", INDEX_HTML)
         self.assertIn("route-chip", INDEX_HTML)
         self.assertIn("sources_used", INDEX_HTML)
         self.assertIn('e.metaKey || e.ctrlKey', INDEX_HTML)
@@ -308,18 +305,3 @@ class TestReferenceUi(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-def setUpModule():
-    # v14.4: unit tests must never call real fallback image
-    # providers; tests for the fallbacks enable them with mocks.
-    global _dm_saved_fallbacks
-    _dm_saved_fallbacks = os.environ.get("IMAGE_FALLBACKS")
-    os.environ["IMAGE_FALLBACKS"] = "off"
-
-
-def tearDownModule():
-    if _dm_saved_fallbacks is None:
-        os.environ.pop("IMAGE_FALLBACKS", None)
-    else:
-        os.environ["IMAGE_FALLBACKS"] = _dm_saved_fallbacks

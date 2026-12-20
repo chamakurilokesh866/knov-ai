@@ -1,5 +1,2 @@
-# The chat, retrieval and tests run on the Python 3.11+ standard library.
-# edge-tts is optional at runtime: neural voice calls use it when installed,
-# and fall back to the device voice when it is missing or the service is busy.
+# No third-party dependencies. The core runs on the Python 3.11+ standard library only.
 # Optional extras (Streamlit UI) live in requirements-optional.txt.
-edge-tts>=6.1.0

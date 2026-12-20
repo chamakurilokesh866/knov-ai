@@ -12,7 +12,7 @@ world-knowledge, mathematics, economics, psychology, Europe,
 India/Telangana, programming/data-science, German-learning,
 study-skills and source-filter questions; 10 out-of-corpus), over
 22 corpus documents + 10 sample datasets (32 sources, 414 records,
-643 chunks, Documind-1B artefact applied), via `python -m rag eval`:
+643 chunks, Knov-1B artefact applied), via `python -m rag eval`:
 
 | Metric | Result |
 | --- | --- |
@@ -28,7 +28,7 @@ harder set is the more honest measure: the expected source is
 always in the top 3, usually first, and all 10 out-of-corpus
 questions abstain, including hard current-events/private-data
 questions whose words overlap the corpus (live weather, a
-landlord's phone number). Documind-1B was
+landlord's phone number). Knov-1B was
 retrained on the expanded data (`python -m rag train`): 298 QA
 pairs (228 JSONL + 70 eval), 300 term weights, 88 expansions,
 calibrated abstention threshold 0.57 with zero false abstentions
@@ -53,7 +53,7 @@ Confidence combines, over the top retrieved chunks:
 - **Direct coverage** — share matched verbatim.
 - **Retrieval strength** — top TF-IDF cosine score.
 
-Below the calibrated threshold (0.57 in the shipped Documind-1B
+Below the calibrated threshold (0.57 in the shipped Knov-1B
 artefact; 0.32 fallback without it) the system abstains with a clear
 "not in the documents" message. Out-of-corpus questions (lottery
 numbers, sourdough recipe, football score, tomorrow's weather)

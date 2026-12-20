@@ -14,12 +14,7 @@ _UMLAUT_MAP = str.maketrans(
     {"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "ae", "Ö": "oe", "Ü": "ue", "ß": "ss"}
 )
 
-# v14.3: Indic scripts (Devanagari .. Malayalam, U+0900-U+0DFF minus
-# the danda punctuation) are tokenised too, so Hindi/Telugu/Tamil/...
-# questions and uploaded documents are searchable instead of being
-# silently dropped to an empty token list.
-_WORD = r"(?:[a-z0-9]|[ऀ-ॣ०-෿])"
-_TOKEN_RE = re.compile(_WORD + r"+(?:[./-]" + _WORD + r"+)*")
+_TOKEN_RE = re.compile(r"[a-z0-9]+(?:[./-][a-z0-9]+)*")
 
 STOPWORDS = frozenset(
     """
@@ -222,21 +217,3 @@ def expand_query(query: str) -> list[str]:
             for synonym in group:
                 add(synonym)
     return expanded
-
-
-# v14.3: very common Indian-language function words (question words,
-# postpositions) so they never count as content terms in retrieval
-# or confidence. Normalised the same way as query text.
-_INDIC_STOPWORDS = (
-    "है", "हैं", "की", "का", "के", "को", "में", "से", "और", "क्या", "कौन",
-    "कैसे", "कब", "कहाँ", "यह", "वह", "एक", "पर", "भी", "तो", "था",
-    "अंटे", "అంటే", "ఏమిటి", "ఏది", "ఎలా", "ఎవరు", "ఎక్కడ", "మరియు", "లో",
-    "ఒక", "ఈ", "ఆ", "என்ன", "எப்படி", "யார்", "மற்றும்", "ಏನು", "ಹೇಗೆ",
-    "എന്താണ്", "എങ്ങനെ", "কী", "কি", "কেমন", "এবং",
-)
-try:
-    STOPWORDS = frozenset(STOPWORDS) | frozenset(
-        normalize(w) for w in _INDIC_STOPWORDS)
-except NameError:  # pragma: no cover
-    pass
-

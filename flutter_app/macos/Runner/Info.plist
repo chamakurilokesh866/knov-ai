@@ -28,9 +28,5 @@
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Documind uses the microphone for live voice calls.</string>
-	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Documind turns your speech into a question during a voice call.</string>
 </dict>
 </plist>

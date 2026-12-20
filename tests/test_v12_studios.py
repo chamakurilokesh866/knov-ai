@@ -1,5 +1,4 @@
-import os
-"""DocuMind v12: studio workspace, pinned/searchable chats,
+"""Knov v12: studio workspace, pinned/searchable chats,
 stop generation, model selector right, honest coming-soon."""
 import pathlib
 import unittest
@@ -32,11 +31,18 @@ class TestV12Studios(unittest.TestCase):
                        'studioAsk("codemind-1b"'):
             self.assertIn(marker, INDEX_HTML, marker)
 
-    def test_video_audio_honest_coming_soon(self):
+    def test_video_honest_audio_custom_real(self):
         self.assertIn("Video Studio · Coming soon", INDEX_HTML)
-        self.assertIn("Audio Studio · Coming soon", INDEX_HTML)
-        self.assertIn("Custom Assistants · Coming soon", INDEX_HTML)
         self.assertIn("do not fake it", INDEX_HTML)
+        for marker in ("Audio Studio", "MediaRecorder", "getUserMedia",
+                       "audio-dictate-btn", "audio-speak-btn",
+                       "Custom Assistants", "knov_active_assistant",
+                       "activeAssistantPrefix", "Document Compare",
+                       "Invoice / Field Extractor", "Table / CSV Analyzer",
+                       "Find cited sources"):
+            self.assertIn(marker, INDEX_HTML, marker)
+        self.assertNotIn("Audio Studio · Coming soon", INDEX_HTML)
+        self.assertNotIn("Custom Assistants · Coming soon", INDEX_HTML)
 
     def test_model_selector_right_and_stop(self):
         self.assertIn(".composer-row .model-wrap{order:3", INDEX_HTML)
@@ -47,7 +53,7 @@ class TestV12Studios(unittest.TestCase):
         self.assertIn('mode: "stopped"', INDEX_HTML)
 
     def test_pinned_and_search_content(self):
-        self.assertIn("documind_pinned_chats", INDEX_HTML)
+        self.assertIn("knov_pinned_chats", INDEX_HTML)
         self.assertIn("togglePinChat", INDEX_HTML)
         self.assertIn("pinned.has(b.id) - pinned.has(a.id)", INDEX_HTML)
         self.assertIn("(c.turns || []).some", INDEX_HTML)
@@ -71,7 +77,7 @@ class TestV12Studios(unittest.TestCase):
                         "UPI is an instant payment system in India.",
                         0, {})]
         health = RagWebApp(HybridRetriever(chunks)).health()
-        self.assertEqual(health["version"], "v16")
+        self.assertEqual(health["version"], "v14.2")
         features = health["features"]
         self.assertIn("image", features["studios"])
         self.assertIs(features["pinned_chats"], True)
@@ -82,18 +88,3 @@ class TestV12Studios(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-def setUpModule():
-    # v14.4: unit tests must never call real fallback image
-    # providers; tests for the fallbacks enable them with mocks.
-    global _dm_saved_fallbacks
-    _dm_saved_fallbacks = os.environ.get("IMAGE_FALLBACKS")
-    os.environ["IMAGE_FALLBACKS"] = "off"
-
-
-def tearDownModule():
-    if _dm_saved_fallbacks is None:
-        os.environ.pop("IMAGE_FALLBACKS", None)
-    else:
-        os.environ["IMAGE_FALLBACKS"] = _dm_saved_fallbacks

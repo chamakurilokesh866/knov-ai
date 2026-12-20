@@ -1,9 +1,9 @@
-# Documind v2 — DeepSeek provider + DeepSeek-base training plan
+# Knov v2 — DeepSeek provider + DeepSeek-base training plan
 
 ## Provider now (v14.2, in app)
 
 - Selector option **DeepSeek (third-party)** — always labelled
-  third-party, never presented as a Documind model.
+  third-party, never presented as a Knov model.
 - Primary: Hugging Face Inference Providers, OpenAI-compatible
   `https://router.huggingface.co/v1`, server env `HF_TOKEN`
   (or `HUGGINGFACE_API_KEY`), model `DEEPSEEK_MODEL` /
@@ -31,21 +31,21 @@
 | DeepSeek-V3 / R1 full | Open but far beyond Kaggle T4 / 8 GB | MIT family | Teacher via API only |
 
 Attribution: keep MIT + Apache-2.0 notices in the v2 model card;
-name the base honestly ("Documind v2, QLoRA fine-tune of
+name the base honestly ("Knov v2, QLoRA fine-tune of
 DeepSeek-R1-Distill-Qwen-1.5B"). Actual size ~1.5–1.78B params
 depending on embedding tying — product name is not a parameter
 count claim.
 
 ## Notebook
 
-`training/kaggle_finetune_documind_v2_deepseek.ipynb` — Kaggle T4,
+`training/kaggle_finetune_knov_v2_deepseek.ipynb` — Kaggle T4,
 QLoRA r32/alpha64, 4-bit NF4, batch 4×4, max_len 1536, 2 epochs,
 LR 7e-5 cosine. Data mix:
 
 - SQuAD v2 12k — grounded QA + abstention (CC BY-SA: attribution /
   share-alike if publishing weights).
 - Dolly 6k — general instruction (CC BY-SA).
-- `training/data/documind_instruction.jsonl` ×3 (1,361).
+- `training/data/knov_instruction.jsonl` ×3 (1,361).
 - `training/data/indian_script_examples.jsonl` ×10 (53; script
   correctness is high-value and tiny).
 - Feedback exports if attached: `feedback_sft.jsonl` ×3 and DPO
@@ -81,6 +81,6 @@ more is not better without filtering.
 Held-out benchmark in the notebook (script, correction,
 abstention, coding, maths, identity) plus
 `python -m rag.multilingual_eval` against the served endpoint.
-Publish to a **new** HF repo (e.g. `LokeshUE/documind-v2`), keep
-v1 for rollback, swap Render `DOCUMIND_BASE_URL` only after v2
+Publish to a **new** HF repo (e.g. `LokeshUE/knov-v2`), keep
+v1 for rollback, swap Render `KNOV_BASE_URL` only after v2
 beats v1 on the benchmark and live smoke tests.

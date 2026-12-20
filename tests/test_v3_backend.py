@@ -1,4 +1,3 @@
-import os
 """Tests for v3 backend: security, model contract, SQuAD, training."""
 
 import base64
@@ -98,17 +97,17 @@ class LiveServer:
 class ModelContractTests(unittest.TestCase):
     def test_health_features_contract(self):
         features = small_app().health()["features"]
-        self.assertEqual(features["model"], "Documind-1B")
+        self.assertEqual(features["model"], "Knov-1B")
         self.assertIsInstance(features["ai_configured"], bool)
         self.assertIs(features["upload"], True)
         self.assertEqual(features["ocr"], "browser")
         self.assertIs(features["images"], True)
 
     def test_validate_model(self):
-        self.assertEqual(validate_model({})[0], "documind-1b")  # default
-        self.assertEqual(validate_model({"model": "Documind-1B"})[0], "documind-1b")
-        self.assertEqual(validate_model({"model": "documind-1b"})[0], "documind-1b")
-        for coming in ("documind-2b", "Documind-3B"):
+        self.assertEqual(validate_model({})[0], "knov-1b")  # default
+        self.assertEqual(validate_model({"model": "Knov-1B"})[0], "knov-1b")
+        self.assertEqual(validate_model({"model": "knov-1b"})[0], "knov-1b")
+        for coming in ("knov-2b", "Knov-3B"):
             model_id, error = validate_model({"model": coming})
             self.assertIsNone(model_id)
             self.assertEqual(error[0], 400)
@@ -121,13 +120,13 @@ class ModelContractTests(unittest.TestCase):
         app = small_app()
         status, body = app.ask({
             "question": "How many hours can a Werkstudent work?",
-            "model": "Documind-1B", "images": False,
+            "model": "Knov-1B", "images": False,
         })
         self.assertEqual(status, 200)
-        self.assertEqual(body["model"], "Documind-1B")
+        self.assertEqual(body["model"], "Knov-1B")
         status, body = app.ask({
             "question": "How many hours can a Werkstudent work?",
-            "model": "documind-2b",
+            "model": "knov-2b",
         })
         self.assertEqual(status, 400)
         self.assertIn("coming soon", body["error"].lower())
@@ -136,7 +135,7 @@ class ModelContractTests(unittest.TestCase):
         with LiveServer() as server:
             status, _headers, raw = server.request(
                 "/api/ask/stream", method="POST",
-                payload={"question": "Hello?", "model": "documind-3b"},
+                payload={"question": "Hello?", "model": "knov-3b"},
             )
             self.assertEqual(status, 400)
             self.assertIn("coming soon", json.loads(raw)["error"].lower())
@@ -330,9 +329,9 @@ class TrainingTests(unittest.TestCase):
 
     def test_train_artefact_generation_load_and_apply(self):
         with tempfile.TemporaryDirectory() as tmp:
-            output = Path(tmp) / "documind-1b.json"
+            output = Path(tmp) / "knov-1b.json"
             artefact = train(CORPUS, DATASETS, QUESTIONS, output_path=output)
-            self.assertEqual(artefact["model"], "Documind-1B")
+            self.assertEqual(artefact["model"], "Knov-1B")
             self.assertIn("not a neural", artefact["kind"])
             self.assertTrue(0.05 < artefact["abstention_threshold"] < 0.8)
             self.assertTrue(artefact["term_weights"])
@@ -354,29 +353,14 @@ class TrainingTests(unittest.TestCase):
             self.assertEqual(results[0].chunk.source, "werkstudent-basics.md")
 
     def test_shipped_artefact_exists_and_loads(self):
-        shipped = ROOT / "data" / "model" / "documind-1b.json"
+        shipped = ROOT / "data" / "model" / "knov-1b.json"
         self.assertTrue(shipped.is_file(), "run: python -m rag train")
         loaded = load_model(shipped)
         self.assertIsNotNone(loaded)
-        self.assertEqual(loaded.model, "Documind-1B")
+        self.assertEqual(loaded.model, "Knov-1B")
         # Small artefact, not a model download.
         self.assertLess(shipped.stat().st_size, 200_000)
 
 
 if __name__ == "__main__":
     unittest.main()
-
-
-def setUpModule():
-    # v14.4: unit tests must never call real fallback image
-    # providers; tests for the fallbacks enable them with mocks.
-    global _dm_saved_fallbacks
-    _dm_saved_fallbacks = os.environ.get("IMAGE_FALLBACKS")
-    os.environ["IMAGE_FALLBACKS"] = "off"
-
-
-def tearDownModule():
-    if _dm_saved_fallbacks is None:
-        os.environ.pop("IMAGE_FALLBACKS", None)
-    else:
-        os.environ["IMAGE_FALLBACKS"] = _dm_saved_fallbacks

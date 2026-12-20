@@ -123,7 +123,7 @@ def _cmd_serve_info(args: argparse.Namespace) -> int:
     llm_configured = env_llm_config() is not None
     stats = _source_stats(args)
     info = {
-        "name": "DocuMind AI",
+        "name": "Knov AI",
         "model": MODEL_NAME,
         "model_artefact": (
             f"v{default_model().version} "
@@ -198,7 +198,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="rag",
         description=(
-            "DocuMind AI — hybrid BM25 + TF-IDF "
+            "Knov AI — hybrid BM25 + TF-IDF "
             "retrieval with citations and abstention. Runs fully offline; "
             "set NVIDIA_API_KEY (or OPENAI_API_KEY) in the server "
             "environment for optional LLM generation."
@@ -247,12 +247,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     train_parser = sub.add_parser(
         "train",
-        help="train Documind-1B (learned retrieval weights + "
-             "abstention calibration) and write data/model/documind-1b.json",
+        help="train Knov-1B (learned retrieval weights + "
+             "abstention calibration) and write data/model/knov-1b.json",
     )
     train_parser.add_argument("--questions", default=str(DEFAULT_QUESTIONS))
     train_parser.add_argument("--output", default=None,
-                              help="artefact path (default: data/model/documind-1b.json)")
+                              help="artefact path (default: data/model/knov-1b.json)")
     common(train_parser)
     train_parser.set_defaults(func=_cmd_train)
 

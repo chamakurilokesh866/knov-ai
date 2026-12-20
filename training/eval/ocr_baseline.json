@@ -1,0 +1,1439 @@
+{
+  "benchmark": "ocr-field-extraction",
+  "fields": [
+    "date",
+    "amount"
+  ],
+  "per_language": {
+    "te": {
+      "documents": 12,
+      "date_accuracy": 1.0,
+      "amount_accuracy": 1.0,
+      "field_accuracy": 1.0,
+      "exact_rate": 1.0
+    },
+    "hi": {
+      "documents": 12,
+      "date_accuracy": 1.0,
+      "amount_accuracy": 1.0,
+      "field_accuracy": 1.0,
+      "exact_rate": 1.0
+    },
+    "de": {
+      "documents": 12,
+      "date_accuracy": 1.0,
+      "amount_accuracy": 1.0,
+      "field_accuracy": 1.0,
+      "exact_rate": 1.0
+    },
+    "en": {
+      "documents": 12,
+      "date_accuracy": 1.0,
+      "amount_accuracy": 1.0,
+      "field_accuracy": 1.0,
+      "exact_rate": 1.0
+    }
+  },
+  "overall": {
+    "documents": 48,
+    "date_accuracy": 1.0,
+    "amount_accuracy": 1.0,
+    "field_accuracy": 1.0,
+    "exact_rate": 1.0
+  },
+  "failures": [],
+  "results": [
+    {
+      "id": "te-invoice-01",
+      "language": "te",
+      "doc_type": "invoice",
+      "date": {
+        "expected": "2026-01-15",
+        "extracted": [
+          "2026-01-15"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 12500.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 12500.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "te-receipt-01",
+      "language": "te",
+      "doc_type": "receipt",
+      "date": {
+        "expected": "2026-02-03",
+        "extracted": [
+          "2026-02-03"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 4750.5,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 4750.5,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "te-agreement-01",
+      "language": "te",
+      "doc_type": "agreement",
+      "date": {
+        "expected": "2026-04-01",
+        "extracted": [
+          "2026-04-01"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 18000.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 18000.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "te-letter-01",
+      "language": "te",
+      "doc_type": "letter",
+      "date": {
+        "expected": "2026-03-22",
+        "extracted": [
+          "2026-03-22"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 2999.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 2999.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "hi-invoice-01",
+      "language": "hi",
+      "doc_type": "invoice",
+      "date": {
+        "expected": "2026-01-15",
+        "extracted": [
+          "2026-01-15"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 12500.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 12500.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "hi-receipt-01",
+      "language": "hi",
+      "doc_type": "receipt",
+      "date": {
+        "expected": "2026-02-03",
+        "extracted": [
+          "2026-02-03"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 4750.5,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 4750.5,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "hi-agreement-01",
+      "language": "hi",
+      "doc_type": "agreement",
+      "date": {
+        "expected": "2026-04-01",
+        "extracted": [
+          "2026-04-01"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 18000.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 18000.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "hi-letter-01",
+      "language": "hi",
+      "doc_type": "letter",
+      "date": {
+        "expected": "2026-03-22",
+        "extracted": [
+          "2026-03-22"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 2999.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 2999.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "de-invoice-01",
+      "language": "de",
+      "doc_type": "invoice",
+      "date": {
+        "expected": "2026-01-15",
+        "extracted": [
+          "2026-01-15"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 1234.56,
+          "currency": "EUR"
+        },
+        "extracted": [
+          {
+            "amount": 1234.56,
+            "currency": "EUR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "de-receipt-01",
+      "language": "de",
+      "doc_type": "receipt",
+      "date": {
+        "expected": "2026-03-03",
+        "extracted": [
+          "2026-03-03"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 890.0,
+          "currency": "EUR"
+        },
+        "extracted": [
+          {
+            "amount": 890.0,
+            "currency": "EUR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "de-agreement-01",
+      "language": "de",
+      "doc_type": "agreement",
+      "date": {
+        "expected": "2026-04-01",
+        "extracted": [
+          "2026-04-01"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 950.0,
+          "currency": "EUR"
+        },
+        "extracted": [
+          {
+            "amount": 950.0,
+            "currency": "EUR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "de-letter-01",
+      "language": "de",
+      "doc_type": "letter",
+      "date": {
+        "expected": "2026-03-22",
+        "extracted": [
+          "2026-03-22"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 49.99,
+          "currency": "EUR"
+        },
+        "extracted": [
+          {
+            "amount": 49.99,
+            "currency": "EUR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "en-invoice-01",
+      "language": "en",
+      "doc_type": "invoice",
+      "date": {
+        "expected": "2026-01-15",
+        "extracted": [
+          "2026-01-15"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 1234.56,
+          "currency": "USD"
+        },
+        "extracted": [
+          {
+            "amount": 1234.56,
+            "currency": "USD"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "en-receipt-01",
+      "language": "en",
+      "doc_type": "receipt",
+      "date": {
+        "expected": "2026-02-03",
+        "extracted": [
+          "2026-02-03"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 475.5,
+          "currency": "USD"
+        },
+        "extracted": [
+          {
+            "amount": 475.5,
+            "currency": "USD"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "en-agreement-01",
+      "language": "en",
+      "doc_type": "agreement",
+      "date": {
+        "expected": "2026-04-01",
+        "extracted": [
+          "2026-04-01"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 18000.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 18000.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "en-letter-01",
+      "language": "en",
+      "doc_type": "letter",
+      "date": {
+        "expected": "2026-03-22",
+        "extracted": [
+          "2026-03-22"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 49.99,
+          "currency": "GBP"
+        },
+        "extracted": [
+          {
+            "amount": 49.99,
+            "currency": "GBP"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "te-ocr-confusion-01",
+      "language": "te",
+      "doc_type": "receipt-ocr-confusion",
+      "date": {
+        "expected": "2026-01-15",
+        "extracted": [
+          "2026-01-15"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 12500.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 12500.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "te-ocr-broken-spacing-01",
+      "language": "te",
+      "doc_type": "invoice-ocr-broken-spacing",
+      "date": {
+        "expected": "2026-01-15",
+        "extracted": [
+          "2026-01-15"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 12500.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 12500.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "te-ocr-rupee-misread-01",
+      "language": "te",
+      "doc_type": "receipt-ocr-rupee-misread",
+      "date": {
+        "expected": "2026-02-03",
+        "extracted": [
+          "2026-02-03"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 4750.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 4750.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "te-ocr-lakh-01",
+      "language": "te",
+      "doc_type": "agreement-ocr-lakh",
+      "date": {
+        "expected": "2026-04-01",
+        "extracted": [
+          "2026-04-01"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 250000.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 250000.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "te-ocr-tamil-digits-01",
+      "language": "te",
+      "doc_type": "invoice-tamil-digits",
+      "date": {
+        "expected": "2026-01-15",
+        "extracted": [
+          "2026-01-15"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 12500.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 12500.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "te-ocr-kannada-digits-01",
+      "language": "te",
+      "doc_type": "receipt-kannada-digits",
+      "date": {
+        "expected": "2026-02-03",
+        "extracted": [
+          "2026-02-03"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 4750.5,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 4750.5,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "te-ocr-malayalam-digits-01",
+      "language": "te",
+      "doc_type": "letter-malayalam-digits-thousand",
+      "date": {
+        "expected": "2026-01-15",
+        "extracted": [
+          "2026-01-15"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 50000.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 50000.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "te-ocr-lakh-telugu-01",
+      "language": "te",
+      "doc_type": "agreement-lakh-telugu",
+      "date": {
+        "expected": "2026-03-22",
+        "extracted": [
+          "2026-03-22"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 250000.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 250000.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "hi-ocr-confusion-01",
+      "language": "hi",
+      "doc_type": "agreement-ocr-confusion",
+      "date": {
+        "expected": "2026-04-01",
+        "extracted": [
+          "2026-04-01"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 18000.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 18000.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "hi-ocr-broken-spacing-01",
+      "language": "hi",
+      "doc_type": "invoice-ocr-broken-spacing-rupee-misread",
+      "date": {
+        "expected": "2026-01-15",
+        "extracted": [
+          "2026-01-15"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 12500.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 12500.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "hi-ocr-lakh-01",
+      "language": "hi",
+      "doc_type": "agreement-lakh-hindi",
+      "date": {
+        "expected": "2026-01-15",
+        "extracted": [
+          "2026-01-15"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 250000.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 250000.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "hi-ocr-crore-01",
+      "language": "hi",
+      "doc_type": "agreement-crore-hindi",
+      "date": {
+        "expected": "2026-04-01",
+        "extracted": [
+          "2026-04-01"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 12000000.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 12000000.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "hi-ocr-bengali-digits-01",
+      "language": "hi",
+      "doc_type": "invoice-bengali-digits",
+      "date": {
+        "expected": "2026-01-15",
+        "extracted": [
+          "2026-01-15"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 12500.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 12500.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "hi-ocr-gujarati-digits-01",
+      "language": "hi",
+      "doc_type": "receipt-gujarati-digits",
+      "date": {
+        "expected": "2026-02-03",
+        "extracted": [
+          "2026-02-03"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 4750.5,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 4750.5,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "hi-ocr-punjabi-digits-01",
+      "language": "hi",
+      "doc_type": "letter-punjabi-digits",
+      "date": {
+        "expected": "2026-03-22",
+        "extracted": [
+          "2026-03-22"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 2999.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 2999.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "hi-ocr-thousand-01",
+      "language": "hi",
+      "doc_type": "letter-thousand-hindi",
+      "date": {
+        "expected": "2026-03-22",
+        "extracted": [
+          "2026-03-22"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 50000.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 50000.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "de-ocr-confusion-01",
+      "language": "de",
+      "doc_type": "invoice-ocr-confusion",
+      "date": {
+        "expected": "2026-01-15",
+        "extracted": [
+          "2026-01-15"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 1234.56,
+          "currency": "EUR"
+        },
+        "extracted": [
+          {
+            "amount": 1234.56,
+            "currency": "EUR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "de-ocr-broken-spacing-01",
+      "language": "de",
+      "doc_type": "invoice-ocr-broken-spacing",
+      "date": {
+        "expected": "2026-01-15",
+        "extracted": [
+          "2026-01-15"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 1234.56,
+          "currency": "EUR"
+        },
+        "extracted": [
+          {
+            "amount": 1234.56,
+            "currency": "EUR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "de-ocr-two-digit-year-01",
+      "language": "de",
+      "doc_type": "receipt-two-digit-year",
+      "date": {
+        "expected": "2026-02-03",
+        "extracted": [
+          "2026-02-03"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 890.0,
+          "currency": "EUR"
+        },
+        "extracted": [
+          {
+            "amount": 890.0,
+            "currency": "EUR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "de-ocr-month-ascii-01",
+      "language": "de",
+      "doc_type": "receipt-month-umlaut-lost",
+      "date": {
+        "expected": "2026-03-03",
+        "extracted": [
+          "2026-03-03"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 950.0,
+          "currency": "EUR"
+        },
+        "extracted": [
+          {
+            "amount": 950.0,
+            "currency": "EUR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "de-ocr-thousand-01",
+      "language": "de",
+      "doc_type": "agreement-thousand-german",
+      "date": {
+        "expected": "2026-04-01",
+        "extracted": [
+          "2026-04-01"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 1500.0,
+          "currency": "EUR"
+        },
+        "extracted": [
+          {
+            "amount": 1500.0,
+            "currency": "EUR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "de-ocr-space-thousands-01",
+      "language": "de",
+      "doc_type": "invoice-space-thousands",
+      "date": {
+        "expected": "2026-01-15",
+        "extracted": [
+          "2026-01-15"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 1234.56,
+          "currency": "EUR"
+        },
+        "extracted": [
+          {
+            "amount": 1234.56,
+            "currency": "EUR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "de-ocr-two-digit-pivot-01",
+      "language": "de",
+      "doc_type": "letter-two-digit-year-pivot",
+      "date": {
+        "expected": "1999-02-03",
+        "extracted": [
+          "1999-02-03"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 49.99,
+          "currency": "EUR"
+        },
+        "extracted": [
+          {
+            "amount": 49.99,
+            "currency": "EUR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "de-ocr-spaced-digits-01",
+      "language": "de",
+      "doc_type": "letter-spaced-digits",
+      "date": {
+        "expected": "2026-03-22",
+        "extracted": [
+          "2026-03-22"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 8900.0,
+          "currency": "EUR"
+        },
+        "extracted": [
+          {
+            "amount": 8900.0,
+            "currency": "EUR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "en-ocr-confusion-01",
+      "language": "en",
+      "doc_type": "invoice-ocr-confusion",
+      "date": {
+        "expected": "2026-01-15",
+        "extracted": [
+          "2026-01-15"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 1234.56,
+          "currency": "USD"
+        },
+        "extracted": [
+          {
+            "amount": 1234.56,
+            "currency": "USD"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "en-ocr-broken-spacing-01",
+      "language": "en",
+      "doc_type": "letter-ocr-broken-spacing",
+      "date": {
+        "expected": "2026-03-22",
+        "extracted": [
+          "2026-03-22"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 49.99,
+          "currency": "GBP"
+        },
+        "extracted": [
+          {
+            "amount": 49.99,
+            "currency": "GBP"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "en-ocr-rupee-misread-01",
+      "language": "en",
+      "doc_type": "receipt-rupee-misread",
+      "date": {
+        "expected": "2026-01-15",
+        "extracted": [
+          "2026-01-15"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 12500.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 12500.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "en-ocr-amount-words-01",
+      "language": "en",
+      "doc_type": "agreement-amount-words",
+      "date": {
+        "expected": "2026-04-01",
+        "extracted": [
+          "2026-04-01"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 250000.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 250000.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "en-ocr-crore-01",
+      "language": "en",
+      "doc_type": "agreement-crore",
+      "date": {
+        "expected": "2026-01-15",
+        "extracted": [
+          "2026-01-15"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 12000000.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 12000000.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "en-ocr-thousand-01",
+      "language": "en",
+      "doc_type": "receipt-thousand",
+      "date": {
+        "expected": "2026-02-03",
+        "extracted": [
+          "2026-02-03"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 50000.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 50000.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "en-ocr-odia-digits-01",
+      "language": "en",
+      "doc_type": "invoice-odia-digits",
+      "date": {
+        "expected": "2026-01-15",
+        "extracted": [
+          "2026-01-15"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 12500.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 12500.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    },
+    {
+      "id": "en-ocr-all-confusion-01",
+      "language": "en",
+      "doc_type": "receipt-all-confusion",
+      "date": {
+        "expected": "2026-01-10",
+        "extracted": [
+          "2026-01-10"
+        ],
+        "correct": true
+      },
+      "amount": {
+        "expected": {
+          "amount": 100.0,
+          "currency": "INR"
+        },
+        "extracted": [
+          {
+            "amount": 100.0,
+            "currency": "INR"
+          }
+        ],
+        "correct": true
+      },
+      "fields_correct": 2,
+      "fields_total": 2,
+      "exact": true,
+      "source": "reference"
+    }
+  ]
+}

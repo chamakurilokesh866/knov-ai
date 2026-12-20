@@ -1,4 +1,4 @@
-# DocuMind AI — Architecture (v12 audit)
+# Knov AI — Architecture (v12 audit)
 
 Honest audit of what exists today, how it fits together, and where
 the master-platform vision plugs in. Nothing here claims a feature
@@ -11,7 +11,7 @@ that is not in the code.
 | Server | Python 3.11+ **standard library only** (`rag/web.py`, `http.server`, threaded) | No framework, no build step, €0 hosting on Render free tier |
 | UI | Single embedded page (`rag/ui.py`, ~4.9k lines HTML/CSS/JS) | Dark/light, responsive, XSS-safe DOM rendering, no API key in browser |
 | Retrieval | BM25 + TF-IDF from scratch, RRF fusion, fuzzy typo match (`rag/retrieval.py`, `rag/text.py`) | Built-in corpus + datasets hidden from users; user uploads cited by name |
-| Routing | Intent/language router (`rag/router.py`, `rag/languages.py`) | Auto-switch Documind/CodeMind/VisionMind/ResearchMind; reply language from prompt, English default, 13 Indian languages + German |
+| Routing | Intent/language router (`rag/router.py`, `rag/languages.py`) | Auto-switch Knov/CodeMind/VisionMind/ResearchMind; reply language from prompt, English default, 13 Indian languages + German |
 | Generation | OpenAI-compatible server env config (`rag/answer.py`) | NVIDIA NIM Nemotron default with fallback chain; extractive cited mode with zero keys |
 | Decision | Perplexity Decider via NVIDIA (`rag/decider.py`) | Optional `DECIDER_API_KEY`; local fallback; Trust Panel in UI |
 | Research | `rag/research.py` | Perplexity Sonar online sources when `PERPLEXITY_API_KEY` set (paid, separate from NVIDIA); otherwise labelled general knowledge + retrieval — citations never invented |
@@ -19,15 +19,15 @@ that is not in the code.
 | Documents | `rag/uploads.py` | PDF/DOCX/TXT/MD/CSV/JSON extraction stdlib; browser OCR (Tesseract.js/pdf.js lazy CDN) |
 | Tools | `rag/features.py` | X-Ray, CV match, Exam, Poster, Timeline, export MD/PDF/share-card |
 | DB/Auth | `rag/db.py` + `supabase/schema.sql` | Supabase PostgREST (service-role, server-only) or SQLite fallback; PBKDF2 passwords, hashed session tokens, per-user isolation |
-| Training | `training/` | Kaggle QLoRA notebooks: Documind-1B (Qwen2.5-1.5B base), VisionMind-1B (SD1.5 LoRA, trained, CLIP 0.3216→0.3354), Indian-languages plan |
+| Training | `training/` | Kaggle QLoRA notebooks: Knov-1B (Qwen2.5-1.5B base), VisionMind-1B (SD1.5 LoRA, trained, CLIP 0.3216→0.3354), Indian-languages plan |
 
 ### Agents (product names, honest engines)
-- **Documind-1B** — retrieval + server AI engine. Not a parameter claim.
+- **Knov-1B** — retrieval + server AI engine. Not a parameter claim.
 - **CodeMind-1B** — coding persona/routing over the same server AI.
 - **VisionMind-1B** — NVIDIA FLUX today; own SD1.5 LoRA adapter trained
   on Kaggle, swaps in via `IMAGE_BASE_URL` when hosted.
 - **ResearchMind-1B** — Sonar when configured, else server AI + retrieval.
-- Documind-2B/3B: shown "Coming soon", disabled, API returns 400.
+- Knov-2B/3B: shown "Coming soon", disabled, API returns 400.
 
 Third-party models are never presented as proprietary; Settings →
 Engine details and `/api/health` disclose provider/model names

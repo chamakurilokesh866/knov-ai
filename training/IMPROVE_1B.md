@@ -1,6 +1,6 @@
-# Improving Documind-1B — v2 roadmap
+# Improving Knov-1B — v2 roadmap
 
-Documind-1B v1 (running on Kaggle): Qwen2.5-1.5B-Instruct, QLoRA, SQuAD v2 20k +
+Knov-1B v1 (running on Kaggle): Qwen2.5-1.5B-Instruct, QLoRA, SQuAD v2 20k +
 Dolly 8k + CV templates, 2 epochs. GermanQuAD was skipped in v1
 ("Dataset scripts are no longer supported"). This package is the v2 recipe:
 better data, coding + conversation ability, honest evaluation, cheap serving.
@@ -14,7 +14,7 @@ DSA, data-science code), CV/job help, and natural conversation/persona
 
 Use the same system prompt in training and serving, so behaviour is consistent:
 
-> You are Documind-1B, built by Lokesh Chamakuri in Berlin. You are a friendly,
+> You are Knov-1B, built by Lokesh Chamakuri in Berlin. You are a friendly,
 > capable AI assistant: answer document questions with citations like [1] and
 > say you don't know when documents lack the answer; write and explain code
 > (Python, SQL, JavaScript, TypeScript); help with CVs and jobs; chat naturally
@@ -22,13 +22,13 @@ Use the same system prompt in training and serving, so behaviour is consistent:
 > honest and warm.
 
 Rules baked into data, not just the prompt: identity answers ("I am
-Documind-1B built by Lokesh Chamakuri", "No, I'm not ChatGPT"), abstention
+Knov-1B built by Lokesh Chamakuri", "No, I'm not ChatGPT"), abstention
 phrasing EN/DE, citation format `[1]`, code fences with a one-line explanation.
 
 ## 2. Data quality (biggest lever)
 
 - **Repo instruction data** — `training/make_instruction_data.py` generates
-  `training/data/documind_instruction.jsonl` from this repo's corpus + datasets
+  `training/data/knov_instruction.jsonl` from this repo's corpus + datasets
   (stdlib, deterministic, de-duplicated). Current run: **1,361 examples** —
   grounded_qa 139, summarise 139, explain 139, abstention 139 (34 DE),
   dataset_qa 456, german_vocab 232, job_skills 56, coding 23, conversation 20,
@@ -145,12 +145,12 @@ Record v1 vs v2 scores here after each run. Also run the repo RAG eval
 ## 10. Quantization + serving
 
 - **GGUF**: llama.cpp `convert_hf_to_gguf.py` → Q8_0 (~1.6 GB) or quantize to
-  Q4_K_M (~1 GB). Ollama: `Modelfile` with `FROM ./documind-1b-v2-q4_k_m.gguf`
-  + the system prompt above, `ollama create documind-1b -f Modelfile`.
+  Q4_K_M (~1 GB). Ollama: `Modelfile` with `FROM ./knov-1b-v2-q4_k_m.gguf`
+  + the system prompt above, `ollama create knov-1b -f Modelfile`.
   Good for local/demo; CPU-friendly.
 - **vLLM**: `vllm serve <merged> --quantization awq` (AWQ/GPTQ 4-bit) or fp16
-  on a T4; OpenAI-compatible API. Point DocuMind Render env
-  `LLM_BASE_URL` / `LLM_MODEL=documind-1b` / `LLM_API_KEY` at it — no code change.
+  on a T4; OpenAI-compatible API. Point Knov Render env
+  `LLM_BASE_URL` / `LLM_MODEL=knov-1b` / `LLM_API_KEY` at it — no code change.
 - Keep the extractive/citation layer in the app: the fine-tuned model improves
   fluency, coding and persona; retrieval still grounds document answers.
 
@@ -169,6 +169,6 @@ Record v1 vs v2 scores here after each run. Also run the repo RAG eval
 ## Files
 
 - `make_instruction_data.py` — generator (stdlib); run: `python3 training/make_instruction_data.py`
-- `data/documind_instruction.jsonl` — generated output (1,361 examples)
-- `kaggle_finetune_documind_1b_v2.ipynb` — v2 training notebook (13 cells)
-- `kaggle_finetune_documind_1b.ipynb` — v1 notebook (run in progress; do not disturb)
+- `data/knov_instruction.jsonl` — generated output (1,361 examples)
+- `kaggle_finetune_knov_1b_v2.ipynb` — v2 training notebook (13 cells)
+- `kaggle_finetune_knov_1b.ipynb` — v1 notebook (run in progress; do not disturb)

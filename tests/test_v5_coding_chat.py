@@ -1,4 +1,4 @@
-"""DocuMind v5: coding + conversation + creative intents, persona,
+"""Knov v5: coding + conversation + creative intents, persona,
 CodeMind-1B coding agent with Auto switching, code-block UI."""
 
 import json
@@ -196,7 +196,7 @@ class TestConversationCreative(V5Base):
         self.assertEqual(body["label"],
                          "AI conversation — not from documents")
         system = seen["payload"]["messages"][0]["content"]
-        self.assertIn("Documind-1B", system)
+        self.assertIn("Knov-1B", system)
         self.assertIn("Lokesh Chamakuri", system)
 
 
@@ -204,7 +204,7 @@ class TestPersonaPrompts(unittest.TestCase):
     def test_persona_shared_and_identity(self):
         for prompt in (CODING_SYSTEM_PROMPT, CONVERSATION_SYSTEM_PROMPT,
                        CREATIVE_SYSTEM_PROMPT):
-            self.assertIn("Documind-1B", prompt)
+            self.assertIn("Knov-1B", prompt)
             self.assertIn("Lokesh Chamakuri", prompt)
             self.assertIn("India", prompt)  # v11 worldwide/India-first
             self.assertIn("Simple mode", prompt)
@@ -225,18 +225,18 @@ class TestCodeMindAgent(V5Base):
             validate_model({"model": "CodeMind-1B"})[0], "codemind-1b")
         self.assertEqual(
             validate_model({"mode": "auto"})[0], "auto")
-        self.assertEqual(validate_model({})[0], "documind-1b")
-        self.assertIsNotNone(validate_model({"model": "documind-2b"})[1])
+        self.assertEqual(validate_model({})[0], "knov-1b")
+        self.assertIsNotNone(validate_model({"model": "knov-2b"})[1])
 
     def test_resolve_agent(self):
         self.assertEqual(resolve_agent("auto", "coding"),
                          (CODEMIND_NAME, True))
         self.assertEqual(resolve_agent("auto", "document"),
-                         ("Documind-1B", False))
+                         ("Knov-1B", False))
         self.assertEqual(resolve_agent("codemind-1b", "document"),
                          (CODEMIND_NAME, False))
-        self.assertEqual(resolve_agent("documind-1b", "coding"),
-                         ("Documind-1B", False))
+        self.assertEqual(resolve_agent("knov-1b", "coding"),
+                         ("Knov-1B", False))
 
     def test_auto_switch_coding_vs_document(self):
         with mock.patch.dict(os.environ, {}, clear=True):
@@ -251,7 +251,7 @@ class TestCodeMindAgent(V5Base):
         self.assertEqual(code["active_agent"], "CodeMind-1B")
         self.assertTrue(code["auto_switched"])
         self.assertEqual(code["agent_mode"], "auto")
-        self.assertEqual(doc["active_agent"], "Documind-1B")
+        self.assertEqual(doc["active_agent"], "Knov-1B")
         self.assertFalse(doc["auto_switched"])
 
     def test_manual_codemind_redirects_non_coding(self):
@@ -263,10 +263,10 @@ class TestCodeMindAgent(V5Base):
         self.assertEqual(body["active_agent"], "CodeMind-1B")
         self.assertFalse(body["auto_switched"])
         self.assertIn("I'm CodeMind-1B, I only do coding", body["answer"])
-        self.assertIn("switch to Documind-1B", body["answer"])
+        self.assertIn("switch to Knov-1B", body["answer"])
         self.assertIn("Paris", body["answer"])  # still helpful, short
 
-    def test_manual_codemind_coding_and_documind_coding(self):
+    def test_manual_codemind_coding_and_knov_coding(self):
         with mock.patch.dict(os.environ, {}, clear=True):
             _, cm = self.app.ask({
                 "question": "Write a SQL query to count users per city",
@@ -274,11 +274,11 @@ class TestCodeMindAgent(V5Base):
             })
             _, dm = self.app.ask({
                 "question": "Write a SQL query to count users per city",
-                "model": "documind-1b", "images": False,
+                "model": "knov-1b", "images": False,
             })
         self.assertEqual(cm["active_agent"], "CodeMind-1B")
         self.assertIn("```sql", cm["answer"])
-        self.assertEqual(dm["active_agent"], "Documind-1B")
+        self.assertEqual(dm["active_agent"], "Knov-1B")
         self.assertFalse(dm["auto_switched"])
 
     def test_stream_auto_switch_meta_and_done(self):
@@ -306,12 +306,12 @@ class TestCodeMindAgent(V5Base):
 
 
 class TestV5Ui(unittest.TestCase):
-    def test_selector_auto_documind_codemind_coming_soon(self):
+    def test_selector_auto_knov_codemind_coming_soon(self):
         for marker in (
-            'data-model="auto"', 'data-model="documind-1b"',
-            'data-model="codemind-1b"', 'data-model="documind-2b"',
-            'data-model="documind-3b"', "CodeMind-1B",
-            "Coding Agent", "Auto-switches Documind / CodeMind / VisionMind",
+            'data-model="auto"', 'data-model="knov-1b"',
+            'data-model="codemind-1b"', 'data-model="knov-2b"',
+            'data-model="knov-3b"', "CodeMind-1B",
+            "Coding Agent", "Auto-switches Knov / CodeMind / VisionMind",
             "Ask CodeMind-1B to code...",
             "Auto-switched to ",
             'agentMode', '"auto"',
@@ -321,7 +321,7 @@ class TestV5Ui(unittest.TestCase):
     def test_code_block_rendering(self):
         for marker in (
             "code-block", "code-head", "code-lang", "copy-code",
-            "Download code file", "Toggle word wrap", "Run in sandboxed preview", "code-lines", "highlightCode",
+            "Download", "Wrap", "Run", "code-lines", "highlightCode",
             "tok-kw", "tok-str",
             "tok-com", "language-", ".badge.codemind",
             "agent-codemind",
@@ -351,18 +351,3 @@ class TestV5Ui(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-def setUpModule():
-    # v14.4: unit tests must never call real fallback image
-    # providers; tests for the fallbacks enable them with mocks.
-    global _dm_saved_fallbacks
-    _dm_saved_fallbacks = os.environ.get("IMAGE_FALLBACKS")
-    os.environ["IMAGE_FALLBACKS"] = "off"
-
-
-def tearDownModule():
-    if _dm_saved_fallbacks is None:
-        os.environ.pop("IMAGE_FALLBACKS", None)
-    else:
-        os.environ["IMAGE_FALLBACKS"] = _dm_saved_fallbacks

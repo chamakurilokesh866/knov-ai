@@ -1,5 +1,4 @@
-import os
-"""DocuMind v5.1 UI polish: compact footer, in-composer model chooser.
+"""Knov v5.1 UI polish: compact footer, in-composer model chooser.
 
 User feedback: answer chips / like-dislike / copy / regenerate /
 follow-ups were too big; the model chooser should sit inside the
@@ -87,16 +86,16 @@ class TestComposerModelChooser(unittest.TestCase):
     def test_dropdown_opens_upward_from_pill(self):
         self.assertIn("#model-menu{top:auto;bottom:calc(100% + 8px)",
                       INDEX_HTML)
-        for model in ("auto", "documind-1b", "codemind-1b",
-                      "documind-2b", "documind-3b"):
+        for model in ("auto", "knov-1b", "codemind-1b",
+                      "knov-2b", "knov-3b"):
             self.assertIn(f'data-model="{model}"', INDEX_HTML)
         self.assertGreaterEqual(INDEX_HTML.count("Coming soon"), 2)
 
     def test_auto_toggle_persisted_and_locks_when_off(self):
         self.assertIn('id="auto-toggle"', INDEX_HTML)
         self.assertIn('aria-label="Auto switch agents"', INDEX_HTML)
-        self.assertIn("documind_auto_switch", INDEX_HTML)
-        self.assertIn("documind_selected_agent", INDEX_HTML)
+        self.assertIn("knov_auto_switch", INDEX_HTML)
+        self.assertIn("knov_selected_agent", INDEX_HTML)
         # Effective payload model derives from toggle + selection.
         self.assertIn('agentMode = autoSwitch ? "auto" : selectedAgent',
                       INDEX_HTML)
@@ -117,8 +116,8 @@ class TestCompactAnswerFooter(unittest.TestCase):
         self.assertIn('"answer-actions"', INDEX_HTML)
         self.assertIn(".answer-actions button{height:26px", INDEX_HTML)
         self.assertIn("font-size:11.5px", INDEX_HTML)
-        for marker in ("Good answer", "Bad answer",
-                       "Copy answer", "Regenerate answer", "iconBtn("):
+        for marker in ("Like this answer", "Dislike this answer",
+                       "⧉ Copy", "↻ Regenerate"):
             self.assertIn(marker, INDEX_HTML, marker)
 
     def test_small_followup_chips(self):
@@ -135,7 +134,7 @@ class TestProfessionalLessStyle(unittest.TestCase):
     def test_functionality_kept_no_key_input(self):
         for marker in ("/api/ask/stream", "code-block", "Copy code",
                        "Prompt Templates", "Discover", "Settings",
-                       "Sources (", "documind_feedback"):
+                       "Sources (", "knov_feedback"):
             self.assertIn(marker, INDEX_HTML, marker)
         self.assertEqual(INDEX_HTML.count('type="password"'), 1)  # auth only
         self.assertNotIn("innerHTML", INDEX_HTML)
@@ -144,18 +143,3 @@ class TestProfessionalLessStyle(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-def setUpModule():
-    # v14.4: unit tests must never call real fallback image
-    # providers; tests for the fallbacks enable them with mocks.
-    global _dm_saved_fallbacks
-    _dm_saved_fallbacks = os.environ.get("IMAGE_FALLBACKS")
-    os.environ["IMAGE_FALLBACKS"] = "off"
-
-
-def tearDownModule():
-    if _dm_saved_fallbacks is None:
-        os.environ.pop("IMAGE_FALLBACKS", None)
-    else:
-        os.environ["IMAGE_FALLBACKS"] = _dm_saved_fallbacks

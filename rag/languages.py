@@ -1,4 +1,4 @@
-"""DocuMind v11 language system: English first, India's major
+"""Knov v11 language system: English first, India's major
 languages next, German last (worldwide, India-first audience).
 Languages: English, India's major
 languages (Hindi, Telugu, Tamil, Kannada, Malayalam, Marathi,
@@ -12,7 +12,7 @@ chat-style input ("ela unnaru", "kaise ho", "eppadi irukkinga").
 Honest scope: detection + localised greeting/help/thanks/suggestion
 templates + reply-language instruction to the AI engine + voice/TTS
 locale codes.  Fluent answers in every language come from the
-configured server AI model (or the fine-tuned Documind-1B once its
+configured server AI model (or the fine-tuned Knov-1B once its
 Indian-language training mix lands — see
 training/INDIAN_LANGUAGES.md); offline extractive answers stay in
 the document's language and are labelled as such by the caller.
@@ -347,7 +347,7 @@ def resolve_reply_language(text: str, picker: str | None = None) -> str:
 # ------------------------------------------------------------------
 _TEMPLATES: dict[str, dict] = {
     "en": {
-        "greeting": "Hi! I'm Documind-1B — I answer questions from "
+        "greeting": "Hi! I'm Knov-1B — I answer questions from "
                     "all over the world, especially India, in simple "
                     "words and with sources. Ask me anything — "
                     "science, money, studies, code, or everyday life.",
@@ -368,7 +368,7 @@ _TEMPLATES: dict[str, dict] = {
             "Generate an image of the Taj Mahal at sunrise"],
     },
     "de": {
-        "greeting": "Hallo! Ich bin Documind-1B — ich beantworte "
+        "greeting": "Hallo! Ich bin Knov-1B — ich beantworte "
                     "Fragen aus aller Welt, besonders aus Indien, "
                     "einfach erklärt und mit Quellen. Frag mich "
                     "etwas — Wissenschaft, Geld, Studium, Code "
@@ -387,7 +387,7 @@ _TEMPLATES: dict[str, dict] = {
             "Generiere ein Bild vom Taj Mahal bei Sonnenaufgang"],
     },
     "hi": {
-        "greeting": "नमस्ते! मैं Documind-1B हूँ — मैं दस्तावेज़ों और "
+        "greeting": "नमस्ते! मैं Knov-1B हूँ — मैं दस्तावेज़ों और "
                     "दुनिया के बारे में स्रोतों के साथ जवाब देता हूँ। "
                     "कुछ भी पूछिए, या अपना CV/PDF अपलोड कीजिए।",
         "thanks": "आपका स्वागत है! और कुछ — कोई सवाल, आपका CV, "
@@ -403,7 +403,7 @@ _TEMPLATES: dict[str, dict] = {
             "सूर्योदय पर ताज महल की तस्वीर बनाओ"],
     },
     "te": {
-        "greeting": "నమస్కారం! నేను Documind-1B — పత్రాల నుండి, "
+        "greeting": "నమస్కారం! నేను Knov-1B — పత్రాల నుండి, "
                     "ప్రపంచం గురించి ఆధారాలతో సమాధానం ఇస్తాను. "
                     "ఏదైనా అడగండి, లేదా మీ CV/PDF అప్‌లోడ్ చేయండి.",
         "thanks": "స్వాగతం! ఇంకేమైనా — ప్రశ్న, మీ CV, లేదా "
@@ -419,7 +419,7 @@ _TEMPLATES: dict[str, dict] = {
             "సూర్యోదయం వేళ తాజ్ మహల్ చిత్రం తయారు చేయండి"],
     },
     "ta": {
-        "greeting": "வணக்கம்! நான் Documind-1B — ஆவணங்களிலிருந்தும் "
+        "greeting": "வணக்கம்! நான் Knov-1B — ஆவணங்களிலிருந்தும் "
                     "உலகைப் பற்றியும் ஆதாரங்களுடன் பதில் "
                     "அளிக்கிறேன். எதையும் கேளுங்கள், அல்லது "
                     "உங்கள் CV/PDF ஐ பதிவேற்றுங்கள்.",
@@ -436,7 +436,7 @@ _TEMPLATES: dict[str, dict] = {
             "சூரிய உதயத்தில் தாஜ் மஹால் படம் உருவாக்குங்கள்"],
     },
     "kn": {
-        "greeting": "ನಮಸ್ಕಾರ! ನಾನು Documind-1B — ದಾಖಲೆಗಳಿಂದ ಮತ್ತು "
+        "greeting": "ನಮಸ್ಕಾರ! ನಾನು Knov-1B — ದಾಖಲೆಗಳಿಂದ ಮತ್ತು "
                     "ಪ್ರಪಂಚದ ಬಗ್ಗೆ ಆಧಾರಗಳೊಂದಿಗೆ ಉತ್ತರಿಸುತ್ತೇನೆ. "
                     "ಏನಾದರೂ ಕೇಳಿ, ಅಥವಾ ನಿಮ್ಮ CV/PDF ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.",
         "thanks": "ಸ್ವಾಗತ! ಇನ್ನೇನಾದರೂ — ಪ್ರಶ್ನೆ, ನಿಮ್ಮ CV, "
@@ -452,7 +452,7 @@ _TEMPLATES: dict[str, dict] = {
             "ಸೂರ್ಯೋದಯದಲ್ಲಿ ತಾಜ್ ಮಹಲ್ ಚಿತ್ರ ರಚಿಸಿ"],
     },
     "ml": {
-        "greeting": "നമസ്കാരം! ഞാൻ Documind-1B — രേഖകളിൽ നിന്നും "
+        "greeting": "നമസ്കാരം! ഞാൻ Knov-1B — രേഖകളിൽ നിന്നും "
                     "ലോകത്തെക്കുറിച്ചും തെളിവുകളോടെ ഉത്തരം "
                     "നൽകുന്നു. എന്തും ചോദിക്കൂ, അല്ലെങ്കിൽ "
                     "നിങ്ങളുടെ CV/PDF അപ്‌ലോഡ് ചെയ്യൂ.",
@@ -469,7 +469,7 @@ _TEMPLATES: dict[str, dict] = {
             "സൂര്യോദയത്തിൽ താജ് മഹൽ ചിത്രം ഉണ്ടാക്കൂ"],
     },
     "mr": {
-        "greeting": "नमस्कार! मी Documind-1B आहे — मी कागदपत्रांमधून "
+        "greeting": "नमस्कार! मी Knov-1B आहे — मी कागदपत्रांमधून "
                     "आणि जगाबद्दल पुराव्यांसह उत्तरे देतो. काहीही "
                     "विचारा, किंवा तुमचा CV/PDF अपलोड करा.",
         "thanks": "स्वागत आहे! आणखी काही — प्रश्न, तुमचा CV, "
@@ -485,7 +485,7 @@ _TEMPLATES: dict[str, dict] = {
             "सूर्योदयाला ताज महालचे चित्र बनवा"],
     },
     "bn": {
-        "greeting": "নমস্কার! আমি Documind-1B — আমি নথি থেকে এবং "
+        "greeting": "নমস্কার! আমি Knov-1B — আমি নথি থেকে এবং "
                     "বিশ্ব সম্পর্কে প্রমাণসহ উত্তর দিই। যেকোনো "
                     "কিছু জিজ্ঞাসা করুন, বা আপনার CV/PDF আপলোড করুন।",
         "thanks": "স্বাগতম! আর কিছু — প্রশ্ন, আপনার CV, বা "
@@ -501,7 +501,7 @@ _TEMPLATES: dict[str, dict] = {
             "সূর্যোদয়ে তাজ মহলের ছবি বানান"],
     },
     "gu": {
-        "greeting": "નમસ્તે! હું Documind-1B છું — હું દસ્તાવેજોમાંથી "
+        "greeting": "નમસ્તે! હું Knov-1B છું — હું દસ્તાવેજોમાંથી "
                     "અને દુનિયા વિશે પુરાવા સાથે જવાબ આપું છું. "
                     "કંઈપણ પૂછો, અથવા તમારું CV/PDF અપલોડ કરો.",
         "thanks": "સ્વાગત છે! બીજું કંઈ — પ્રશ્ન, તમારું CV, "
@@ -517,7 +517,7 @@ _TEMPLATES: dict[str, dict] = {
             "સૂર્યોદયે તાજ મહેલનું ચિત્ર બનાવો"],
     },
     "pa": {
-        "greeting": "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ! ਮੈਂ Documind-1B ਹਾਂ — ਮੈਂ "
+        "greeting": "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ! ਮੈਂ Knov-1B ਹਾਂ — ਮੈਂ "
                     "ਦਸਤਾਵੇਜ਼ਾਂ ਤੋਂ ਅਤੇ ਦੁਨੀਆ ਬਾਰੇ ਸਬੂਤਾਂ ਨਾਲ "
                     "ਜਵਾਬ ਦਿੰਦਾ ਹਾਂ। ਕੁਝ ਵੀ ਪੁੱਛੋ, ਜਾਂ ਆਪਣਾ "
                     "CV/PDF ਅਪਲੋਡ ਕਰੋ।",
@@ -534,7 +534,7 @@ _TEMPLATES: dict[str, dict] = {
             "ਸੂਰਜ ਚੜ੍ਹਨ ਵੇਲੇ ਤਾਜ ਮਹਿਲ ਦੀ ਤਸਵੀਰ ਬਣਾਓ"],
     },
     "or": {
-        "greeting": "ନମସ୍କାର! ମୁଁ Documind-1B — ମୁଁ ଦସ୍ତାବିଜରୁ "
+        "greeting": "ନମସ୍କାର! ମୁଁ Knov-1B — ମୁଁ ଦସ୍ତାବିଜରୁ "
                     "ଏବଂ ବିଶ୍ୱ ବିଷୟରେ ପ୍ରମାଣ ସହ ଉତ୍ତର ଦିଏ। "
                     "କିଛି ବି ପଚାରନ୍ତୁ, କିମ୍ବା ଆପଣଙ୍କ CV/PDF "
                     "ଅପଲୋଡ୍ କରନ୍ତୁ।",
@@ -551,7 +551,7 @@ _TEMPLATES: dict[str, dict] = {
             "ସୂର୍ଯ୍ୟୋଦୟରେ ତାଜ ମହଲ ଚିତ୍ର ତିଆରି କରନ୍ତୁ"],
     },
     "as": {
-        "greeting": "নমস্কাৰ! মই Documind-1B — মই নথিৰ পৰা আৰু "
+        "greeting": "নমস্কাৰ! মই Knov-1B — মই নথিৰ পৰা আৰু "
                     "বিশ্বৰ বিষয়ে প্ৰমাণসহ উত্তৰ দিওঁ। যিকোনো "
                     "সোধক, বা আপোনাৰ CV/PDF আপলোড কৰক।",
         "thanks": "স্বাগতম! আৰু কিবা — প্ৰশ্ন, আপোনাৰ CV, "
@@ -567,7 +567,7 @@ _TEMPLATES: dict[str, dict] = {
             "সূৰ্যোদয়ত তাজ মহলৰ ছবি বনাওক"],
     },
     "ur": {
-        "greeting": "السلام علیکم! میں Documind-1B ہوں — میں "
+        "greeting": "السلام علیکم! میں Knov-1B ہوں — میں "
                     "دستاویزات سے اور دنیا کے بارے میں ثبوت کے "
                     "ساتھ جواب دیتا ہوں۔ کچھ بھی پوچھیں، یا اپنا "
                     "CV/PDF اپ لوڈ کریں۔",
@@ -584,7 +584,7 @@ _TEMPLATES: dict[str, dict] = {
             "طلوع آفتاب پر تاج محل کی تصویر بنائیں"],
     },
     "sa": {
-        "greeting": "नमस्ते! अहं Documind-1B अस्मि — अहं "
+        "greeting": "नमस्ते! अहं Knov-1B अस्मि — अहं "
                     "दस्तावेजेभ्यः विश्वविषये च प्रमाणैः सह "
                     "उत्तरं ददामि। किमपि पृच्छतु, अथवा स्वस्य "
                     "CV/PDF अपलोडं करोतु।",
@@ -651,10 +651,7 @@ def script_instruction(code: str) -> str:
     script = SCRIPT_BY_CODE.get(code, name)
     return (f"Write ONLY in {name} using {script} script. "
             f"Never use Devanagari/Hindi script unless {name} uses it. "
-            f"Example: Lokesh = {transliterate_name('lokesh', code) or 'Lokesh'}. "
-            f"Do not mix in English sentences or English headings; keep "
-            f"English only for unavoidable technical terms, names, numbers "
-            f"and code.")
+            f"Example: Lokesh = {transliterate_name('lokesh', code) or 'Lokesh'}.")
 
 # --- v14.1 natural self-correction apologies (all languages) ---
 # Friendly, human opening used whenever the app catches its own

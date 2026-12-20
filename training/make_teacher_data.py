@@ -1,4 +1,4 @@
-"""Generate authored teacher-style instruction data for Documind v2.
+"""Generate authored teacher-style instruction data for Knov v2.
 
 Deterministic, stdlib-only. Content is authored in this repo
 (teacher-style examples), NOT scraped and NOT claimed to be

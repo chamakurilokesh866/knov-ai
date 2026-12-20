@@ -1,6 +1,6 @@
-# Documind-1B Indian Languages Training Plan
+# Knov-1B Indian Languages Training Plan
 
-Goal: DocuMind replies fluently in **Hindi, Telugu, Tamil,
+Goal: Knov replies fluently in **Hindi, Telugu, Tamil,
 Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi, Odia,
 Assamese, Urdu and Sanskrit**, plus English and German — including
 Roman transliteration chat style ("ela unnaru", "kaise ho",
@@ -32,7 +32,7 @@ Roman transliteration chat style ("ela unnaru", "kaise ho",
 | **Samanantar** (AI4Bharat) | Parallel corpora | 11 Indic | CC-BY-4.0 |
 | **WikiMatrix / CCAligned** | Mined parallel text | many | CC-BY-SA / research — caution |
 | **OSCAR / mC4** | Web corpora | many | CC0-ish / ODC-BY — quality varies |
-| Our own instruction set | `training/data/documind_instruction.jsonl` | EN/DE + generated Indic | Ours |
+| Our own instruction set | `training/data/knov_instruction.jsonl` | EN/DE + generated Indic | Ours |
 
 Rules: prefer CC-BY/CC0, record dataset + licence + version in a
 manifest, never train on FLORES (evaluation contamination), strip
@@ -40,7 +40,7 @@ PII, dedupe, and keep a held-out native-speaker-reviewed set.
 
 ## Kaggle fine-tune v3 data mix (QLoRA, after v2)
 
-Base: the Documind-1B v2 checkpoint (Qwen2.5-1.5B LoRA lineage —
+Base: the Knov-1B v2 checkpoint (Qwen2.5-1.5B LoRA lineage —
 Qwen tokenisation already handles Indic scripts reasonably).
 Continue LoRA (r32, alpha 64, lr 7e-5 cosine, 2 epochs, seq 1024)
 on a balanced mix (~60k examples, Kaggle T4 feasible):
@@ -76,9 +76,9 @@ below that bar stay "beta" in the UI copy.
 
 ## Serving
 
-Same path as Documind-1B v1/v2: merge LoRA → GGUF Q4/Q8 for
+Same path as Knov-1B v1/v2: merge LoRA → GGUF Q4/Q8 for
 Ollama or AWQ for vLLM → OpenAI-compatible endpoint →
-`LLM_BASE_URL` / `LLM_MODEL=documind-1b` in Render. No UI change:
+`LLM_BASE_URL` / `LLM_MODEL=knov-1b` in Render. No UI change:
 the language picker already sends `reply_language`, and detection
 already routes native-script and transliterated input.
 

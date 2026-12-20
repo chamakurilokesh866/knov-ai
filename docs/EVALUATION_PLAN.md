@@ -1,4 +1,4 @@
-# Documind evaluation plan (held-out, v12.1)
+# Knov evaluation plan (held-out, v12.1)
 
 Rule zero: **never train on evaluation data.** Every set below stays
 disjoint from SQuAD/Dolly/CV/instruction/Indic training mixes.

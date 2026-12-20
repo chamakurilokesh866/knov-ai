@@ -10,7 +10,7 @@ for _key in list(os.environ):
     if "API_KEY" in _key or _key.startswith(
             ("SUPABASE", "PERPLEXITY", "DECIDER", "WHATSAPP")):
         del os.environ[_key]
-os.environ.setdefault("DOCUMIND_DB_PATH", "/tmp/documind-v9-test.db")
+os.environ.setdefault("KNOV_DB_PATH", "/tmp/knov-v9-test.db")
 
 from rag.features import (  # noqa: E402
     export_markdown, export_pdf, export_share_card, trust_panel,
@@ -86,7 +86,7 @@ class TrustExportTests(unittest.TestCase):
             answer="Paris is the capital.")
         panel = trust_panel(truth, decision_confidence=0.8,
                             memory_used=["fact"],
-                            active_agent="Documind-1B")
+                            active_agent="Knov-1B")
         self.assertEqual(panel["level"], "cited")
         self.assertEqual(panel["decision_confidence_pct"], 80)
         self.assertEqual(panel["memory_count"], 1)
@@ -138,7 +138,7 @@ class WebV9Tests(unittest.TestCase):
             {"question": "నమస్కారం", "images": False})
         self.assertEqual(status, 200)
         self.assertEqual(body["reply_language"], "te")
-        self.assertIn("Documind-1B", body["answer"])
+        self.assertIn("Knov-1B", body["answer"])
         self.assertTrue(body["suggestions"])
 
     def test_team_steps_visible(self):
@@ -149,7 +149,7 @@ class WebV9Tests(unittest.TestCase):
         self.assertEqual(len(steps), 4)
         self.assertEqual(
             [s["agent"] for s in steps],
-            ["ResearchMind-1B", "Documind-1B", "CodeMind-1B",
+            ["ResearchMind-1B", "Knov-1B", "CodeMind-1B",
              "VisionMind-1B"])
         # No image engine in tests: honest fallback, not "done".
         self.assertIn(steps[3]["status"], ("fallback", "done"))
@@ -168,13 +168,13 @@ class WebV9Tests(unittest.TestCase):
     def test_compare_side_by_side(self):
         status, body = self.app.compare(None, {
             "question": "What is photosynthesis?",
-            "agents": ["documind-1b", "researchmind-1b", "bogus"]})
+            "agents": ["knov-1b", "researchmind-1b", "bogus"]})
         self.assertEqual(status, 200)
         results = body["compare"]["results"]
         self.assertEqual(len(results), 2)
         self.assertTrue(all(r["trust_panel"] for r in results))
         self.assertIn(body["compare"]["best_trust_agent"],
-                      ("Documind-1B", "ResearchMind-1B"))
+                      ("Knov-1B", "ResearchMind-1B"))
         status, _ = self.app.compare(None, {"question": ""})
         self.assertEqual(status, 400)
 
@@ -221,18 +221,3 @@ class UiV9Tests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-def setUpModule():
-    # v14.4: unit tests must never call real fallback image
-    # providers; tests for the fallbacks enable them with mocks.
-    global _dm_saved_fallbacks
-    _dm_saved_fallbacks = os.environ.get("IMAGE_FALLBACKS")
-    os.environ["IMAGE_FALLBACKS"] = "off"
-
-
-def tearDownModule():
-    if _dm_saved_fallbacks is None:
-        os.environ.pop("IMAGE_FALLBACKS", None)
-    else:
-        os.environ["IMAGE_FALLBACKS"] = _dm_saved_fallbacks

@@ -1,0 +1,1293 @@
+{
+  "abstention_threshold": 0.57,
+  "expansions": {
+    "1": [
+      [
+        "equals",
+        0.6667
+      ]
+    ],
+    "10": [
+      [
+        "doubling",
+        0.6667
+      ],
+      [
+        "equals",
+        0.6667
+      ],
+      [
+        "times",
+        0.6667
+      ]
+    ],
+    "15": [
+      [
+        "equals",
+        0.5
+      ]
+    ],
+    "2": [
+      [
+        "equals",
+        0.8
+      ],
+      [
+        "divided",
+        0.4
+      ],
+      [
+        "time",
+        0.4
+      ]
+    ],
+    "3": [
+      [
+        "equals",
+        0.5
+      ],
+      [
+        "divided",
+        0.3333
+      ],
+      [
+        "percent",
+        0.3333
+      ]
+    ],
+    "4": [
+      [
+        "equals",
+        0.8
+      ],
+      [
+        "divided",
+        0.4
+      ]
+    ],
+    "5": [
+      [
+        "equals",
+        0.75
+      ],
+      [
+        "times",
+        0.75
+      ],
+      [
+        "plus",
+        0.5
+      ]
+    ],
+    "7": [
+      [
+        "equals",
+        0.4
+      ],
+      [
+        "times",
+        0.4
+      ]
+    ],
+    "8": [
+      [
+        "divided",
+        0.6667
+      ],
+      [
+        "equals",
+        0.6667
+      ]
+    ],
+    "anmeldung": [
+      [
+        "after",
+        0.6
+      ],
+      [
+        "buergeramt",
+        0.6
+      ],
+      [
+        "moving",
+        0.6
+      ]
+    ],
+    "anschreiben": [
+      [
+        "company",
+        0.5
+      ],
+      [
+        "role",
+        0.5
+      ]
+    ],
+    "answer": [
+      [
+        "describe",
+        0.4286
+      ],
+      [
+        "company",
+        0.2857
+      ],
+      [
+        "concrete",
+        0.2857
+      ]
+    ],
+    "answers": [
+      [
+        "answer",
+        1.0
+      ]
+    ],
+    "arbeiten": [
+      [
+        "regel",
+        0.5
+      ],
+      [
+        "woche",
+        0.5
+      ]
+    ],
+    "area": [
+      [
+        "equals",
+        0.5
+      ],
+      [
+        "square",
+        0.5
+      ],
+      [
+        "times",
+        0.5
+      ]
+    ],
+    "articles": [
+      [
+        "feminine",
+        0.6667
+      ],
+      [
+        "masculine",
+        0.6667
+      ],
+      [
+        "neuter",
+        0.6667
+      ]
+    ],
+    "ats": [
+      [
+        "keywords",
+        0.75
+      ]
+    ],
+    "bank": [
+      [
+        "monetary",
+        0.5
+      ],
+      [
+        "policy",
+        0.5
+      ]
+    ],
+    "base": [
+      [
+        "equals",
+        1.0
+      ]
+    ],
+    "before": [
+      [
+        "company",
+        0.6667
+      ],
+      [
+        "news",
+        0.6667
+      ],
+      [
+        "products",
+        0.6667
+      ]
+    ],
+    "berlin": [
+      [
+        "after",
+        0.2857
+      ],
+      [
+        "buergeramt",
+        0.2857
+      ],
+      [
+        "moving",
+        0.2143
+      ]
+    ],
+    "between": [
+      [
+        "while",
+        0.375
+      ]
+    ],
+    "bi": [
+      [
+        "measures",
+        1.0
+      ]
+    ],
+    "brauche": [
+      [
+        "regel",
+        1.0
+      ],
+      [
+        "einschreibung",
+        0.6667
+      ],
+      [
+        "nachweis",
+        0.6667
+      ]
+    ],
+    "capital": [
+      [
+        "city",
+        0.25
+      ],
+      [
+        "country",
+        0.25
+      ],
+      [
+        "east",
+        0.25
+      ]
+    ],
+    "central": [
+      [
+        "monetary",
+        0.6667
+      ],
+      [
+        "policy",
+        0.6667
+      ]
+    ],
+    "circle": [
+      [
+        "approximately",
+        1.0
+      ],
+      [
+        "equals",
+        1.0
+      ],
+      [
+        "times",
+        1.0
+      ]
+    ],
+    "data": [
+      [
+        "code",
+        0.2727
+      ],
+      [
+        "dashboards",
+        0.2727
+      ],
+      [
+        "python",
+        0.2727
+      ]
+    ],
+    "difference": [
+      [
+        "while",
+        0.375
+      ]
+    ],
+    "documents": [
+      [
+        "certificate",
+        0.75
+      ],
+      [
+        "certificates",
+        0.75
+      ],
+      [
+        "enrolment",
+        0.75
+      ]
+    ],
+    "earth": [
+      [
+        "pacific",
+        0.2857
+      ]
+    ],
+    "effect": [
+      [
+        "atmosphere",
+        0.5
+      ],
+      [
+        "gases",
+        0.5
+      ],
+      [
+        "heat",
+        0.5
+      ]
+    ],
+    "german": [
+      [
+        "chronological",
+        0.1053
+      ],
+      [
+        "feminine",
+        0.1053
+      ],
+      [
+        "masculine",
+        0.1053
+      ]
+    ],
+    "germany": [
+      [
+        "enrolment",
+        0.2222
+      ],
+      [
+        "krankenversicherung",
+        0.2222
+      ]
+    ],
+    "greenhouse": [
+      [
+        "atmosphere",
+        0.6667
+      ],
+      [
+        "gases",
+        0.6667
+      ],
+      [
+        "heat",
+        0.6667
+      ]
+    ],
+    "health": [
+      [
+        "enrolment",
+        0.5
+      ],
+      [
+        "krankenversicherung",
+        0.5
+      ]
+    ],
+    "hours": [
+      [
+        "during",
+        0.3333
+      ],
+      [
+        "time",
+        0.3333
+      ],
+      [
+        "week",
+        0.3333
+      ]
+    ],
+    "if": [
+      [
+        "equals",
+        0.6667
+      ]
+    ],
+    "important": [
+      [
+        "memory",
+        1.0
+      ]
+    ],
+    "insurance": [
+      [
+        "enrolment",
+        0.6667
+      ],
+      [
+        "krankenversicherung",
+        0.6667
+      ]
+    ],
+    "interview": [
+      [
+        "aloud",
+        0.1875
+      ],
+      [
+        "explaining",
+        0.1875
+      ],
+      [
+        "role",
+        0.1875
+      ]
+    ],
+    "its": [
+      [
+        "equals",
+        0.5
+      ]
+    ],
+    "job": [
+      [
+        "company",
+        0.2222
+      ],
+      [
+        "projects",
+        0.2222
+      ],
+      [
+        "role",
+        0.2222
+      ]
+    ],
+    "join": [
+      [
+        "rows",
+        0.6667
+      ]
+    ],
+    "key": [
+      [
+        "table",
+        1.0
+      ]
+    ],
+    "largest": [
+      [
+        "combined",
+        0.3333
+      ],
+      [
+        "more",
+        0.3333
+      ],
+      [
+        "pacific",
+        0.3333
+      ]
+    ],
+    "learning": [
+      [
+        "data",
+        0.625
+      ],
+      [
+        "case",
+        0.375
+      ],
+      [
+        "computers",
+        0.375
+      ]
+    ],
+    "lebenslauf": [
+      [
+        "chronological",
+        0.3333
+      ],
+      [
+        "faehigkeiten",
+        0.3333
+      ],
+      [
+        "pages",
+        0.3333
+      ]
+    ],
+    "lecture": [
+      [
+        "week",
+        1.0
+      ],
+      [
+        "works",
+        1.0
+      ]
+    ],
+    "long": [
+      [
+        "chronological",
+        0.3333
+      ],
+      [
+        "pages",
+        0.3333
+      ],
+      [
+        "reverse",
+        0.3333
+      ]
+    ],
+    "machine": [
+      [
+        "data",
+        0.8
+      ],
+      [
+        "case",
+        0.6
+      ],
+      [
+        "computers",
+        0.6
+      ]
+    ],
+    "many": [
+      [
+        "during",
+        0.25
+      ],
+      [
+        "europe",
+        0.25
+      ],
+      [
+        "week",
+        0.25
+      ]
+    ],
+    "mean": [
+      [
+        "means",
+        0.3636
+      ],
+      [
+        "german",
+        0.1818
+      ],
+      [
+        "student",
+        0.1818
+      ]
+    ],
+    "median": [
+      [
+        "middle",
+        0.6667
+      ],
+      [
+        "sorted",
+        0.6667
+      ],
+      [
+        "value",
+        0.6667
+      ]
+    ],
+    "need": [
+      [
+        "enrolment",
+        0.8
+      ],
+      [
+        "certificate",
+        0.4
+      ],
+      [
+        "krankenversicherung",
+        0.4
+      ]
+    ],
+    "next": [
+      [
+        "each",
+        1.0
+      ],
+      [
+        "sequence",
+        1.0
+      ],
+      [
+        "time",
+        1.0
+      ]
+    ],
+    "ocean": [
+      [
+        "pacific",
+        0.6667
+      ]
+    ],
+    "percentage": [
+      [
+        "divided",
+        1.0
+      ],
+      [
+        "equals",
+        1.0
+      ],
+      [
+        "percent",
+        1.0
+      ]
+    ],
+    "photosynthesis": [
+      [
+        "carbon",
+        1.0
+      ],
+      [
+        "dioxide",
+        1.0
+      ],
+      [
+        "glucose",
+        1.0
+      ]
+    ],
+    "planet": [
+      [
+        "because",
+        0.5
+      ],
+      [
+        "colour",
+        0.5
+      ],
+      [
+        "dust",
+        0.5
+      ]
+    ],
+    "power": [
+      [
+        "measures",
+        0.6667
+      ]
+    ],
+    "prepare": [
+      [
+        "practise",
+        0.5
+      ],
+      [
+        "aloud",
+        0.3333
+      ],
+      [
+        "basics",
+        0.3333
+      ]
+    ],
+    "probability": [
+      [
+        "percent",
+        0.6667
+      ]
+    ],
+    "questions": [
+      [
+        "projects",
+        0.6667
+      ]
+    ],
+    "radius": [
+      [
+        "approximately",
+        1.0
+      ],
+      [
+        "equals",
+        1.0
+      ],
+      [
+        "times",
+        1.0
+      ]
+    ],
+    "red": [
+      [
+        "because",
+        0.5
+      ],
+      [
+        "colour",
+        0.5
+      ],
+      [
+        "dust",
+        0.5
+      ]
+    ],
+    "research": [
+      [
+        "company",
+        1.0
+      ],
+      [
+        "news",
+        1.0
+      ],
+      [
+        "products",
+        1.0
+      ]
+    ],
+    "role": [
+      [
+        "python",
+        0.6667
+      ],
+      [
+        "results",
+        0.6667
+      ]
+    ],
+    "salary": [
+      [
+        "hours",
+        1.0
+      ],
+      [
+        "range",
+        1.0
+      ]
+    ],
+    "semester": [
+      [
+        "included",
+        0.25
+      ],
+      [
+        "pass",
+        0.25
+      ],
+      [
+        "public",
+        0.25
+      ]
+    ],
+    "skills": [
+      [
+        "clear",
+        0.6667
+      ]
+    ],
+    "sleep": [
+      [
+        "memory",
+        1.0
+      ]
+    ],
+    "sql": [
+      [
+        "rows",
+        0.5
+      ],
+      [
+        "tables",
+        0.5
+      ]
+    ],
+    "steueridentifikationsnummer": [
+      [
+        "employer",
+        0.6667
+      ],
+      [
+        "identification",
+        0.6667
+      ],
+      [
+        "needs",
+        0.6667
+      ]
+    ],
+    "student": [
+      [
+        "regel",
+        0.25
+      ],
+      [
+        "skills",
+        0.25
+      ]
+    ],
+    "students": [
+      [
+        "student",
+        0.375
+      ],
+      [
+        "enrolment",
+        0.25
+      ],
+      [
+        "krankenversicherung",
+        0.25
+      ]
+    ],
+    "stunden": [
+      [
+        "woche",
+        0.6667
+      ]
+    ],
+    "technical": [
+      [
+        "concepts",
+        0.6667
+      ],
+      [
+        "example",
+        0.6667
+      ],
+      [
+        "explaining",
+        0.6667
+      ]
+    ],
+    "term": [
+      [
+        "each",
+        0.5
+      ],
+      [
+        "sequence",
+        0.5
+      ],
+      [
+        "time",
+        0.5
+      ]
+    ],
+    "ticket": [
+      [
+        "included",
+        0.5
+      ],
+      [
+        "pass",
+        0.5
+      ],
+      [
+        "public",
+        0.5
+      ]
+    ],
+    "time": [
+      [
+        "week",
+        0.4
+      ]
+    ],
+    "triangle": [
+      [
+        "equals",
+        0.6667
+      ]
+    ],
+    "use": [
+      [
+        "numeric",
+        0.5
+      ],
+      [
+        "shows",
+        0.5
+      ]
+    ],
+    "usually": [
+      [
+        "week",
+        0.6667
+      ],
+      [
+        "works",
+        0.6667
+      ]
+    ],
+    "vorstellungsgespraech": [
+      [
+        "semester",
+        0.4
+      ],
+      [
+        "team",
+        0.4
+      ]
+    ],
+    "werkstudent": [
+      [
+        "certificate",
+        0.2143
+      ],
+      [
+        "enrolment",
+        0.2143
+      ],
+      [
+        "time",
+        0.2143
+      ]
+    ],
+    "work": [
+      [
+        "during",
+        0.2
+      ],
+      [
+        "week",
+        0.2
+      ]
+    ],
+    "yourself": [
+      [
+        "fits",
+        0.6667
+      ]
+    ]
+  },
+  "kind": "learned retrieval weights + abstention calibration (not a neural language model)",
+  "model": "Knov-1B",
+  "term_weights": {
+    "0": 0.3466,
+    "10": 0.4621,
+    "180": 0.3466,
+    "2": 0.7167,
+    "24": 0.2747,
+    "240": 0.2747,
+    "2x": 0.2747,
+    "3": 0.4865,
+    "36": 0.3466,
+    "4": 0.5375,
+    "5": 0.6035,
+    "6": 0.3584,
+    "64": 0.3466,
+    "80": 0.3466,
+    "9": 0.5493,
+    "a/b": 0.3466,
+    "absorb": 0.3466,
+    "academic": 0.3466,
+    "account": 0.4024,
+    "acht": 0.2747,
+    "active": 0.3466,
+    "address": 0.2747,
+    "adresse": 0.3466,
+    "air": 0.3466,
+    "analysis": 0.3466,
+    "angles": 0.3466,
+    "anmeldung": 0.7167,
+    "anschreiben": 0.6035,
+    "answers": 0.2747,
+    "api": 0.2747,
+    "applications": 0.2747,
+    "arbeiten": 0.4024,
+    "area": 0.8108,
+    "around": 0.3466,
+    "ask": 0.2747,
+    "austria": 0.2747,
+    "average": 0.3466,
+    "avoid": 0.3466,
+    "balls": 0.3466,
+    "bank": 0.6035,
+    "bankkonto": 0.3466,
+    "base": 0.5493,
+    "bayes": 0.3466,
+    "before": 0.4621,
+    "behavioural": 0.3466,
+    "berlin": 0.7857,
+    "bi": 0.2747,
+    "bias": 0.4621,
+    "big": 0.4621,
+    "black": 0.3466,
+    "blocked": 0.2747,
+    "blood": 0.2747,
+    "blue": 0.2747,
+    "body": 0.5493,
+    "break": 0.3466,
+    "break-even": 0.3466,
+    "breaks": 0.2747,
+    "bring": 0.3466,
+    "business": 0.3466,
+    "bystander": 0.3466,
+    "capital": 0.75,
+    "case": 0.2747,
+    "causation": 0.3466,
+    "central": 0.6931,
+    "charminar": 0.2747,
+    "chart": 0.3466,
+    "churn": 0.3466,
+    "circumference": 0.3466,
+    "classification": 0.2747,
+    "cleaning": 0.3466,
+    "climate": 0.3466,
+    "common": 0.5493,
+    "compound": 0.2747,
+    "confidence": 0.2747,
+    "confirmation": 0.2747,
+    "continents": 0.3466,
+    "continuous": 0.3466,
+    "contradiction": 0.3466,
+    "correlation": 0.3466,
+    "credits": 0.2747,
+    "cross": 0.3466,
+    "cross-validation": 0.3466,
+    "css": 0.3466,
+    "cv": 0.4621,
+    "danube": 0.3466,
+    "data": 0.6364,
+    "dax": 0.3466,
+    "days": 0.3466,
+    "descent": 0.3466,
+    "descriptive": 0.3466,
+    "deutsches": 0.3466,
+    "deutschlandticket": 0.2747,
+    "deviation": 0.3466,
+    "dictionary": 0.2747,
+    "divisor": 0.3466,
+    "docker": 0.3466,
+    "during": 0.2747,
+    "earth": 0.4286,
+    "ects": 0.2747,
+    "effect": 0.6035,
+    "engineering": 0.3466,
+    "englisch": 0.2747,
+    "equals": 0.3466,
+    "european": 0.3466,
+    "even": 0.3466,
+    "exam": 0.3466,
+    "exploratory": 0.3466,
+    "f1": 0.2747,
+    "factorial": 0.3466,
+    "fair": 0.2747,
+    "feature": 0.3466,
+    "federal": 0.3466,
+    "find": 0.3466,
+    "flows": 0.2747,
+    "foreign": 0.3466,
+    "formed": 0.2747,
+    "frage": 0.3466,
+    "full": 0.2747,
+    "function": 0.3466,
+    "gdp": 0.3466,
+    "german": 0.7368,
+    "germany": 0.3333,
+    "git": 0.3466,
+    "good": 0.2747,
+    "gradient": 0.3466,
+    "gravity": 0.2747,
+    "greatest": 0.2747,
+    "greenhouse": 0.4621,
+    "group": 0.2747,
+    "growth": 0.3466,
+    "habe": 0.3466,
+    "halb": 0.2747,
+    "health": 0.6035,
+    "height": 0.3466,
+    "highlight": 0.3466,
+    "histogram": 0.3466,
+    "hours": 0.4865,
+    "html": 0.3466,
+    "hyderabad": 0.2747,
+    "hypotenuse": 0.3466,
+    "immatrikulationsbescheinigung": 0.5493,
+    "increase": 0.3466,
+    "independent": 0.3466,
+    "index": 0.3466,
+    "india": 0.4621,
+    "indian": 0.2747,
+    "inferential": 0.3466,
+    "inflation": 0.2747,
+    "inner": 0.3466,
+    "insurance": 0.4621,
+    "integration": 0.3466,
+    "interest": 0.2747,
+    "internship": 0.2747,
+    "interval": 0.2747,
+    "japan": 0.3466,
+    "javascript": 0.3466,
+    "join": 0.4621,
+    "json": 0.3466,
+    "keep": 0.3466,
+    "key": 0.5493,
+    "keywords": 0.2747,
+    "krankenversicherung": 0.4024,
+    "lang": 0.3466,
+    "language": 0.6486,
+    "large": 0.2747,
+    "largest": 0.6486,
+    "learning": 0.75,
+    "least": 0.3466,
+    "lebenslauf": 0.6486,
+    "lecture": 0.5493,
+    "left": 0.3466,
+    "limit": 0.2747,
+    "list": 0.2747,
+    "live": 0.3466,
+    "log": 0.3466,
+    "longest": 0.2747,
+    "machine": 0.5375,
+    "main": 0.2747,
+    "man": 0.2747,
+    "mars": 0.3466,
+    "mathematics": 0.3466,
+    "median": 0.4621,
+    "meldet": 0.3466,
+    "memory": 0.2747,
+    "mindset": 0.3466,
+    "minimum": 0.2747,
+    "minus": 0.2747,
+    "model": 0.2747,
+    "monopoly": 0.3466,
+    "most": 0.5493,
+    "multiple": 0.3466,
+    "native": 0.3466,
+    "next": 0.5493,
+    "nicht": 0.3466,
+    "normalisation": 0.3466,
+    "not": 0.3466,
+    "notation": 0.3466,
+    "nouns": 0.3466,
+    "number": 0.2747,
+    "numpy": 0.3466,
+    "ocean": 0.4621,
+    "outliers": 0.3466,
+    "overfitting": 0.2747,
+    "p-value": 0.2747,
+    "pandas": 0.3466,
+    "percent": 0.2747,
+    "percentage": 0.2747,
+    "perimeter": 0.3466,
+    "period": 0.3466,
+    "photosynthesis": 0.5493,
+    "plagiarism": 0.2747,
+    "planet": 0.6035,
+    "plants": 0.3466,
+    "plot": 0.3466,
+    "point": 0.3466,
+    "poland": 0.2747,
+    "pomodoro": 0.2747,
+    "portfolio": 0.3466,
+    "power": 0.4621,
+    "precision": 0.2747,
+    "prepare": 0.4865,
+    "primary": 0.3466,
+    "prime": 0.2747,
+    "probability": 0.4621,
+    "proof": 0.3466,
+    "prove": 0.3466,
+    "pull": 0.3466,
+    "pumps": 0.3466,
+    "pythagorean": 0.3466,
+    "python": 0.5375,
+    "radius": 0.5493,
+    "ready": 0.3466,
+    "recall": 0.4621,
+    "red": 0.6035,
+    "regression": 0.3466,
+    "request": 0.3466,
+    "research": 0.5493,
+    "rest": 0.3466,
+    "river": 0.4024,
+    "rolling": 0.3466,
+    "sampling": 0.3466,
+    "scatter": 0.3466,
+    "science": 0.3466,
+    "sea": 0.3466,
+    "seasons": 0.3466,
+    "semester": 0.375,
+    "semesterferien": 0.3466,
+    "semesterticket": 0.3466,
+    "side": 0.3466,
+    "significance": 0.3466,
+    "six": 0.3466,
+    "skills": 0.4621,
+    "sky": 0.3466,
+    "sleep": 0.5493,
+    "slope": 0.3466,
+    "solar": 0.3466,
+    "speakers": 0.3466,
+    "speed": 0.3466,
+    "standard": 0.3466,
+    "statement": 0.3466,
+    "states": 0.3466,
+    "statistical": 0.3466,
+    "steueridentifikationsnummer": 0.4621,
+    "students": 0.5,
+    "studierende": 0.3466,
+    "study": 0.3466,
+    "stunden": 0.4621,
+    "supervised": 0.3466,
+    "system": 0.3466,
+    "take": 0.3466,
+    "telangana": 0.8047,
+    "term": 0.4024,
+    "testing": 0.3466,
+    "text": 0.3466,
+    "theorem": 0.6931,
+    "there": 0.3466,
+    "thesis": 0.3466,
+    "through": 0.3584,
+    "ticket": 0.4024,
+    "time": 0.3584,
+    "train-test": 0.3466,
+    "traits": 0.3466,
+    "unsupervised": 0.3466,
+    "upi": 0.3466,
+    "usually": 0.4621,
+    "validation": 0.3466,
+    "verstehe": 0.3466,
+    "virtual": 0.3466,
+    "vollzeit": 0.3466,
+    "volume": 0.3466,
+    "wall": 0.3466,
+    "weakness": 0.3466,
+    "werkstudent": 0.7857,
+    "werkstudenten": 0.3466,
+    "werkstudents": 0.3466,
+    "widely": 0.3466,
+    "workers": 0.3466,
+    "working": 0.3584,
+    "world": 0.5493,
+    "year": 0.3466
+  },
+  "trained_at": "2026-12-15T16:40:58+00:00",
+  "training_counts": {
+    "calibration": {
+      "abstention_accuracy_at_threshold": 0.9333,
+      "answerable": 70,
+      "false_abstentions_at_threshold": 0,
+      "max_unanswerable_confidence": 0.7162,
+      "method": "zero false abstentions, max abstention (1-question slack), safety margin below answerable floor",
+      "min_answerable_confidence": 0.582,
+      "total_accuracy_at_threshold": 0.98,
+      "unanswerable": 30
+    },
+    "chunks": 643,
+    "eval_questions": 80,
+    "jsonl_qa_pairs": 228,
+    "qa_pairs": 298,
+    "sources": 32,
+    "squad_qa_pairs": 0
+  },
+  "version": "1.0.0"
+}

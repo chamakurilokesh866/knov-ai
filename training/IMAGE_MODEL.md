@@ -1,4 +1,4 @@
-# Documind image model — diffusion LoRA roadmap
+# Knov image model — diffusion LoRA roadmap
 
 Status: **roadmap only — nothing here is trained yet.** Today,
 "generate an image of X" calls an OpenAI-compatible images endpoint
@@ -9,7 +9,7 @@ honestly and shows retrieved pictures labelled as retrieved.
 
 This document is the plan for a future own image model (a LoRA
 fine-tune of an open diffusion model), mirroring how
-`training/` already handles the Documind-1B text model. The end
+`training/` already handles the Knov-1B text model. The end
 state is the same integration point: serve the fine-tuned model
 behind an OpenAI-compatible `POST /images/generations` endpoint and
 point `IMAGE_BASE_URL` at it — no app code change.
@@ -19,7 +19,7 @@ point `IMAGE_BASE_URL` at it — no app code change.
 Training a diffusion model from scratch needs tens of millions of
 image–caption pairs and GPU-months. A LoRA adapter on a pretrained
 open model needs only hundreds–thousands of curated pairs and a few
-GPU-hours, and it specialises the model (DocuMind's visual style,
+GPU-hours, and it specialises the model (Knov's visual style,
 Berlin/student-life subjects, poster-like illustrations) instead of
 re-teaching it what a cat is. Same reasoning as the text side:
 fine-tune a ~1B open model, don't pretend to pretrain one.
@@ -33,7 +33,7 @@ the exact licence text/version in the training repo.
 |---|---|---|
 | Stable Diffusion XL (SDXL) 1.0 | Mature LoRA tooling (diffusers, kohya), runs on T4-class GPUs at 1024px with fp16 | CreativeML OpenRAIL++-M — usable with use-based restrictions |
 | FLUX.1-schnell | Fast (few steps), strong prompt following; heavier | Apache 2.0 (weights) |
-| FLUX.1-dev | Best quality of the three | Non-commercial licence — **not** suitable if DocuMind becomes a paid product |
+| FLUX.1-dev | Best quality of the three | Non-commercial licence — **not** suitable if Knov becomes a paid product |
 | SD 1.5 / SD 2.1 | Lightest, huge LoRA ecosystem, weaker hands/text | OpenRAIL variants |
 
 Default plan: **SDXL** first (tooling + licence clarity), evaluate
@@ -68,7 +68,7 @@ Captioning: write captions by hand for a small style set (best
 signal per image), or auto-caption with an open vision model
 (e.g. BLIP-2 / a small VLM — check its licence too) and manually
 review. Captions should include a rare trigger token for the style
-(e.g. `documindstyle`) so the LoRA can be switched on by prompt.
+(e.g. `knovstyle`) so the LoRA can be switched on by prompt.
 
 Target v1 dataset: 300–1,000 images, 1024×1024 (or bucketed
 aspect ratios), deduplicated, no faces of private individuals, no
@@ -76,7 +76,7 @@ copyrighted characters/logos.
 
 ## Training plan (Kaggle)
 
-Same pattern as `training/kaggle_finetune_documind_1b.ipynb`:
+Same pattern as `training/kaggle_finetune_knov_1b.ipynb`:
 a committed notebook the owner runs on a free Kaggle GPU
 (T4/P100, ~30 GPU-hours/week quota), because the server itself has
 no GPU.

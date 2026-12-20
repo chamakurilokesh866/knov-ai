@@ -1,4 +1,4 @@
-"""Documind model registry (v12.1): own models first.
+"""Knov model registry (v12.1): own models first.
 
 Static, honest snapshot loaded from ``training/model_registry.json``
 when present (repo checkout / Render deploy includes it), with a
@@ -14,17 +14,16 @@ from pathlib import Path
 
 _FALLBACK = {
     "schema_version": 1,
-    "updated": "2026-12-16",
+    "updated": "2026-12-15",
     "provider_priority": [
-        {"rank": 1, "provider": "documind"},
+        {"rank": 1, "provider": "knov"},
         {"rank": 2, "provider": "llm"},
         {"rank": 3, "provider": "nvidia"},
         {"rank": 4, "provider": "openai"},
     ],
     "models": [
-        {"id": "documind-1b", "display_name": "Documind-1B",
-         "status": "hosted_zerogpu",
-         "hf_model": "LokeshUE/documind-1b",
+        {"id": "knov-1b", "display_name": "Knov-1B",
+         "status": "training",
          "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
          "base_parameters": "1.5B"},
         {"id": "visionmind-1b", "display_name": "VisionMind-1B",
@@ -64,7 +63,6 @@ def model_registry_summary() -> dict:
         ],
         "models": [
             {"id": m.get("id"), "status": m.get("status"),
-             "hf_model": m.get("hf_model"),
              "base_model": m.get("base_model"),
              "base_parameters": m.get("base_parameters")}
             for m in reg.get("models", [])

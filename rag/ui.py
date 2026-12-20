@@ -1,4 +1,4 @@
-"""Embedded single-page app UI for DocuMind AI (Documind-1B).
+"""Embedded single-page app UI for Knov AI (Knov-1B).
 
 v12: studio workspace (Research/Image/Code/Design/Agents),
 pinned + searchable chats, stop generation, model selector on
@@ -22,20 +22,20 @@ profile footer; intent routing is automatic (greetings chat back,
 sources are picked from the message, general questions use labelled
 AI general answers). Layout: sidebar with chats/documents, an empty
 state with suggestion cards, and a bottom composer whose bottom row
-holds the attach button, the model chooser pill (Auto / Documind-1B /
+holds the attach button, the model chooser pill (Auto / Knov-1B /
 CodeMind-1B; 2B/3B shown as coming soon) and an Auto switch. No build step and no external assets for the core UI, so
 it works offline. The only CDN use is lazy: Tesseract.js (OCR,
 eng+deu) and pdf.js (rendering scanned PDF pages for OCR) load on
 demand when a user uploads an image or a scanned PDF.
 
-Honesty note: "Documind-1B" is the product name of our retrieval +
+Honesty note: "Knov-1B" is the product name of our retrieval +
 server AI engine, not a claim about parameter count; the UI says so.
 
 All user/document text is rendered through ``textContent`` and a safe
 markdown subset that builds DOM nodes -- user text is never injected
 as HTML. No API key is asked for, accepted or stored in the browser;
 AI generation is configured by the operator via server environment
-variables only, and ask payloads carry ``model: "documind-1b"``.
+variables only, and ask payloads carry ``model: "knov-1b"``.
 """
 
 INDEX_HTML = r"""<!DOCTYPE html>
@@ -43,7 +43,8 @@ INDEX_HTML = r"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DocuMind AI — answers, documents, code and images</title>
+<link rel="icon" href="data:image/png;base64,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">
+<title>Knov AI — answers, documents, code and images</title>
 <meta name="description" content="Ask anything in your language — English by default, Hindi, Telugu and more. Upload a document for cited answers, write code, research topics and generate images. Made for India and the world.">
 <style>
 :root{
@@ -70,12 +71,9 @@ input,select,textarea{font:inherit;color:var(--ink)}
   background:rgba(24,24,33,.92);backdrop-filter:blur(14px);
   display:flex;flex-direction:column;gap:18px;overflow-y:auto}
 .logo{display:flex;gap:11px;align-items:center;padding:2px 4px}
-.logo-mark{width:44px;height:44px;border-radius:12px;flex:0 0 auto;position:relative;
-  background:linear-gradient(140deg,#7c3aed,#a855f7);box-shadow:var(--shadow)}
-.logo-mark::before{content:"";position:absolute;left:13px;top:9px;width:17px;height:22px;
-  background:#fff;border-radius:3px;box-shadow:inset 0 -12px 0 -7px #0a4d8f}
-.logo-mark::after{content:"";position:absolute;right:7px;bottom:7px;width:13px;height:13px;
-  border:3.5px solid var(--teal);border-radius:50%;background:radial-gradient(circle at center,var(--amber) 0 3.5px,transparent 4.5px)}
+.logo-mark{width:44px;height:44px;border-radius:12px;flex:0 0 auto;background:#fff url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAIAAABMXPacAAAZ8UlEQVR42u2ceXSd1XXo9z7nG+6kq9GSZVmeMAZsBmMzOQyBYGiwCYTyAoEQMkDoC2+l4SXvZWjTkKQQEqYAdQIkKdCSpGnCUAKGMBuwwQw2eJAnPEuyZunO33DO2bt/fFeSSfvy3utqpC7729Lykq+v7ue1f2cPZ5+9D4LVArFMnohYBTGAGEAsMYAYQCwxgBhALDGAGEAsMYAYQCwxgBhALDGAGEAsMYAYQCwxgBhALDGAGEAsMYAYQCwxgBhALDGAGEAsMYAYQCwxgBhALDGAGEAsMYAYQCz/cbEm/IkICMDjf/tj7/x/Ev7gm3n8tf+I8KEOABFRjKmLMdIdInL0r8AIOPrNWNUs/oF+GJg5epUNIAAIYAagf6tG5Cp1BkYGAGYEZAAe+1hmJkBABmaaYAYTbwHMzIg4tmyFkCiEMSYiMU6GDzYTWdUZCgACE7lPFALJRIqkg+wgUjCM63hU92MoAIHxoNdAABNX/wOHOABEFKPLVEjLMl4AZBK1tZbjIGJVAYjAgAJRCgCBgIDIKACZDREbIPAqFVMuiWSKjB41FAlsRnWKgDRmAOOGUbU5A4gMjMSjgRDxYOiHsAWMLVXLsbWvFp686Cs3XHP8cfMdyxaIDEwAwAyABoTPUGHIA+UJhpmG2JQNlNjkjDlKiKe+8b13n18la+uMVhit6g94H4TxNQ7IyAgMDAjRT4DIApGj9wlmgg9+wISExAke1EZEtAEAbYsCfd755/z21/fW1qT+T28vAQwCDAIMAPQw9BAMGigQdAZ8WRZnFUtf/sRfbHnuFVlfR0oxABIzM0Q+jomBRtc/IwlGRiBgAIF80GpHAgACYCY9HkgOUQAC0QJEEFibrX/tlccXHDWr5Pn5vL+/ezifL5XLpXLF8wNfa+0rXda6ok3BqKIxRTIlY8pkDIpi0f/vy89ZdubCl3OlOz75xR0vrLZqsybUAMzAiMDEoyEYgQGZGSkKLcgMgAxm3N0zIEcBOows8NB1QQyAIAQaPzz5/JOPnjfLV6avP3jm5S2bOt7fv29f/0BfLperlIu+7wWhr8LQ6ACUDxQCayACEGDZEAyFR7alzjjBBevqf7zngav+cveLb4hsiio+MLAU6NooBGkGALQkIoAOmQwIZCIEBkKITAWZI38UZUgHpUeHZAwY9ckMTY31FoJieOu9XVt37B7o762Ui2xCW3LKsS1Brg3KlaGxlLbJhMw6ymKEEDoXJpN2GtGuBG4i8cmH73n40zd0ru1IHT8fJFGh7Hf3c0VjJmPVpLSnqFAAN40OsQoRDLNGYQFF2aiZnC3AJO0Dxv+MfjTMe/Yd6O7szI0M5QvFSrkc+J4Ofa1DrcLQqJAMkWYyTATAzAC2YKOF4RSAJRG8IJFyP/7AD//lqw/m7Pm1lyxqXzqltPLVytb9cz7/MTfjinx54KU3N6z4TWVfF2ZqIPRQVVgrEBR5rOrSBzwobh/CpYhqpmmINQAYAwP9/QMDg6VCySsVA99XKlRKaaMNGSaDZIAMVH00AI5qTSAStUjBKIKSz07y9O9/Rna91fWFX+3+q3fqPn5+67ev3fvKpg33Pr2vo7ftmj8//5n7mj90Kg8brkjWLjopIW0QEtFGkMBi4jcBACBBZCY4CwIUQghWwfzjFvy3Sy7wA/34Ey/v29MZhF7geyoMjFaklTHaRAyYCAwzVdNEAEsIqlQWn3X6GUsWQUhJKUCAY3SiJn3MxxZ2v/NizyPrvK5Cw4KGjdfemt812Ldq844Hn2/92Kmzrr2w/tQTssfP04XA7+oDK8r8DXJ1vwZsYDxxOlQBCCGFRSqcf+yCSy9d5nnqkcde6OzsNkaFSpHRRmsiMqyJiJi56qo5yp1GCxVi5+4985YsSU+bKqVd47jtqdTRNpxUlz196cIXX/v94Auvt5509Kzlp3WtfCNzTGv2rIXlmkQIbFDUnHda23WXSDc78vpWBAOgkRGjMMx6ggFMShDG0SINE4AhrlRKQeBLAcov6tBT2hhjDAVMZIiYDHOUMnJUkCAGSKS69+y/fNkn5x2/AJwE2C5VvA9fvPSqz18+Y1rL8R86/qWNu4b39rYvPZFNMPfmayub9pb39+z69fPF378hW2sbr7zgiK9ebqdatt98P/p7wRQA6QNbg0MagIhKOkRMBMpAxatoFTCy2zArnWwwoW8IDBgDrIAUsgFT3WJhtbhgOjsYKqHvbX51DTCCZUE5P+OIFmV9yhhjWwhGh4LLvgLB+1Y8JuoyZrhQenmDaJtplB689VG7pzj/W9cMvrpp6Mk+4YYcekiSITgcAETbfYHAmkAZo1SoVUiSZp15fd20U8HzQoAAoYxUklyy2XOABWjJJBnZyExa//x/eG8/g+ksppMAwrIsY6imNmvIGOAgDMCoUKkALRgewYZkauGRKtTZT/yZNVhhx1LZ2pFfPTW0K9982dJgd0epYx1aSeZw4sPwZJwHVAsuTMyGwRBrrbQOJcptT31P2Gkmw8DEZNgQg0EiYAZTrbAxhaxNoQ/cFBvDAoFJIxDp6fOPLhkjjc4NjYAwlUJ5pFiBdKL83k57Vjs31BTeWueEaDU1lXftS8yZnVu1OXPC4gW33dv901u7HnsEHQcMHg4WUA0DDKwNKMNKK6UVSvaHdxrtAwATADGzYSCOMpNou1ot2iCks2C7UW4qJJLnNR0x4+izl4z4HgVB9+5OqElbC2eaBkdkU8H7nQP3PgqeSrY3Y3Nj/52/BEVgy6FkOtHc3HzJ1U2f+7oql/uefgwtMbGViEkDAADIxIpAESmtNGlLm+ajz0/WzVY60GgZYoMcSg4lkQVsMUsiR4NlhC3p9VWqqwssCwBQWhCWl99wnW6s10rtfX//wNbdzonzXRBO33D6lGNKb3TQ8Ah4nu+YoLPLmdPc8pWrS691FJ57Oyzn9//4JtY3Tb34htz6tUHPNsDDAgADEAOGBpRhMobZaIYpCz5e13y6H5RDxFBAIDmwuOJQkGTjskkw1mlMKisFes/7avdusG1hSTOQO+nKSxdceWnfSK6+pWn1Ey9CGIJwcdHR4fqt/vZOLlaypx7Z/s3Psq/CovGPmuO9tj558dLyO1uzV19c/Pmjw48+2HL9j6accG5X1wZ0RLWQdygC4LFTwOpumMGQYDLERGB1PPG/ER2KSg5RfbJawScABCZgg8ihVkYrSCaFEDQ4PPPM0z586zd6PT9Zk9m56f11j74EtfUknJBN8cEn1ba9yYUzj7nva10PvFLeuJPDkpk1Hc9YorfsMd0D3q9eQkr44Ic7+zNNC6F6KDNxsXhygnD0TYCGQBMQGTIayFLlQSbF/AfFMQY0QAzSATcNxCAFWJawLBrOTT/9lHMeunsw6VqBQuk+/d0V4VBetE6ROvQeeDpYu9k5anr7L/626ycru296GGrTYCXFmi5rzU7qPsDlcrhlGwMLx6Z8oIsME30eM5kxQDCAJjDETAREYILZZ30pO2U+aU+jCIB9hJBBI2ubdW2Stj3vr3kcEilkRilpOD/tvA8v/OkPhjIpUa40tDa/ctN9e555reEr18CZi2hXn9UzYv/155KXnTv8wMqhex6pu+5T/oaOcG+vsIzauR1UkDr+lPQpl/lvrdWb386INra2gmUBq0N4J4xjzgeAkUEzGGKiKL9BdLLsNrCsaEBDRIiESBKNZEqk0M4gAaMABBouzrjikpl3/NWIFFallG5t3vjTR9bd+QvZ0uIuPk4NVuxZ7aYvJy23fMtDhQcfb/j858TcWS1zF1tWxiOjKixHRKK+beS5X2bnLu/fsmFg/SNHnXPZ4Lyz+7Y8jk4dkzkMLIDREISExARkDFg7n/3uBw6korOz6qmWAWFhqgY0gecd8dUv1H39+qEwcIJKalrL3oee2PLNezCZxYbGsCZNG94b+YeVxgsRAQTIeXNUViaappbe2K52d2r0SRn0SNfMr2s7M9i9NmGX93c8PKXuRJfmAKioW+YQDcIHtfgQQKAhJMHAQMDEVjKLts3MVTNRGpApOqxCAZbNFc9N2O23fFtfcXF/riAliZYpffc/svtbP0YrDSxr7/pf/Pa2kZsfEnNnpM87i1GikJiEYMNW/4X31P69UAqlO1VQgBQWxVtFO5VtbTz12i+/eteNffteAjQTfDYzqcU4hlBBaICiVc/UcN5fyGlHqTAgtjHZ6K19uLLxCUjUMjDaknP5+hltbd+/sefkxX7foJNNpNLJoe//rOee34CdtBtra277stnfm//O/aJtKhTLld+9hMxACtAi388sOGXaZz9Z2LC+8O5m6TRwMICMplwp9lrrfvV40pkZePuF40/wGckk1YIAAcAYDjT4KooBwCjy7z0rtq9lUowShauGdqKVBERAiwdHZp39obobv7l7Sos30CubatgPit+6s/DYKki4dmNtesmi4NfPh2vezd7+TTmzjco+GguUYIWyZNtlcNLT/HdezSxamn/n2bCsAJBCr33mpY2zlga5sGfon4Ek0iFfimAAlpGNa4KKglCNHoUzBN1bwZjxZNW2hZMmA+AVF3/hM+H1170fhmp4iFrqnO37gu+t8LbswdqkSNfK1tbiC69CuZz+2Y90V1/l9p+RQUQWJFgRBLbwguTsRanZJ5bfeJrC4bapV7U2/7kyA43Nx+w/8PyUlpN2btzSkLpQ6c5DfSeMUQeIjMr6QQihHu/QBMsFCwEAkQERbYu8IOm4595x085zP7Ktp0/aUjTWJ3+/yv/BfbpnCB2B4IpsXbDhTdnSmvnpfWbjlvJ37gHbsVtaVHcvkAEIQWYA3WBnR8V+Iqz0Nk9d3t5yxf7OB5QeKuaPa2k+rWf37zQVap2Zeb93gvuCJqk7GgFAEKFvIFBAjBB9sYGoL5RAOq7Jl6a2T7/o73748qxZ7+/eI7M10rXsnzxQefi3JBz3qovkeUuESEhjA9nY0mZWry098I+Qram96FLryPl63wF/fQcQu76xlYM6LYMwM6tt5rTL9+56cHB4tSG/mN/Sd2ClHwxma1vnNJ77bvcamFgTsCYnADAAsGbhBRCEUdKDAGKsCiAtx+TzR598yvIf/+AxgD27dskpjfbQsLj7/spr60VDc/bEhXjkkeHWziBXwVwZi0Xe1xP252VjMxUK1qxj1J6BxIlnW00LZRFqizJVkhjaSXadModeT+uUc2fWLdu86658ZQOZ4aTT8KHZf5N05YD3BojURLaIToYFcLXvnIj9ECpREEaMGs4RhLAcU8ydfuGyC+66ZUVvd+/QkJzW5L6zSd/6k6C7D+rrGFRp3Tu0ahVoAmZEdmbMJHRAFU3nEDh1hUcfSZ+xtLDiu8G+DpDuAEsGIdlx3UbKF9AwmXDutMsWTf/qSG6LhcmW9AmWkq90fa3o70Lp8gSWpCcjC8JqYm+IfAWBqiamiAAghbRNMXfBpz/10Vu+ffO2rf1+xZnSYP32qeC+XxpiqMlAuczaAAHYNqRtkFIIqP3i3+C0xWH3RjHYVfrd48HWd3Ida8G2hJMRYCEis5RMutA7te6UmW1nDQxu2tP9m6wz07EaQjWwa+S3XaWnR8IdwkoSFScyE534LGi8M0sbDEJQITMwoGAUwrJMfuTCz35m+Q9vvPGtd/tBuQlb3Ha/9+Tz7DoQhkKCaG+SDfXClabsc1e/7s8ZtIZv+4Y17QjZ1Ggfd1rtNX87fOcNupgXdm1N82mtiz9vG98mbeeE7YUNiRldXSuPaL9weGTbpv13IPJRUy4vqo25YKdlJzQVD/kYMMaAmcDTEBgGAmCUtq1Hhi64+lNX3HHT1195u59NkhTfcre3dgMIIV3LXnYGnHUKzZ5O2SS5ApBkPmev224eXRW8vU3n+wEYXng0/dEv1V9x58g/fEUXOouA+j3FOi8qBUvXScP19pz2prO7elZ7YTeB15CYP7/hirWDHYRaIE68MibFBUWFBorS0CAkZkDH1SOF0y+66Jrbb/nWK+92VXTaG9F33B1s3w1uwj3nRPz0JWrmDOMHUPIgH4ItwQVVU4fLzrE/cnrm189V/v5fCCzM2OVnV4iy0/xnP/A7nlHFjuLulSCwru6MmlT74IFVoenvHVijqE8KlyUe3XhlXu3YlXtSSMGsD4cZMRjtfEJmDBSoEFBYXC7NPfmUG+657e61W7cN+SlvSN1+W9h1QDTWps9bBPPmBM+vtoATZ85Xpy8IAyNymgOAEQ25YmgLc9XHkzPaw5vuVZ4HNQ3FtT9WnR3Z2Ze0Lfpiz5qbBnc/mXBnutZU0hUAJ9C9ltuUaVhylLuovebklw98yeiyZSVowgfEYDI64wQKCwFZBU0zF0xftEz5lU0v/5NlOzc+9POXcpUnt/WmvJy683bV02tNaUjPbQ127PMeX2Xe22o27KBn33I7u+0LjlWza4XLCBblGRRw3jdzjkrMncuvrCZtwE7ooa3lvU879jG1jWcM73ucOZFMHavDntlzLkun2tvqlx7TdHk20bx+4Ds7h5+yrBSBAmAABWAO7dZECSgRkVXQOH3+9JOWl4u5jhd/cf1NN9O8I+5Zs8M1vllxm+rtwXTGcqW3v9cM5SGdgoQLrsPSUu/tkS9tcM9eGEyrxQQLx4ZeDYHF+UC3zk02t5jXVwNKYaVAiPLAuropy53U1OGuf2JM1dctTUic0brMqNKB3Mp3D9x8ILdaSpcgBCZEBAgP+d5QCSgBBaigoe3Y6Sct6+vcN/+I2rOv/sQPX1pfCo18aEWwZyekU2C0KVcAGRwLiIBN1JmCNUndNSTf6LCXnaFkAmwUaQcOMPoWFBS3HpsUItz4JjgJYCTi0sCmptmf06q3MLDSttqamk/v2HXz9r0/GiytCXXOslwGBWiwqnQ1wQAmvD29WuqP+tMxX4TaxqnLPnvNI+t3HCiS+8w/+1veg3QKSAMbkOKg4vxo7hSEUJv2N+6Hr/3MRpeLkhK2fWQGygKKCD0l+7Srs4s/ypUCCImsw/I7ub5nm2Z8AoAN73NtGMmtR8dFKymEIA4ACJkBomxswo+lJjwIjw0DkyGqVHh6c3KPV3iucyS1491gzYuQyYBWo7Mr0dg7I0dFvNHPUArqM97vVtt//zRmajEHnHBSbUnOSSgLGgqz5/zPxLR5rCooJAgRejtBZABcKVLAobRcAQKrMwdirENg/AGHMoCDbEGTdC2ApHpuV78aztELjxGK0fVOo6oRgIIROBonHdtIGIKaTHD3L1Nv7wSrAfshk03X1jl6WJiSCcNs81l/LWWSWYFAY0IdeoBgKKh4qloPRxpLiGF0PGPis6DJA4BCACQSvGVocPNgyVn3atDdiZaFRld7QXls+B3H7QZHp4iIUKDxAn3zXYmRMmnbFGhqezqbtFVBmlyJE8c2Lv5LVgrQIh14hV4AHap8sdRjTJ4hiHQ92obCgMTIPOF7sckDwGBbOGwq6weHzVCfWfcqWzaQHg0S0RFN1RHhH+iFGYDZaEgmg45tvGKFdNIUMIXcPidlaVYV8HODqakXTTnySlAeqVAV+wE48HsLxT0oRj+h2mw6dq8BHAYuiBmiuyIQLWl1+vlhImvXZjN8AGw5Oi0qkLHqgjDqph4djKnWs6OSqgCtIZv1Vz4jH/8N1zRQgRIgZs9KmHIIPppSqfnI65pnLQ/LW7W/DoWNzCrsZiD4ANEo0ggkMfFRYBI2YtU0VKvatqPK8xZXTAFef8oMHADLAjbR7O7oLSowrqmDOwYRYZQLAIDjmPfeTLbPy7QscAdL2VRCKpHvCVwUrLB5yhLtbcsNvCEth9j39X5GH4HG/Fk15iCBOCxmxES0EQOjE/XTggWn+sGgWL2SAg9E9aAGI/3+wcD0eA6EVR5V5TGgYGb17ms10xdkG+Zhzm+syViaioOhA8zKbW74cOjtKRe3o50CJAACpOrDODInrtKc8BmxyQAgLIxGNGwJJ35Ee8P45nNk9OhJwdgMMR7kJ3n8EqEPZLQA0RCflBR6hfUvJpqOzDQeK0p+W2M2YVv5fg+1MdppaTjLkYWR4lZES6BFrLma3lKUVkVXCQHQ4QEACKRtKgV5zKnkuvzWc0Qq8jvVlY1j8YkPSoQODsIHY2BgBmmxDoY3v+CmmhrbTkYF9RmZTri5Ad8EAZBsavxIfaYpV+hQwTAIC8cNiKF6+1M0NX8YuKBoWJX9EgrGE5fQ2ufA80GI6DKV6kRqVfViXE1V02AY9/8HkSBCtBhhaPuLfqE70zLfsqakLJFJWzrQqhwEvkolFrU1LCEeKXt7mAPA6mVEo8jxMAAgJAiruoptl/Zvd2bM5FTCbN8ETgKiPsTo6p+qJTCOTxVUESBD9dqtsQSSxzcJaNmF7vUHtv9eh77lzkgmWhrr6tKZlEAI/TyFtU21S5uzxwmJgRowKg+sIkcEKA6DIAyiCqCqVmE61iXaZwo/MKUiCPFvKhfIo+250VVLYy4oWrcHbxEwOtkHRith/OLQ3pd79r1YKnayNo5MZ9K16XSt4yZR2gl7XlPmvCnpc+rcY1P2VARbk09ggPUEl6Mn+L4gBrQAHUDC6sKWQASk7PopulL+92aDEAQgV6/3i269AvqgO/r3rhpDiPpcAjABYMJ2Glyn2bWbXLteCpuN0lorHRB5Ro+EOh/SMIEPFEzwfMCEX9g0djHeWA4jEBjBaJDW//1X/393rNEljcxMqlphZTOeZQmsGmVUJK9evcgTq46JBvBH7eNPW4b9YCpVfSDzn/zRf0ws+C8k+CfGy5NwK+J/4XJ0LDGAGEAsMYAYQAwglhhADCCWGEAMIJYYQAwglhhADCCWGEAMIJYYQAwglhhADCCWGEAMIJYYQAwglhhADCCWGEAMIJYYQAwglhhADCCWGEAMIJb/BPlXj92vAigsagIAAAAASUVORK5CYII=") center/cover no-repeat}
+
+
 .logo h1{font-size:21px;margin:0;letter-spacing:.2px}
 .logo h1 span{color:var(--teal)}
 .logo p{margin:2px 0 0;color:var(--muted);font-size:12px;line-height:1.35}
@@ -377,7 +375,7 @@ body.agent-codemind .logo-mark{background:linear-gradient(140deg,#238636,#2ea043
 body{background:var(--bg)}
 .app{grid-template-columns:272px 1fr}
 .sidebar{padding:14px 12px 16px;gap:14px;background:#171717;backdrop-filter:none}
-.logo{gap:9px}.logo-mark{width:34px;height:34px;border-radius:9px;background:#4c3a75;box-shadow:none}
+.logo{gap:9px}.logo-mark{width:34px;height:34px;border-radius:9px;background-size:cover;background-position:center;box-shadow:none}
 .logo h1{font-size:17px;font-weight:650}.logo p{font-size:11px}
 .btn{background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink);
   border-radius:9px;padding:8px 12px;font-weight:600;font-size:13.5px}
@@ -588,19 +586,6 @@ button.list-row:hover{border-color:rgba(255,255,255,.3)}
 .project-group h3{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:16px 0 8px}
 .gallery figcaption .img-kind{font-weight:800;text-transform:uppercase;font-size:10px;letter-spacing:.05em;color:var(--purple)}
 .gallery figcaption a.dl{display:inline-block;margin-top:4px;font-weight:650}
-
-/* v14.5: overlay actions on generated images */
-.gen-figure{position:relative}
-.img-actions{position:absolute;top:8px;right:8px;display:flex;gap:6px;opacity:0;transition:opacity .15s ease;z-index:2}
-.gen-figure:hover .img-actions,.gen-figure:focus-within .img-actions{opacity:1}
-@media (hover:none),(max-width:768px){.img-actions{opacity:1}}
-.img-act{width:32px;height:32px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;padding:0;text-decoration:none;backdrop-filter:blur(4px)}
-.img-act:hover,.img-act:focus-visible{background:rgba(0,0,0,.8);outline:2px solid #fff;outline-offset:1px}
-.reply-image-chip{display:flex;align-items:center;gap:8px;margin:6px 8px 2px;padding:6px 8px;border:1px solid var(--line);border-radius:12px;font-size:12.5px;max-width:100%}
-.reply-image-chip[hidden]{display:none}
-.reply-image-chip img{width:36px;height:36px;object-fit:cover;border-radius:8px;flex:0 0 auto}
-.reply-image-label{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
-.reply-image-x{border:0;background:transparent;color:inherit;font-size:18px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:50%}
 /* v8 VS Code-style code + ResearchMind */
 .badge.researchmind{background:rgba(56,189,248,.16);color:#7dd3fc}
 body.agent-researchmind{--purple:#38bdf8;--blue:#0284c7;--teal:#7dd3fc}
@@ -611,8 +596,7 @@ body.agent-researchmind .model-pill{background:rgba(56,189,248,.14);border-color
   padding:8px 12px;font-size:12px;border-right:1px solid #3c3c3c;border-top:2px solid #007acc}
 .code-lang{color:#9cdcfe;text-transform:none;letter-spacing:0}
 .code-actions{display:inline-flex;gap:4px;align-items:center;margin-left:auto}
-.code-actions button{font-size:11.5px;color:#cccccc;border:1px solid transparent;border-radius:5px;padding:3px 6px;display:inline-grid;place-items:center}
-.icon-btn .ui-ic{width:16px;height:16px;display:block;pointer-events:none}
+.code-actions button{font-size:11.5px;color:#cccccc;border:1px solid transparent;border-radius:5px;padding:3px 8px}
 .code-actions button:hover{background:#3c3c3c;color:#fff}
 .code-scroll{display:flex;overflow:auto;background:#1e1e1e}
 .code-lines{flex:0 0 auto;text-align:right;padding:12px 10px 12px 14px;color:#858585;
@@ -815,26 +799,6 @@ body.light .studio-card textarea{background:#fff}
 .gallery figure.expanded{width:min(420px,100%);cursor:zoom-out}
 .gallery figure.expanded img{height:auto;max-height:340px;object-fit:contain}
 .gallery figure.expanded .img-credit{display:block}
-/* v14.4: generated images are shown large, like ChatGPT (they were
-   90x64 thumbnails that looked like the image had not loaded). */
-.gallery.generated-gallery{display:flex;flex-direction:column;gap:10px;margin-top:10px}
-.gallery.generated-gallery figure,.gallery.generated-gallery figure.expanded{width:min(512px,100%);cursor:zoom-in;background:transparent}
-.gallery.generated-gallery img{width:100%;height:auto;max-height:min(512px,70vh);object-fit:contain;border-radius:12px;background:transparent}
-.gallery.generated-gallery figcaption{padding:6px 2px;font-size:12px}
-.gallery.generated-gallery figcaption strong{white-space:normal;overflow:visible}
-
-/* v14.5: overlay actions on generated images */
-.gen-figure{position:relative}
-.img-actions{position:absolute;top:8px;right:8px;display:flex;gap:6px;opacity:0;transition:opacity .15s ease;z-index:2}
-.gen-figure:hover .img-actions,.gen-figure:focus-within .img-actions{opacity:1}
-@media (hover:none),(max-width:768px){.img-actions{opacity:1}}
-.img-act{width:32px;height:32px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;padding:0;text-decoration:none;backdrop-filter:blur(4px)}
-.img-act:hover,.img-act:focus-visible{background:rgba(0,0,0,.8);outline:2px solid #fff;outline-offset:1px}
-.reply-image-chip{display:flex;align-items:center;gap:8px;margin:6px 8px 2px;padding:6px 8px;border:1px solid var(--line);border-radius:12px;font-size:12.5px;max-width:100%}
-.reply-image-chip[hidden]{display:none}
-.reply-image-chip img{width:36px;height:36px;object-fit:cover;border-radius:8px;flex:0 0 auto}
-.reply-image-label{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
-.reply-image-x{border:0;background:transparent;color:inherit;font-size:18px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:50%}
 .answer-actions{gap:2px;margin-top:5px}
 .answer-actions button{height:24px;min-width:24px;font-size:11.5px;padding:2px 7px}
 .feedback-reasons{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;align-items:center}
@@ -849,9 +813,84 @@ body.light .studio-card textarea{background:#fff}
 .ab-choose{margin-top:8px;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:5px 12px}
 .trust-panel{padding:6px 10px}
 .meta{gap:5px}
+
+/* ===== UI polish: a11y, 360px, touch, contrast (append-only overrides) ===== */
+.skip-link{position:absolute;left:12px;top:-60px;z-index:200;background:#fff;color:#211d33;
+  padding:10px 16px;border-radius:10px;font-weight:700;transition:top .15s}
+.skip-link:focus{top:12px}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.composer-box:focus-within{border-color:var(--teal);box-shadow:0 0 0 2px rgba(183,156,255,.45)}
+#q:focus-visible,.search-box input:focus-visible,.top-search input:focus-visible{outline:none}
+.search-box:focus-within,.top-search:focus-within{border-color:var(--teal);box-shadow:0 0 0 2px rgba(183,156,255,.4)}
+/* touch targets >=36px (40px primary composer controls) */
+.icon-btn,#send-btn,#stop-btn{width:40px;height:40px}
+.answer-actions button{height:auto;min-height:36px;min-width:36px;padding:6px 10px}
+.actions button,.feedback-reasons button,.ab-choose,.followups .chip{min-height:36px}
+.composer-chips .chip{min-height:36px}
+.chat-del,.chat-pin{min-width:36px;min-height:36px}
+.code-actions button,.copy-code{min-height:32px;padding:5px 10px}
+.mobile-nav button{min-height:48px}
+.nav-btn{min-height:40px}
+.chip{min-height:36px}
+/* contrast: white text needs the darker end of the user-bubble gradient */
+.msg.user{background:linear-gradient(120deg,#6d28d9,#9333ea)}
+body.light .status.ok{color:#047857}
+body.light .status.err{color:#b91c1c}
+body.light .pill{color:#065f46;background:rgba(4,120,87,.12);border-color:rgba(4,120,87,.4)}
+body.light .pill.off{color:var(--muted);background:rgba(30,20,60,.06)}
+body.light .badge.extractive{color:#065f46}
+body.light .badge.ai{color:#1d4ed8}
+body.light .badge.abstained,body.light .badge.error{color:#b91c1c}
+body.light .notice{color:#92400e;background:rgba(217,119,6,.12);border-color:rgba(217,119,6,.45)}
+body.light .lang button[aria-pressed="true"]{color:#065f46}
+body.light .chat-row.active{background:rgba(109,40,217,.12);box-shadow:inset 0 0 0 1px rgba(109,40,217,.35)}
+body.light .tm-pass{color:#047857}body.light .tm-fail{color:#b91c1c}body.light .tm-unknown{color:#5f5a75}
+body.light .source-num{color:#5b21b6}
+/* 360px: nothing may force horizontal scroll */
+img,video,canvas,table,pre{max-width:100%}
+.msg,.md,.chunk,.source-title,.doc{overflow-wrap:anywhere}
+.compare-grid{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+.menu{width:min(340px,calc(100vw - 16px))}
+.toolbar select{max-width:100%}
+.trust-metric{flex-wrap:wrap}.tm-label{min-width:0}
+.doc small{white-space:normal}
+.composer{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+@media(max-width:860px){
+  /* Later .app{grid-template-columns:272px 1fr} beat the mobile rule,
+     squeezing main to 272px on a 360px phone (sidebar is fixed there). */
+  .app{grid-template-columns:minmax(0,1fr)}
+  .main{width:100%;min-width:0}
+}
+@media(max-width:480px){
+  .cards,.feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .card-btn{min-width:0}
+  .chat{padding:16px 12px 12px}
+  .msg.user{max-width:92%}
+  .msg.bot{gap:9px}
+  .composer{padding-left:10px;padding-right:10px}
+  .hint{text-align:left}
+  .empty{margin-top:2vh}
+  .gallery figure{max-width:100%}
+  /* 360px topbar: search lives in the sidebar; a 40px search box is
+     unusable and squeezes Models/theme/upload. */
+  .top-search{display:none}
+  .topbar{justify-content:flex-end}
+  .topbar .menu-btn{margin-right:auto}
+  #right-panel-toggle{white-space:nowrap}
+  .model-wrap{max-width:40vw}
+  .model-pill{display:block;width:100%;max-width:100%;font-size:12px;padding:5px 9px}
+  .composer-row{gap:3px}
+}
+@media(forced-colors:active){
+  :focus-visible{outline:3px solid Highlight}
+  .btn,#send-btn,.msg.user{forced-color-adjust:none}
+  .card-btn,.composer-box,.menu{border:1px solid CanvasText}
+}
+[aria-busy="true"]{cursor:progress}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
 <div class="app">
   <nav class="mobile-nav" aria-label="Mobile navigation">
     <button type="button" data-view="home" aria-label="Home">⌂<span>Home</span></button>
@@ -867,7 +906,7 @@ body.light .studio-card textarea{background:#fff}
       <button class="sidebar-close" id="sidebar-close" type="button" aria-label="Close menu">×</button>
       <div class="logo-mark" aria-hidden="true"></div>
       <div>
-        <h1>Documind <span>AI</span></h1>
+        <h1>Knov <span>AI</span></h1>
         <p>Think · Analyze · Create<br>English · हिन्दी · తెలుగు · world languages · with citations.</p>
       </div>
     </div>
@@ -888,7 +927,7 @@ body.light .studio-card textarea{background:#fff}
 
     <nav class="dash-nav" aria-label="Dashboard">
       <button class="nav-btn active" type="button" data-view="home" aria-current="page" title="Home dashboard" aria-label="Home"><span class="nav-ico" aria-hidden="true">⌂</span> Home</button>
-      <button class="nav-btn" type="button" data-view="chat" title="Chat with Documind-1B / CodeMind-1B" aria-label="Chat"><span class="nav-ico" aria-hidden="true">💬</span> Chat</button>
+      <button class="nav-btn" type="button" data-view="chat" title="Chat with Knov-1B / CodeMind-1B" aria-label="Chat"><span class="nav-ico" aria-hidden="true">💬</span> Chat</button>
       <button class="nav-btn" type="button" data-view="documents" title="Your uploaded documents" aria-label="Uploads"><span class="nav-ico" aria-hidden="true">🗂</span> Uploads</button>
       <button class="nav-btn" type="button" data-view="knowledge" title="Your Library — documents you uploaded" aria-label="Library"><span class="nav-ico" aria-hidden="true">📚</span> Library</button>
       <button class="nav-btn" type="button" data-view="templates" title="Prompt templates and discover topics" aria-label="Templates"><span class="nav-ico" aria-hidden="true">🔖</span> Templates</button>
@@ -1088,17 +1127,17 @@ body.light .studio-card textarea{background:#fff}
         aria-label="Sign in">Sign in</button>
     </div>
     <p class="footnote">Built by Lokesh Chamakuri · For India and the world.<br>
-      Documind-1B is our retrieval + server AI engine.
+      Knov-1B is our retrieval + server AI engine.
       Answers cite their sources and say so when the documents do not
       contain the answer, instead of guessing.</p>
   </aside>
 
-  <main class="main">
+  <main class="main" id="main-content" tabindex="-1">
     <div class="topbar">
       <button class="menu-btn" id="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">☰</button>
       <div class="top-agent" aria-label="Current agent">
         <span class="top-agent-name" id="top-agent-name">Auto</span>
-        <span class="top-agent-sub" id="top-agent-sub">Auto-switches Documind / CodeMind / VisionMind / ResearchMind</span>
+        <span class="top-agent-sub" id="top-agent-sub">Auto-switches Knov / CodeMind / VisionMind / ResearchMind</span>
       </div>
       <div class="top-search">
         <div class="search-box">
@@ -1128,7 +1167,7 @@ body.light .studio-card textarea{background:#fff}
         <div>
           <div class="hero">
             <div class="hero-orb" aria-hidden="true"></div>
-            <h2 id="hero-title">Welcome to Documind AI</h2>
+            <h2 id="hero-title">Welcome to Knov AI</h2>
             <p>How can I help? Ask anything in your language — English by
               default, Hindi, Telugu and more. Cited document answers,
               code, research and images, for India and the world.</p>
@@ -1175,9 +1214,9 @@ body.light .studio-card textarea{background:#fff}
           <div class="dash-card">
             <h3>Powerful AI Models</h3>
             <label class="model-radio">
-              <input type="radio" name="model-radio" value="documind-1b"
-                aria-label="Documind-1B model">
-              <span><strong>Documind-1B</strong><span class="rec-badge">Recommended</span>
+              <input type="radio" name="model-radio" value="knov-1b"
+                aria-label="Knov-1B model">
+              <span><strong>Knov-1B</strong><span class="rec-badge">Recommended</span>
               <small>Documents, world knowledge and chat</small></span>
             </label>
             <label class="model-radio">
@@ -1205,10 +1244,16 @@ body.light .studio-card textarea{background:#fff}
               <small>Deep reasoning · via Hugging Face / NVIDIA</small></span>
             </label>
             <label class="model-radio">
+              <input type="radio" name="model-radio" value="gpt-oss"
+                aria-label="gpt-oss-20b third-party model">
+              <span><strong>gpt-oss-20b</strong><span class="rec-badge">Third-party</span>
+              <small>OpenAI open-weight · not ChatGPT · HF / NVIDIA</small></span>
+            </label>
+            <label class="model-radio">
               <input type="radio" name="model-radio" value="auto"
                 aria-label="Auto Mode">
               <span><strong>Auto Mode</strong>
-              <small>Switches Documind / CodeMind / VisionMind / ResearchMind</small></span>
+              <small>Switches Knov / CodeMind / VisionMind / ResearchMind</small></span>
             </label>
           </div>
           <div class="dash-card" style="margin-top:14px">
@@ -1304,7 +1349,7 @@ body.light .studio-card textarea{background:#fff}
       <div class="studio-grid"><div class="studio-card"><h3>ResearchMind-1B</h3>
       <textarea id="studio-research-q" aria-label="Research question" placeholder="What do you want to research?"></textarea>
       <select id="studio-research-mode" aria-label="Research mode"><option value="quick">Quick research</option><option value="deep">Deep research</option><option value="academic">Academic research</option></select>
-      <button class="btn small" id="studio-research-btn" type="button">Start research</button></div></div></div>
+      <button class="btn small" id="studio-research-btn" type="button">Start research</button> <button class="btn ghost small" id="studio-sources-btn" type="button">Find cited sources</button><div class="tool-out" id="studio-sources-out" aria-live="polite"></div></div></div></div>
     </section>
     <section class="view" id="view-image" aria-label="Image Studio" hidden>
       <div class="view-inner"><h2 class="view-title">Image Studio</h2>
@@ -1315,7 +1360,7 @@ body.light .studio-card textarea{background:#fff}
       <select id="studio-image-style" aria-label="Image style"><option value="">Natural style</option><option>photorealistic</option><option>poster</option><option>illustration</option><option>logo</option><option>social media post</option></select>
       <button class="btn small" id="studio-image-btn" type="button">Generate image</button></div>
       <div class="studio-card soon-card"><h3>Video Studio · Coming soon</h3><p class="helper">Not available yet: no free video-generation provider is configured within the €0 budget, so we do not fake it. Image-to-video will arrive when a provider or our own model is hosted.</p><button class="btn ghost small" type="button" disabled aria-disabled="true">Video · coming soon</button></div>
-      <div class="studio-card soon-card"><h3>Audio Studio · Coming soon</h3><p class="helper">Voice input and read-aloud already work in chat (mic + speaker). Full audio generation/transcription studio is not configured yet on the €0 budget.</p><button class="btn ghost small" type="button" disabled aria-disabled="true">Audio · coming soon</button></div>
+      <div class="studio-card"><h3>Audio Studio</h3><p class="helper">Record in your browser, play/download it, dictate live speech to text, or read text aloud. Audio stays on your device; no server transcription is claimed.</p><textarea id="audio-text" aria-label="Audio studio text" placeholder="Dictated text appears here, or type text to read aloud…"></textarea><div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px"><button class="btn small" id="audio-record-btn" type="button">Record</button><button class="btn ghost small" id="audio-dictate-btn" type="button">Dictate</button><button class="btn ghost small" id="audio-speak-btn" type="button">Read aloud</button><button class="btn ghost small" id="audio-stop-btn" type="button">Stop voice</button></div><audio id="audio-player" controls style="width:100%;margin-top:10px" hidden></audio><div class="tool-out" id="audio-out" aria-live="polite"></div></div>
       </div></div>
     </section>
     <section class="view" id="view-code" aria-label="Code Studio" hidden>
@@ -1338,23 +1383,23 @@ body.light .studio-card textarea{background:#fff}
       <div class="view-inner"><h2 class="view-title">Agents</h2>
       <p class="view-sub">Specialised agents, one workspace. Pick one, or let Auto switch per message. Agent Team and Compare live in Tools.</p>
       <div class="studio-grid">
-      <div class="studio-card"><h3>Documind-1B</h3><p class="helper">Documents, world knowledge and chat with citations and abstention.</p><button class="btn small" type="button" data-agent-pick="documind-1b">Use Documind-1B</button></div>
+      <div class="studio-card"><h3>Knov-1B</h3><p class="helper">Documents, world knowledge and chat with citations and abstention.</p><button class="btn small" type="button" data-agent-pick="knov-1b">Use Knov-1B</button></div>
       <div class="studio-card"><h3>CodeMind-1B</h3><p class="helper">Coding agent — write, debug, explain.</p><button class="btn small" type="button" data-agent-pick="codemind-1b">Use CodeMind-1B</button></div>
       <div class="studio-card"><h3>VisionMind-1B</h3><p class="helper">Image generation agent.</p><button class="btn small" type="button" data-agent-pick="visionmind-1b">Use VisionMind-1B</button></div>
       <div class="studio-card"><h3>ResearchMind-1B</h3><p class="helper">Evidence reports, comparisons, verification.</p><button class="btn small" type="button" data-agent-pick="researchmind-1b">Use ResearchMind-1B</button></div>
       <div class="studio-card"><h3>Agent Team &amp; Compare</h3><p class="helper">All agents collaborate, or answer side by side with Trust Panels.</p><button class="btn ghost small" type="button" data-view="tools">Open in Tools</button></div>
-      <div class="studio-card soon-card"><h3>Custom Assistants · Coming soon</h3><p class="helper">Agent Factory (create/share your own agents) is on the roadmap — not faked today.</p><button class="btn ghost small" type="button" disabled aria-disabled="true">Coming soon</button></div>
+      <div class="studio-card"><h3>Custom Assistants</h3><p class="helper">Create your own assistant locally. Its instructions are added to every chat message until you deactivate it.</p><input id="custom-name" aria-label="Custom assistant name" placeholder="Name, e.g. Telugu Tutor" style="width:100%"><textarea id="custom-instructions" aria-label="Custom assistant instructions" placeholder="Instructions, e.g. Teach in simple Telugu with examples and one quiz question."></textarea><div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn small" id="custom-save-btn" type="button">Save + activate</button><button class="btn ghost small" id="custom-off-btn" type="button">Deactivate</button></div><div class="tool-out" id="custom-out" aria-live="polite"></div></div>
       </div></div>
     </section>
 
     <section class="view" id="view-training" aria-label="Training dashboard" hidden>
       <div class="view-inner"><h2 class="view-title">Training Dashboard</h2>
-      <p class="view-sub">Our own Documind model family. Static registry snapshot (updated 2026-12-15) — live training telemetry is not connected yet, so loss/GPU figures update when a run finishes, never faked.</p>
+      <p class="view-sub">Our own Knov model family. Static registry snapshot (updated 2026-12-15) — live training telemetry is not connected yet, so loss/GPU figures update when a run finishes, never faked.</p>
       <div class="studio-grid">
-      <div class="studio-card"><h3>Documind-1B · training</h3><p class="helper">Base Qwen/Qwen2.5-1.5B-Instruct (1.5B parameters — product name says 1B, documented accurately; not 3B, not from scratch). QLoRA on Kaggle T4, 28,150 examples (SQuAD v2 20k + Dolly 8k + CV templates 150), 2 epochs. Loss/eval: pending run completion.</p></div>
+      <div class="studio-card"><h3>Knov-1B · training</h3><p class="helper">Base Qwen/Qwen2.5-1.5B-Instruct (1.5B parameters — product name says 1B, documented accurately; not 3B, not from scratch). QLoRA on Kaggle T4, 28,150 examples (SQuAD v2 20k + Dolly 8k + CV templates 150), 2 epochs. Loss/eval: pending run completion.</p></div>
       <div class="studio-card"><h3>VisionMind-1B · trained</h3><p class="helper">SD1.5 LoRA (~1.07B total), COCO 5,000 pairs, 1,500 steps, final loss 0.2168. CLIPScore 0.3216 → 0.3354. Adapter saved on Kaggle; hosting swap via IMAGE_BASE_URL pending.</p></div>
-      <div class="studio-card"><h3>Versions</h3><p class="helper">Documind v1 training · v2 prepared (1,361 instruction examples, coding + conversation) · v3 Indian languages planned (~60k Indic mix). CodeMind/ResearchMind are agent personas over the shared engine today.</p></div>
-      <div class="studio-card"><h3>Provider priority</h3><p class="helper">Own Documind models first (DOCUMIND_* endpoint), then own-hosted LLM_*, then external NVIDIA/OpenAI fallbacks — always disclosed, never presented as proprietary.</p></div>
+      <div class="studio-card"><h3>Versions</h3><p class="helper">Knov v1 training · v2 prepared (1,361 instruction examples, coding + conversation) · v3 Indian languages planned (~60k Indic mix). CodeMind/ResearchMind are agent personas over the shared engine today.</p></div>
+      <div class="studio-card"><h3>Provider priority</h3><p class="helper">Own Knov models first (KNOV_* endpoint), then own-hosted LLM_*, then external NVIDIA/OpenAI fallbacks — always disclosed, never presented as proprietary.</p></div>
       </div></div>
     </section>
 
@@ -1396,7 +1441,7 @@ body.light .studio-card textarea{background:#fff}
           </div>
           <div class="dash-card">
             <h3>🖼 Agent Team Poster</h3>
-            <p class="helper">Documind-1B writes the copy, VisionMind-1B
+            <p class="helper">Knov-1B writes the copy, VisionMind-1B
               generates the image.</p>
             <textarea id="poster-topic" aria-label="Poster topic"
               placeholder="Poster topic, e.g. Sri Kamala Hospital kidney health camp"></textarea>
@@ -1407,7 +1452,7 @@ body.light .studio-card textarea{background:#fff}
           </div>
           <div class="dash-card">
             <h3>🤝 Agent Team</h3>
-            <p class="helper">ResearchMind + Documind + CodeMind +
+            <p class="helper">ResearchMind + Knov + CodeMind +
               VisionMind collaborate on one task, step by step.</p>
             <textarea id="team-task" aria-label="Agent Team task"
               placeholder="Task, e.g. Build a Python expense tracker app with a poster"></textarea>
@@ -1427,6 +1472,9 @@ body.light .studio-card textarea{background:#fff}
             </div>
             <div class="tool-out" id="compare-out" aria-live="polite"></div>
           </div>
+          <div class="dash-card"><h3>Document Compare</h3><textarea id="compare-a" aria-label="First document" placeholder="First version…"></textarea><textarea id="compare-b" aria-label="Second document" placeholder="Second version…" style="margin-top:8px"></textarea><div class="row" style="margin-top:8px"><button class="btn small" id="doc-compare-btn" type="button">Compare documents</button></div><div class="tool-out" id="doc-compare-out" aria-live="polite"></div></div>
+          <div class="dash-card"><h3>Invoice / Field Extractor</h3><p class="helper">Dates, amounts, invoice number, contacts and IDs from OCR or pasted text.</p><textarea id="fields-text" aria-label="Invoice text" placeholder="Paste invoice / receipt / OCR text…"></textarea><div class="row" style="margin-top:8px"><button class="btn small" id="fields-btn" type="button">Extract fields</button></div><div class="tool-out" id="fields-out" aria-live="polite"></div></div>
+          <div class="dash-card"><h3>Table / CSV Analyzer</h3><p class="helper">Rows, columns, missing values, numeric totals/averages and top values.</p><textarea id="table-text" aria-label="CSV table" placeholder="name,marks\nAsha,90\nRavi,80"></textarea><div class="row" style="margin-top:8px"><button class="btn small" id="table-btn" type="button">Analyze table</button></div><div class="tool-out" id="table-out" aria-live="polite"></div></div>
           <div class="dash-card">
             <h3>🕰 Memory Timeline</h3>
             <p class="helper">Your memories, chats and documents in order.</p>
@@ -1473,7 +1521,7 @@ body.light .studio-card textarea{background:#fff}
           </div>
           <div class="dash-card">
             <h3>Memory</h3>
-            <p class="helper" id="memory-note">Sign in to save facts Documind-1B should remember about you.</p>
+            <p class="helper" id="memory-note">Sign in to save facts Knov-1B should remember about you.</p>
             <div class="list-rows" id="memory-list"></div>
             <div class="memory-add">
               <input type="text" id="memory-input" maxlength="500"
@@ -1593,10 +1641,10 @@ body.light .studio-card textarea{background:#fff}
             title="Agent Team — all agents collaborate on your next message"
             aria-label="Agent Team toggle">🤝 Agent Team</button>
           <button class="chip" type="button" id="chip-compare" aria-pressed="false"
-            title="Compare — Documind vs ResearchMind side by side"
+            title="Compare — Knov vs ResearchMind side by side"
             aria-label="Compare agents toggle">⚖ Compare</button>
           <button class="chip" type="button" id="chip-ab" aria-pressed="false"
-            title="A/B Train — two answers, you choose the better one to train Documind"
+            title="A/B Train — two answers, you choose the better one to train Knov"
             aria-label="A/B training toggle">🆎 A/B Train</button>
           <button class="chip" type="button" id="chip-image"
             title="Generate an image with VisionMind-1B — prefixes your prompt"
@@ -1609,7 +1657,7 @@ body.light .studio-card textarea{background:#fff}
       </div>
     </section>
 
-    <div class="chat" id="chat" hidden>
+    <div class="chat" id="chat" hidden role="region" aria-label="Conversation" aria-busy="false">
       <div class="chat-inner" id="chat-inner">
         <div class="empty" id="empty">
           <div class="logo-mark" aria-hidden="true"></div>
@@ -1671,15 +1719,15 @@ body.light .studio-card textarea{background:#fff}
       <div class="composer-inner">
         <p class="status" id="composer-status" aria-live="polite"></p>
         <div class="progress" id="progress" role="progressbar" aria-label="Upload or OCR progress"
-          aria-valuemin="0" aria-valuemax="100"><div id="progress-fill"></div></div>
+          aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress-fill"></div></div>
         <form id="form" onsubmit="return false">
           <div class="composer-box">
             <textarea id="q" rows="1" maxlength="8000" autocomplete="off"
-              placeholder="Message Documind-1B…"
+              placeholder="Message Knov-1B…"
               title="Type in any language — replies follow your prompt, English by default"
-              aria-label="Message Documind-1B"></textarea>
+              aria-label="Message Knov-1B" aria-describedby="composer-hint"></textarea>
             <div class="composer-row">
-            <button class="icon-btn" id="attach-btn" type="button" aria-haspopup="menu" aria-expanded="false"
+            <button class="icon-btn" id="attach-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="attach-menu"
               title="Attach — upload a CV/PDF/DOCX, an image for OCR, or paste a job description"
               aria-label="Attach or add a document">+</button>
             <div class="menu" id="attach-menu" role="menu" aria-label="Attach or add" hidden>
@@ -1715,14 +1763,14 @@ body.light .studio-card textarea{background:#fff}
                 &amp; drop a file anywhere on this page.</p>
             </div>
             <div class="model-wrap">
-              <button class="model-pill" id="model-pill" type="button" aria-haspopup="menu" aria-expanded="false"
-                title="Choose model — Auto, Documind-1B, CodeMind-1B, VisionMind-1B or ResearchMind-1B"
-                aria-label="Model selector, currently Auto">Auto · Documind-1B <span aria-hidden="true">▾</span></button>
+              <button class="model-pill" id="model-pill" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="model-menu"
+                title="Choose model — Auto, Knov-1B, CodeMind-1B, VisionMind-1B or ResearchMind-1B"
+                aria-label="Model selector, currently Auto">Auto · Knov-1B <span aria-hidden="true">▾</span></button>
         <div class="menu" id="model-menu" role="menu" aria-label="Choose a model" hidden>
           <button class="menu-item" type="button" role="menuitemradio" aria-checked="true"
             data-model="auto"
-            title="Auto — Documind-1B chat/documents, CodeMind-1B coding, VisionMind-1B images, ResearchMind-1B research"
-            aria-label="Auto, selected. Automatically switches between Documind-1B, CodeMind-1B, VisionMind-1B and ResearchMind-1B">
+            title="Auto — Knov-1B chat/documents, CodeMind-1B coding, VisionMind-1B images, ResearchMind-1B research"
+            aria-label="Auto, selected. Automatically switches between Knov-1B, CodeMind-1B, VisionMind-1B and ResearchMind-1B">
             <span class="mi-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg></span>
             <span>
               <span class="mi-title">Auto</span>
@@ -1731,12 +1779,12 @@ body.light .studio-card textarea{background:#fff}
             <span class="check" aria-hidden="true">✓</span>
           </button>
           <button class="menu-item" type="button" role="menuitemradio" aria-checked="false"
-            data-model="documind-1b"
-            title="Documind-1B — the active model"
-            aria-label="Documind-1B. Fast, documents, world knowledge and chat">
+            data-model="knov-1b"
+            title="Knov-1B — the active model"
+            aria-label="Knov-1B. Fast, documents, world knowledge and chat">
             <span class="mi-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg></span>
             <span>
-              <span class="mi-title">Documind-1B</span>
+              <span class="mi-title">Knov-1B</span>
               <span class="mi-sub">Fast · documents + world knowledge</span>
             </span>
             <span class="check" aria-hidden="true">✓</span>
@@ -1787,40 +1835,40 @@ body.light .studio-card textarea{background:#fff}
           </button>
           <button class="menu-item" type="button" role="menuitemradio" aria-checked="false"
             data-model="gpt-oss"
-            title="gpt-oss-20b — third-party open-weight model, not ChatGPT"
-            aria-label="gpt-oss-20b, third-party open-weight model, not ChatGPT">
-            <span class="mi-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg></span>
+            title="gpt-oss-20b — third-party OpenAI open-weight model, not ChatGPT"
+            aria-label="gpt-oss-20b, third-party provider">
+            <span class="mi-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>
             <span>
               <span class="mi-title">gpt-oss-20b <span class="badge-soon">Third-party</span></span>
-              <span class="mi-sub">Open-weight teacher · not ChatGPT</span>
+              <span class="mi-sub">OpenAI open-weight · not ChatGPT</span>
             </span>
             <span class="check" aria-hidden="true">✓</span>
           </button>
           <button class="menu-item disabled" type="button" role="menuitemradio" aria-checked="false"
-            aria-disabled="true" data-model="documind-2b"
-            title="Documind-2B — coming soon, not available yet"
-            aria-label="Documind-2B, coming soon, not available yet">
+            aria-disabled="true" data-model="knov-2b"
+            title="Knov-2B — coming soon, not available yet"
+            aria-label="Knov-2B, coming soon, not available yet">
             <span class="mi-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
             <span>
-              <span class="mi-title">Documind-2B <span class="badge-soon">Coming soon</span></span>
+              <span class="mi-title">Knov-2B <span class="badge-soon">Coming soon</span></span>
               <span class="mi-sub">Larger model, in training</span>
             </span>
           </button>
           <button class="menu-item disabled" type="button" role="menuitemradio" aria-checked="false"
-            aria-disabled="true" data-model="documind-3b"
-            title="Documind-3B — coming soon, not available yet"
-            aria-label="Documind-3B, coming soon, not available yet">
+            aria-disabled="true" data-model="knov-3b"
+            title="Knov-3B — coming soon, not available yet"
+            aria-label="Knov-3B, coming soon, not available yet">
             <span class="mi-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
             <span>
-              <span class="mi-title">Documind-3B <span class="badge-soon">Coming soon</span></span>
+              <span class="mi-title">Knov-3B <span class="badge-soon">Coming soon</span></span>
               <span class="mi-sub">Larger model, in training</span>
             </span>
           </button>
-          <p class="menu-foot">Auto picks Documind-1B for documents/chat,
+          <p class="menu-foot">Auto picks Knov-1B for documents/chat,
             CodeMind-1B for coding, VisionMind-1B for image generation
             and ResearchMind-1B for latest/compare research.
             Product names, not parameter-count
-            claims. Documind-2B/3B are in training, not selectable yet.</p>
+            claims. Knov-2B/3B are in training, not selectable yet.</p>
             </div>
             </div>
             <div class="composer-spacer" aria-hidden="true"></div>
@@ -1839,7 +1887,7 @@ body.light .studio-card textarea{background:#fff}
         <input type="file" id="file" hidden
           accept=".pdf,.docx,.txt,.md,.csv,.json,.jsonl,.png,.jpg,.jpeg,.webp">
 
-        <p class="hint">Documind-1B can make mistakes. Document answers
+        <p class="hint" id="composer-hint">Knov-1B can make mistakes. Document answers
           cite sources; check important info. · Enter to send ·
           Shift+Enter for a new line ·
           <span id="mode-hint">Checking AI mode…</span></p>
@@ -1849,7 +1897,7 @@ body.light .studio-card textarea{background:#fff}
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<div class="sr-only" id="sr-announcer" aria-live="polite"></div>
+<div class="sr-only" id="sr-announcer" aria-live="polite" aria-atomic="true"></div>
 <div class="modal-overlay" id="auth-modal" hidden role="dialog" aria-modal="true"
   aria-label="Sign in or create an account">
   <div class="modal">
@@ -1912,36 +1960,71 @@ let toastTimer = null;
 function toast(text, ok) {
   const t = document.getElementById("toast");
   if (!t) return;
+  t.setAttribute("role", ok === false ? "alert" : "status");
   t.textContent = text;
   t.className = "toast" + (ok===true?" ok":ok===false?" err":"");
   t.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(()=>{ t.hidden = true; }, 4200);
 }
-function announce(text){ const a=document.getElementById("sr-announcer"); if(a) a.textContent=text; }
+function reducedMotion(){ return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
+function announce(text){
+  const a = document.getElementById("sr-announcer");
+  if (!a) return;
+  a.textContent = "";
+  setTimeout(() => { a.textContent = text; }, 30);
+}
+/* Copy with fallback: navigator.clipboard needs a secure context and
+   permission; plain-http / older browsers fall back to execCommand. */
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(String(text));
+      return true;
+    }
+    throw new Error("clipboard unavailable");
+  } catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = String(text);
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e2) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+}
+function flashCopyLabel(btn, ok, restore) {
+  btn.textContent = ok ? "✓ Copied" : "Copy failed";
+  announce(ok ? "Copied to clipboard" : "Copy failed");
+  clearTimeout(btn._copyTimer);
+  btn._copyTimer = setTimeout(() => { btn.textContent = restore; }, 1600);
+}
 const $ = id => document.getElementById(id);
 const chat = $("chat"), chatInner = $("chat-inner"), q = $("q"),
       form = $("form"), sendBtn = $("send-btn");
-const MODEL_ID = "documind-1b";
+const MODEL_ID = "knov-1b";
 /* v5.1 agents: selected model + Auto switch (persisted).
    Auto ON  -> payload model "auto" (server switches per message).
-   Auto OFF -> locked to the selected Documind-1B / CodeMind-1B. */
-const _legacyAgent = localStorage.getItem("documind_agent");
-let selectedAgent = ["documind-1b", "codemind-1b", "visionmind-1b", "researchmind-1b", "deepseek"].includes(
-  localStorage.getItem("documind_selected_agent"))
-  ? localStorage.getItem("documind_selected_agent")
-  : ["codemind-1b", "visionmind-1b", "researchmind-1b", "deepseek"].includes(_legacyAgent)
-    ? _legacyAgent : "documind-1b";
-let autoSwitch = localStorage.getItem("documind_auto_switch") !== null
-  ? localStorage.getItem("documind_auto_switch") === "1"
-  : !["documind-1b", "codemind-1b", "visionmind-1b", "researchmind-1b", "deepseek"].includes(_legacyAgent);
+   Auto OFF -> locked to the selected Knov-1B / CodeMind-1B. */
+const _legacyAgent = localStorage.getItem("knov_agent");
+let selectedAgent = ["knov-1b", "codemind-1b", "visionmind-1b", "researchmind-1b", "deepseek", "gpt-oss"].includes(
+  localStorage.getItem("knov_selected_agent"))
+  ? localStorage.getItem("knov_selected_agent")
+  : ["codemind-1b", "visionmind-1b", "researchmind-1b", "deepseek", "gpt-oss"].includes(_legacyAgent)
+    ? _legacyAgent : "knov-1b";
+let autoSwitch = localStorage.getItem("knov_auto_switch") !== null
+  ? localStorage.getItem("knov_auto_switch") === "1"
+  : !["knov-1b", "codemind-1b", "visionmind-1b", "researchmind-1b", "deepseek", "gpt-oss"].includes(_legacyAgent);
 let agentMode = autoSwitch ? "auto" : selectedAgent;
 const AGENT_UI = {
-  "auto": { name: "Auto", sub: "Auto-switches Documind / CodeMind / VisionMind / ResearchMind",
+  "auto": { name: "Auto", sub: "Auto-switches Knov / CodeMind / VisionMind / ResearchMind",
             pill: "✦ Auto" },
-  "documind-1b": { name: "Documind-1B",
+  "knov-1b": { name: "Knov-1B",
             sub: "Fast · documents + world knowledge + chat",
-            pill: "✦ Documind-1B" },
+            pill: "✦ Knov-1B" },
   "codemind-1b": { name: "CodeMind-1B",
             sub: "Coding Agent · coding only",
             pill: "✦ CodeMind-1B" },
@@ -1953,7 +2036,10 @@ const AGENT_UI = {
             pill: "✦ ResearchMind-1B" },
   "deepseek": { name: "DeepSeek (third-party)",
             sub: "Third-party · deep reasoning via HF / NVIDIA",
-            pill: "✦ DeepSeek" }
+            pill: "✦ DeepSeek" },
+  "gpt-oss": { name: "gpt-oss-20b (third-party)",
+            sub: "Third-party · OpenAI open-weight, not ChatGPT",
+            pill: "✦ gpt-oss" }
 };
 function agentPlaceholder() {
   if (!autoSwitch && selectedAgent === "codemind-1b")
@@ -1964,7 +2050,9 @@ function agentPlaceholder() {
     return "Ask ResearchMind-1B to investigate...";
   if (!autoSwitch && selectedAgent === "deepseek")
     return "Ask DeepSeek (third-party) a hard question...";
-  return "Message Documind-1B…";
+  if (!autoSwitch && selectedAgent === "gpt-oss")
+    return "Ask gpt-oss-20b (third-party)...";
+  return "Message Knov-1B…";
 }
 function applyAgentMode() {
   agentMode = autoSwitch ? "auto" : selectedAgent;
@@ -1998,9 +2086,9 @@ function applyAgentMode() {
   });
   q.placeholder = agentPlaceholder();
   if (typeof syncModelRadios === "function") syncModelRadios();
-  localStorage.setItem("documind_agent", agentMode);
-  localStorage.setItem("documind_selected_agent", selectedAgent);
-  localStorage.setItem("documind_auto_switch", autoSwitch ? "1" : "0");
+  localStorage.setItem("knov_agent", agentMode);
+  localStorage.setItem("knov_selected_agent", selectedAgent);
+  localStorage.setItem("knov_auto_switch", autoSwitch ? "1" : "0");
 }
 function el(tag, cls, text) {
   const n = document.createElement(tag);
@@ -2008,47 +2096,12 @@ function el(tag, cls, text) {
   if (text !== undefined) n.textContent = text;
   return n;
 }
-/* ---------- v16 inline SVG icon buttons ---------- */
-const UI_ICONS = {
-  copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
-  check: '<path d="M20 6 9 17l-5-5"/>',
-  download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
-  wrap: '<path d="M3 6h18"/><path d="M3 12h15a3 3 0 0 1 0 6h-4"/><path d="m16 16-2 2 2 2"/><path d="M3 18h7"/>',
-  play: '<path d="M7 4v16l13-8z"/>',
-  thumbup: '<path d="M7 10v11H3V10z"/><path d="M7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7"/>',
-  thumbdown: '<path d="M17 14V3h4v11z"/><path d="M17 14l-4 7a2 2 0 0 1-3-2l1-5H5a2 2 0 0 1-2-2.3l1.4-7A2 2 0 0 1 6.4 3H17"/>',
-  volume: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>',
-  refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/>',
-  markdown: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 15V9l2.5 3L11 9v6"/><path d="m15 12 2 3 2-3"/><path d="M17 9v6"/>',
-  pdf: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6"/><path d="M9 18h4"/>',
-  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>'
-};
-function uiIcon(name) {
-  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("width", "16"); s.setAttribute("height", "16");
-  s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", "1.8");
-  s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round"); s.setAttribute("aria-hidden", "true");
-  s.setAttribute("class", "ui-ic");
-  const tmp = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">' + (UI_ICONS[name] || "") + "</svg>", "image/svg+xml");
-  Array.from(tmp.documentElement.childNodes).forEach(n => s.appendChild(document.importNode(n, true)));
-  return s;
-}
-function iconBtn(name, label, cls) {
-  const b = el("button", "icon-btn" + (cls ? " " + cls : ""));
-  b.type = "button"; b.title = label; b.setAttribute("aria-label", label);
-  b.appendChild(uiIcon(name)); return b;
-}
-function flashIcon(b, name, title, ms) {
-  const prevTitle = b.title, prev = b.firstChild;
-  b.replaceChildren(uiIcon(name)); b.title = title;
-  setTimeout(() => { b.replaceChildren(prev); b.title = prevTitle; }, ms || 1600);
-}
 /* ---------- session ---------- */
-let sessionId = localStorage.getItem("documind_session");
+let sessionId = localStorage.getItem("knov_session");
 if (!sessionId) {
   sessionId = "s-" + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "")
     : Math.random().toString(36).slice(2) + Date.now().toString(36));
-  localStorage.setItem("documind_session", sessionId);
+  localStorage.setItem("knov_session", sessionId);
 }
 let uploads = [];
 /* v6 dashboard state */
@@ -2064,7 +2117,7 @@ let asking = false;
 let askController = null; /* v12 stop generation */
 
 /* ---------- language EN/DE ---------- */
-let lang = localStorage.getItem("documind_lang") === "de" ? "de" : "en";
+let lang = localStorage.getItem("knov_lang") === "de" ? "de" : "en";
 function applyLang() {
   $("lang-en").setAttribute("aria-pressed", String(lang === "en"));
   $("lang-de").setAttribute("aria-pressed", String(lang === "de"));
@@ -2073,7 +2126,7 @@ function applyLang() {
   const _sle = $("settings-lang-en"), _sld = $("settings-lang-de");
   if (_sle) _sle.setAttribute("aria-pressed", String(lang === "en"));
   if (_sld) _sld.setAttribute("aria-pressed", String(lang === "de"));
-  localStorage.setItem("documind_lang", lang);
+  localStorage.setItem("knov_lang", lang);
 }
 $("lang-en").addEventListener("click", () => { lang = "en"; applyLang(); });
 $("lang-de").addEventListener("click", () => { lang = "de"; applyLang(); });
@@ -2101,10 +2154,21 @@ MENUS.forEach(({ btn, menu }) => {
 });
 document.addEventListener("click", () => closeMenus(null));
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") {
-    closeMenus(null);
-    closeSidebar();
-  }
+  if (e.key !== "Escape") return;
+  const modal = $("auth-modal");
+  if (modal && !modal.hidden) { closeAuth(); return; }
+  const ae = document.activeElement;
+  const inMenu = ae && ae.closest && ae.closest(".menu");
+  const inSidebar = ae && ae.closest && ae.closest("#sidebar");
+  closeMenus(null);
+  closeSidebar();
+  if (inMenu) {
+    const btn = MENUS.map(m => m.btn)
+      .find(b => b.getAttribute("aria-expanded") !== null &&
+        inMenu.id && b.getAttribute("aria-controls") === inMenu.id) ||
+      $("attach-btn");
+    if (btn) btn.focus();
+  } else if (inSidebar && $("menu-btn")) $("menu-btn").focus();
 });
 document.querySelectorAll("#model-menu .menu-item").forEach(item => {
   item.addEventListener("click", () => {
@@ -2129,13 +2193,19 @@ $("auto-toggle").addEventListener("change", e => {
 
 /* ---------- mobile sidebar ---------- */
 function closeSidebar() {
-  $("sidebar").classList.remove("open");
+  const sb = $("sidebar");
+  const focusInside = sb.contains(document.activeElement);
+  sb.classList.remove("open");
+  if (focusInside && window.innerWidth <= 860 && $("menu-btn"))
+    $("menu-btn").focus();
   $("backdrop").classList.remove("show");
   const mb = $("menu-btn"); if (mb) mb.setAttribute("aria-expanded","false");
   syncSidebarInert();
 }
 function openSidebar() {
   $("sidebar").classList.add("open");
+  const sc = $("sidebar-close");
+  if (sc && window.innerWidth <= 860) sc.focus();
   $("backdrop").classList.add("show");
   const mb = $("menu-btn"); if (mb) mb.setAttribute("aria-expanded","true");
   syncSidebarInert();
@@ -2153,7 +2223,7 @@ if ($("sidebar-close")) $("sidebar-close").addEventListener("click", closeSideba
 syncSidebarInert();
 
 /* ---------- AI status (server-configured; no key in browser) ---------- */
-try { localStorage.removeItem("documind_llm"); } catch (e) {}
+try { localStorage.removeItem("knov_llm"); } catch (e) {}
 function setAiPills(text, on) {
   [$("ai-pill"), $("ai-pill-top")].forEach(pill => {
     if (!pill) return;
@@ -2315,7 +2385,7 @@ function fileToBase64(file) {
 async function postUpload(payload) {
   const res = await fetch("/api/upload", {
     method: "POST", credentials: "same-origin",
-    headers: { "Content-Type": "application/json", "X-DocuMind-Request": "1" },
+    headers: { "Content-Type": "application/json", "X-Knov-Request": "1" },
     body: JSON.stringify(Object.assign({ session_id: sessionId }, payload))
   });
   let data = {};
@@ -2334,8 +2404,8 @@ async function afterUpload(filename, message) {
         ": key points, important details and conclusions.", "__uploads__");
   }
 }
-async function uploadText(filename, text) {
-  const data = await postUpload({ filename: filename, text: text });
+async function uploadText(filename, text, kind) {
+  const data = await postUpload({ filename: filename, text: text, kind: kind || "upload" });
   uploads = data.uploads || uploads;
   await afterUpload(filename, data.message);
   return data;
@@ -2354,9 +2424,9 @@ function loadScript(src) {
   return scriptCache[src];
 }
 async function ocrImage(image, label) {
-  uploadStatus("Loading OCR engine (Tesseract.js, English + German)… first use downloads it.");
+  uploadStatus("Loading OCR engine (Tesseract.js, English + German + Hindi + Telugu)… first use downloads it.");
   await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
-  const worker = await Tesseract.createWorker("eng+deu", 1, {
+  const worker = await Tesseract.createWorker("eng+deu+hin+tel", 1, {
     logger: m => {
       if (m.status === "recognizing text") {
         setProgress(Math.round(m.progress * 100));
@@ -2411,7 +2481,7 @@ async function handleFile(file) {
       const text = await ocrImage(file, file.name);
       if (!text) throw new Error("OCR found no text in that image. Try a clearer image or paste the text instead.");
       setProgress(85);
-      await uploadText(file.name.replace(/\.[^.]+$/, "") + "-ocr.txt", text);
+      await uploadText(file.name.replace(/\.[^.]+$/, "") + "-ocr.txt", text, "ocr");
       setProgress(null);
       return;
     }
@@ -2425,7 +2495,7 @@ async function handleFile(file) {
         const text = await ocrPdf(file);
         if (!text) throw new Error("OCR found no text in that PDF. Try uploading a page image/screenshot or paste the text instead.");
         setProgress(85);
-        await uploadText(file.name, text);
+        await uploadText(file.name, text, "ocr");
       } else {
         throw new Error(data.message || "This file needs OCR in the browser.");
       }
@@ -2498,7 +2568,7 @@ $("clear-docs").addEventListener("click", async () => {
   try {
     await fetch("/api/session/clear", {
       method: "POST", credentials: "same-origin",
-      headers: { "Content-Type": "application/json", "X-DocuMind-Request": "1" },
+      headers: { "Content-Type": "application/json", "X-Knov-Request": "1" },
       body: JSON.stringify({ session_id: sessionId })
     });
     uploads = [];
@@ -2532,17 +2602,17 @@ function newId() {
     : Math.random().toString(36).slice(2) + Date.now().toString(36));
 }
 let chats = [];
-try { chats = JSON.parse(localStorage.getItem("documind_chats") || "[]"); } catch (e) { chats = []; }
+try { chats = JSON.parse(localStorage.getItem("knov_chats") || "[]"); } catch (e) { chats = []; }
 if (!Array.isArray(chats)) chats = [];
 /* Migrate the single-chat history saved by the previous UI. */
 try {
-  const old = JSON.parse(localStorage.getItem("documind_chat") || "[]");
+  const old = JSON.parse(localStorage.getItem("knov_chat") || "[]");
   if (Array.isArray(old) && old.length && !chats.length) {
     chats = [{ id: newId(), title: chatTitle(old), updated: Date.now(), turns: old.slice(-60) }];
   }
-  localStorage.removeItem("documind_chat");
+  localStorage.removeItem("knov_chat");
 } catch (e) {}
-let activeChatId = localStorage.getItem("documind_active_chat");
+let activeChatId = localStorage.getItem("knov_active_chat");
 if (!chats.some(c => c.id === activeChatId)) {
   activeChatId = chats.length ? chats[0].id : null;
 }
@@ -2554,47 +2624,22 @@ function chatTitle(turns) {
 function activeChat() { return chats.find(c => c.id === activeChatId) || null; }
 function historyTurns() {
   const c = activeChat();
-  if (!c) return [];
-  /* v14.4: send only role + text. Stored turns also carry
-     generated images as base64 data URIs (hundreds of KB); sending
-     those made every message after an image fail with HTTP 413
-     "Request body is too large". The server only reads role and
-     content anyway. */
-  return c.turns.slice(-12).map(t => ({
-    role: t.role === "user" ? "user" : "assistant",
-    content: String(t.content || "").slice(0, 4000)
-  }));
+  return c ? c.turns : [];
 }
 function saveChats() {
   chats = chats.slice(0, 40);
   if (currentUser) return; /* server chats live in the DB, not localStorage */
-  /* v14.4: generated images are large base64 data URIs; never let a
-     full localStorage break the chat (drop stored images, then the
-     oldest chats, instead of throwing). */
-  try {
-    localStorage.setItem("documind_chats", JSON.stringify(chats));
-  } catch (e) {
-    try {
-      const slim = chats.map(c => ({ ...c, turns: (c.turns || []).map(t => {
-        const copy = { ...t };
-        if (copy.generated_images) copy.generated_images = [];
-        return copy;
-      }) }));
-      localStorage.setItem("documind_chats", JSON.stringify(slim));
-    } catch (e2) {
-      try { localStorage.setItem("documind_chats", JSON.stringify(chats.slice(0, 5))); } catch (e3) {}
-    }
-  }
-  try { if (activeChatId) localStorage.setItem("documind_active_chat", activeChatId); } catch (e) {}
+  localStorage.setItem("knov_chats", JSON.stringify(chats));
+  if (activeChatId) localStorage.setItem("knov_active_chat", activeChatId);
 }
 function pinnedChatIds() {
-  try { return new Set(JSON.parse(localStorage.getItem("documind_pinned_chats") || "[]")); }
+  try { return new Set(JSON.parse(localStorage.getItem("knov_pinned_chats") || "[]")); }
   catch (e) { return new Set(); }
 }
 function togglePinChat(id) {
   const pinned = pinnedChatIds();
   if (pinned.has(id)) pinned.delete(id); else pinned.add(id);
-  try { localStorage.setItem("documind_pinned_chats", JSON.stringify([...pinned])); } catch (e) {}
+  try { localStorage.setItem("knov_pinned_chats", JSON.stringify([...pinned])); } catch (e) {}
   renderChatList();
 }
 function renderChatList() {
@@ -2859,19 +2904,18 @@ function codeBlock(code, langName) {
   tab.appendChild(el("span", "code-lang", langName || "code"));
   head.appendChild(tab);
   const actions = el("span", "code-actions");
-  function codeBtn(iconName, title, handler) {
-    const b = iconBtn(iconName, title);
+  function codeBtn(label, title, handler) {
+    const b = el("button", "", label);
+    b.type = "button"; b.title = title;
+    b.setAttribute("aria-label", title);
     b.addEventListener("click", () => handler(b));
     actions.appendChild(b);
     return b;
   }
-  codeBtn("copy", "Copy code", async b => {
-    try {
-      await navigator.clipboard.writeText(code);
-      flashIcon(b, "check", "Copied");
-    } catch (e) { b.title = "Copy failed"; }
+  codeBtn("Copy", "Copy code", async b => {
+    flashCopyLabel(b, await copyText(code), "Copy");
   });
-  codeBtn("download", "Download code file", () => {
+  codeBtn("Download", "Download code file", () => {
     const url = URL.createObjectURL(
       new Blob([code], { type: "text/plain" }));
     const a = el("a");
@@ -2879,20 +2923,20 @@ function codeBlock(code, langName) {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   });
-  codeBtn("wrap", "Toggle word wrap", b => {
+  codeBtn("Wrap", "Toggle word wrap", b => {
     wrap.classList.toggle("wrap");
     b.setAttribute("aria-pressed",
       String(wrap.classList.contains("wrap")));
   });
   const runnable = ["javascript", "js", "html"].includes(langName);
   if (runnable) {
-    codeBtn("play", "Run in sandboxed preview", b => {
+    codeBtn("▶ Run", "Run in sandboxed preview", b => {
       let frame = wrap.querySelector(".code-preview");
       if (frame) { frame.remove(); b.textContent = "▶ Run"; return; }
       frame = document.createElement("iframe");
       frame.className = "code-preview";
       frame.title = "Sandboxed code preview";
-      /* Sandbox: scripts only, no same-origin access to DocuMind. */
+      /* Sandbox: scripts only, no same-origin access to Knov. */
       frame.setAttribute("sandbox", "allow-scripts");
       frame.srcdoc = langName === "html" ? code
         : "<!DOCTYPE html><html><body><pre id=o></pre><scr" + "ipt>" +
@@ -2998,7 +3042,7 @@ function botShell(markdownText) {
   const box = el("div", "msg bot");
   box.appendChild(el("div", "avatar")).setAttribute("aria-hidden", "true");
   const col = el("div", "bot-col");
-  col.appendChild(el("div", "bot-name", "Documind-1B"));
+  col.appendChild(el("div", "bot-name", "Knov-1B"));
   const bodyEl = el("div");
   if (markdownText !== undefined) renderMarkdown(bodyEl, markdownText);
   col.appendChild(bodyEl);
@@ -3116,100 +3160,9 @@ function modeLabel(data) {
   if (data.mode === "error") return ["error", "Error"];
   return ["extractive", "Extractive answer · documents"];
 }
-/* ---------- v14.5: image overlay actions (download arrow + reply arrow) ---------- */
-let replyImage = null; /* {src, prompt} of the generated image being replied to */
-function svgIcon(paths) {
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  const attrs = { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", "stroke-width": "2.2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" };
-  Object.keys(attrs).forEach(k => svg.setAttribute(k, attrs[k]));
-  paths.forEach(d => { const pth = document.createElementNS(ns, "path"); pth.setAttribute("d", d); svg.appendChild(pth); });
-  return svg;
-}
-function imageFileName(url, prompt) {
-  const ext = /^data:image\/jpe?g/i.test(url) ? "jpg" : /^data:image\/webp/i.test(url) ? "webp" : "png";
-  const base = String(prompt || "documind-image").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
-  return (base || "documind-image") + "." + ext;
-}
-function downloadHref(url) {
-  /* blob: URLs download reliably in every browser; data: URLs are converted. */
-  if (!/^data:/i.test(url)) return url;
-  try {
-    const [head, b64] = url.split(",");
-    const mime = (head.match(/data:([^;]+)/) || [])[1] || "image/png";
-    const bin = atob(b64 || "");
-    const arr = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-    return URL.createObjectURL(new Blob([arr], { type: mime }));
-  } catch (e) { return url; }
-}
-function imageActions(url, prompt) {
-  const box = el("div", "img-actions");
-  const dl = el("a", "img-act");
-  dl.href = downloadHref(url);
-  dl.download = imageFileName(url, prompt);
-  dl.title = "Download image";
-  dl.setAttribute("aria-label", "Download image");
-  dl.appendChild(svgIcon(["M12 4v11", "m7 10 5 5 5-5", "M5 20h14"]));
-  const rp = el("button", "img-act");
-  rp.type = "button";
-  rp.title = "Reply to this image";
-  rp.setAttribute("aria-label", "Reply to this image");
-  rp.appendChild(svgIcon(["M9 17 4 12l5-5", "M20 18v-2a4 4 0 0 0-4-4H4"]));
-  rp.addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation(); setReplyImage(url, prompt); });
-  box.appendChild(dl);
-  box.appendChild(rp);
-  return box;
-}
-function replyChipEl() {
-  let chip = document.getElementById("reply-image-chip");
-  if (chip) return chip;
-  chip = el("div", "reply-image-chip");
-  chip.id = "reply-image-chip";
-  chip.hidden = true;
-  const box = document.querySelector("#form .composer-box");
-  if (box) box.insertBefore(chip, box.firstChild);
-  return chip;
-}
-function setReplyImage(src, prompt) {
-  replyImage = { src: src, prompt: String(prompt || "").trim() };
-  const chip = replyChipEl();
-  chip.replaceChildren();
-  const thumb = document.createElement("img");
-  thumb.src = src; thumb.alt = "";
-  chip.appendChild(thumb);
-  const label = el("span", "reply-image-label", "Replying to image" + (replyImage.prompt ? ": " + replyImage.prompt : ""));
-  chip.appendChild(label);
-  const x = el("button", "reply-image-x", "×");
-  x.type = "button";
-  x.setAttribute("aria-label", "Cancel reply to image");
-  x.title = "Cancel reply";
-  x.addEventListener("click", () => clearReplyImage());
-  chip.appendChild(x);
-  chip.hidden = false;
-  q.placeholder = "Describe the change, e.g. make it more realistic";
-  q.focus();
-}
-function clearReplyImage() {
-  replyImage = null;
-  const chip = document.getElementById("reply-image-chip");
-  if (chip) { chip.hidden = true; chip.replaceChildren(); }
-  q.placeholder = "Message Documind-1B…";
-}
-function replyQuestion(text) {
-  /* Turn a reply into an image request about that image. Only the
-     prompt text is sent, never the image data. */
-  if (!replyImage) return text;
-  const subject = replyImage.prompt;
-  clearReplyImage();
-  if (!subject) return text;
-  if (/^(please\s+)?(generate|create|draw|make|paint)\s+(an?\s+)?(image|picture|photo)\b/i.test(text) && !/\b(it|this|that)\b/i.test(text)) return text;
-  return "generate an image of " + subject + ". Edit: " + text;
-}
-
 function addGallery(col, images, kind) {
   if (!images || !images.length) return;
-  const gallery = el("div", "gallery" + (kind === "generated" ? " generated-gallery" : ""));
+  const gallery = el("div", "gallery");
   gallery.setAttribute("aria-label", kind === "generated"
     ? "Generated images" : "Images with attribution");
   images.forEach(im => {
@@ -3239,11 +3192,16 @@ function addGallery(col, images, kind) {
       src.target = "_blank"; src.rel = "noopener noreferrer";
       cap.appendChild(src);
     }
-    fig.appendChild(cap);
     if (kind === "generated" && fullUrl) {
-      fig.classList.add("gen-figure");
-      fig.appendChild(imageActions(fullUrl, im.prompt || im.title || ""));
+      const dl = el("a", "dl", "⬇ Download image");
+      dl.href = fullUrl;
+      dl.download = "visionmind-generated.png";
+      dl.target = "_blank"; dl.rel = "noopener noreferrer";
+      dl.title = "Download this generated image";
+      dl.setAttribute("aria-label", "Download generated image");
+      cap.appendChild(dl);
     }
+    fig.appendChild(cap);
     gallery.appendChild(fig);
   });
   col.appendChild(gallery);
@@ -3313,13 +3271,13 @@ async function exportAnswer(format, data, question, btn) {
     a.download = ex.filename;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    flashIcon(btn, "check", "Exported");
-  } catch (e) { btn.title = "Export failed"; }
+    btn.textContent = "✓ Exported";
+  } catch (e) { btn.textContent = "Export failed"; }
 }
 
 function postFeedback(payload) {
   fetch("/api/feedback", { method: "POST", credentials: "same-origin",
-    headers: { "Content-Type": "application/json", "X-DocuMind-Request": "1" },
+    headers: { "Content-Type": "application/json", "X-Knov-Request": "1" },
     body: JSON.stringify(payload) }).catch(() => {});
 }
 function showFeedbackReasons(col, kind, question, data) {
@@ -3337,13 +3295,13 @@ function showFeedbackReasons(col, kind, question, data) {
       postFeedback({ rating: kind, reason: code, question: question || "",
         answer: data.answer || "", agent: data.active_agent || "" });
       row.replaceChildren(el("span", "fr-label",
-        "✓ Saved — used to train Documind."));
+        "✓ Saved — used to train Knov."));
     });
     row.appendChild(b);
   });
   col.appendChild(row);
 }
-let abMode = localStorage.getItem("documind_ab") === "1";
+let abMode = localStorage.getItem("knov_ab") === "1";
 async function askAB(question) {
   showView("chat");
   if (!ensureChat()) return;
@@ -3354,17 +3312,17 @@ async function askAB(question) {
   const base = { model: agentMode, language: lang,
     session_id: sessionId, history: historyTurns().slice(-12),
     images: false, reply_language:
-      localStorage.getItem("documind_reply_language") || "auto" };
+      localStorage.getItem("knov_reply_language") || "auto" };
   const call = q => fetch("/api/ask", { method: "POST",
     credentials: "same-origin",
-    headers: { "Content-Type": "application/json", "X-DocuMind-Request": "1" },
+    headers: { "Content-Type": "application/json", "X-Knov-Request": "1" },
     body: JSON.stringify({ ...base, question: q }) })
     .then(r => r.json()).catch(() => ({ answer: "Could not generate." }));
   const [a, b] = await Promise.all([
     call(question),
     call(question + "\n\nAnswer differently: shorter, simple words, one everyday example.")]);
   shell.bodyEl.replaceChildren();
-  shell.bodyEl.appendChild(el("p", "", "Which answer is better? Your choice trains Documind."));
+  shell.bodyEl.appendChild(el("p", "", "Which answer is better? Your choice trains Knov."));
   const grid = el("div", "ab-grid");
   [["Option A", a, b], ["Option B", b, a]].forEach(([label, mine, other]) => {
     const card = el("div", "ab-card");
@@ -3377,7 +3335,7 @@ async function askAB(question) {
       grid.querySelectorAll(".ab-card").forEach(c => c.classList.remove("chosen"));
       card.classList.add("chosen");
       fetch("/api/preference", { method: "POST", credentials: "same-origin",
-        headers: { "Content-Type": "application/json", "X-DocuMind-Request": "1" },
+        headers: { "Content-Type": "application/json", "X-Knov-Request": "1" },
         body: JSON.stringify({ prompt: question,
           chosen: mine.answer || "", rejected: other.answer || "" }) })
         .then(() => toast("✓ Saved as training preference pair."))
@@ -3520,13 +3478,16 @@ function finalizeBot(shell, data, question, sourceOverride) {
     col.appendChild(det);
   }
   const iconActions = el("div", "answer-actions");
-  const feedbackKey = "documind_feedback";
+  const feedbackKey = "knov_feedback";
   let feedback = {};
   try { feedback = JSON.parse(localStorage.getItem(feedbackKey) || "{}"); } catch (e) {}
   const fbId = (question || "") + "|" + String(data.answer || "").slice(0, 80);
-  [["like", "thumbup", "Good answer"], ["dislike", "thumbdown", "Bad answer"]]
+  [["like", "👍", "Like this answer"], ["dislike", "👎", "Dislike this answer"]]
     .forEach(([kind, glyph, label]) => {
-      const b = iconBtn(glyph, label);
+      const b = el("button", "", glyph);
+      b.type = "button";
+      b.title = label;
+      b.setAttribute("aria-label", label);
       b.setAttribute("aria-pressed", String(feedback[fbId] === kind));
       b.addEventListener("click", () => {
         feedback[fbId] = feedback[fbId] === kind ? null : kind;
@@ -3540,18 +3501,22 @@ function finalizeBot(shell, data, question, sourceOverride) {
       iconActions.appendChild(b);
     });
   const actions = iconActions;
-  const copyBtn = iconBtn("copy", "Copy answer");
+  const copyBtn = el("button", "", "⧉ Copy");
+  copyBtn.type = "button";
+  copyBtn.title = "Copy this answer to the clipboard";
+  copyBtn.setAttribute("aria-label", "Copy answer");
   copyBtn.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(data.answer_full || data.answer);
-      flashIcon(copyBtn, "check", "Copied");
-    } catch (e) { copyBtn.title = "Copy failed"; }
+    flashCopyLabel(copyBtn,
+      await copyText(data.answer_full || data.answer), "⧉ Copy");
   });
   actions.appendChild(copyBtn);
-  const ttsBtn = iconBtn("volume", "Read answer aloud");
+  const ttsBtn = el("button", "", "🔊 Listen");
+  ttsBtn.type = "button";
+  ttsBtn.title = "Read this answer aloud";
+  ttsBtn.setAttribute("aria-label", "Listen to answer");
   ttsBtn.addEventListener("click", () => {
     if (!("speechSynthesis" in window)) {
-      ttsBtn.title = "Read aloud is not supported in this browser"; ttsBtn.disabled = true; return;
+      ttsBtn.textContent = "No TTS"; return;
     }
     speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(
@@ -3561,14 +3526,19 @@ function finalizeBot(shell, data, question, sourceOverride) {
   });
   actions.appendChild(ttsBtn);
   if (question) {
-    const regen = iconBtn("refresh", "Regenerate answer");
+    const regen = el("button", "", "↻ Regenerate");
+    regen.type = "button";
+    regen.title = "Ask the same question again";
+    regen.setAttribute("aria-label", "Regenerate answer");
     regen.addEventListener("click", () => ask(question, sourceOverride, true));
     actions.appendChild(regen);
   }
-  [["markdown", "markdown", "Download answer as Markdown"],
-   ["pdf", "pdf", "Download answer as PDF"],
-   ["share_card", "image", "Download answer as a share card image"]].forEach(([fmt, ic, label]) => {
-    const b = iconBtn(ic, label);
+  [["markdown", "⬇ MD"], ["pdf", "⬇ PDF"],
+   ["share_card", "⬇ Share card"]].forEach(([fmt, label]) => {
+    const b = el("button", "", label);
+    b.type = "button";
+    b.title = "Export this answer as " + fmt.replace("_", " ");
+    b.setAttribute("aria-label", "Export answer as " + fmt);
     b.addEventListener("click", () => exportAnswer(fmt, data, question, b));
     actions.appendChild(b);
   });
@@ -3611,15 +3581,15 @@ async function askTeamOrCompare(question) {
   const nameEl = shell.col.querySelector(".bot-name");
   if (nameEl) nameEl.textContent = teamMode ? "Agent Team" : "Compare Agents";
   shell.bodyEl.appendChild(el("div", "helper", teamMode
-    ? "🤝 ResearchMind → Documind → CodeMind → VisionMind working…"
+    ? "🤝 ResearchMind → Knov → CodeMind → VisionMind working…"
     : "⚖ Asking agents side by side…"));
   chatInner.appendChild(shell.box);
   if (isImageGenRequest(question)) showImagePlaceholder(shell, question);
   scrollChat();
   const payload = {
     session_id: sessionId,
-    reply_language: localStorage.getItem("documind_reply_language") || "auto",
-    privacy_mode: localStorage.getItem("documind_privacy") === "1"
+    reply_language: localStorage.getItem("knov_reply_language") || "auto",
+    privacy_mode: localStorage.getItem("knov_privacy") === "1"
   };
   try {
     if (teamMode) {
@@ -3647,7 +3617,7 @@ async function askTeamOrCompare(question) {
     } else {
       const data = await apiFetch("/api/compare", { method: "POST",
         body: JSON.stringify({ ...payload, question: question,
-          agents: ["documind-1b", "researchmind-1b"] }) });
+          agents: ["knov-1b", "researchmind-1b"] }) });
       const cmp = data.compare;
       renderMarkdown(shell.bodyEl,
         "Side-by-side answers. Best Trust Panel: **" +
@@ -3669,8 +3639,10 @@ async function askTeamOrCompare(question) {
       shell.col.appendChild(grid);
     }
   } catch (e) {
-    shell.bodyEl.replaceChildren(el("div", "notice",
-      "Error: " + (e.message || "request failed")));
+    const errBox = el("div", "notice",
+      "Error: " + (e.message || "request failed"));
+    errBox.setAttribute("role", "alert");
+    shell.bodyEl.replaceChildren(errBox);
   }
   clearImagePlaceholder(shell);
   clearShellStatus(shell);
@@ -3686,26 +3658,31 @@ async function ask(question, sourceOverride, isRegenerate) {
   question = (question || "").trim();
   if (!question) return;
   if (asking) { toast("Still answering — wait a moment, then send again."); return; }
+  let failed = false;
   try { await askInner(question, sourceOverride, isRegenerate); }
-  catch (e) { toast("Something went wrong: " + (e.message || e), false); }
+  catch (e) {
+    failed = true;
+    toast("Something went wrong: " + (e.message || e), false);
+  }
   finally {
     asking = false;
     sendBtn.title = "Send message (Enter)";
     sendBtn.setAttribute("aria-label", "Send message");
     updateSend();
-    announce("Answer ready");
+    announce(failed ? "Something went wrong. Please try again."
+                    : "Answer ready");
   }
 }
 async function askInner(question, sourceOverride, isRegenerate) {
   asking = true;
   showView("chat");
   const chatRecord = ensureChat();
-  const privacyOn = localStorage.getItem("documind_privacy") === "1";
+  const privacyOn = localStorage.getItem("knov_privacy") === "1";
   if (currentUser && !chatRecord.serverId && !isRegenerate && !privacyOn)
     await ensureServerChat(chatRecord, question);
   if (!isRegenerate) addUser(question);
   sendBtn.disabled = true;
-  sendBtn.title = "Documind-1B is answering…";
+  sendBtn.title = "Knov-1B is answering…";
   sendBtn.setAttribute("aria-label", "Answering, please wait");
   const shell = botShell();
   chatInner.appendChild(shell.box);
@@ -3714,13 +3691,13 @@ async function askInner(question, sourceOverride, isRegenerate) {
     showImagePlaceholder(shell, question);
   } else {
     const typing = el("span", "typing");
-    typing.setAttribute("aria-label", "Documind-1B is typing");
+    typing.setAttribute("aria-label", "Knov-1B is typing");
     typing.appendChild(el("i")); typing.appendChild(el("i")); typing.appendChild(el("i"));
     shell.bodyEl.appendChild(typing);
   }
   scrollChat();
   const payload = {
-    question: question,
+    question: activeAssistantPrefix() + question,
     model: agentMode,
     language: lang,
     top_k: parseInt($("topk").value, 10),
@@ -3730,10 +3707,10 @@ async function askInner(question, sourceOverride, isRegenerate) {
     images: $("images").checked
   };
   if (chatRecord.serverId) payload.chat_id = chatRecord.serverId;
-  payload.privacy_mode = localStorage.getItem("documind_privacy") === "1";
+  payload.privacy_mode = localStorage.getItem("knov_privacy") === "1";
   if (payload.privacy_mode) delete payload.chat_id;
   payload.reply_language =
-    localStorage.getItem("documind_reply_language") || "auto";
+    localStorage.getItem("knov_reply_language") || "auto";
   if (isRegenerate) payload.regenerate = true;
   if (payload.images === undefined) delete payload.images;
   let streamedText = "";
@@ -3743,7 +3720,7 @@ async function askInner(question, sourceOverride, isRegenerate) {
     const res = await fetch("/api/ask/stream", {
       method: "POST", credentials: "same-origin",
       signal: askController ? askController.signal : undefined,
-      headers: { "Content-Type": "application/json", "X-DocuMind-Request": "1" },
+      headers: { "Content-Type": "application/json", "X-Knov-Request": "1" },
       body: JSON.stringify(payload)
     });
     if (!res.ok || !res.body) throw new Error("stream unavailable");
@@ -3805,7 +3782,7 @@ async function askInner(question, sourceOverride, isRegenerate) {
       try {
         const res = await fetch("/api/ask", {
           method: "POST", credentials: "same-origin",
-          headers: { "Content-Type": "application/json", "X-DocuMind-Request": "1" },
+          headers: { "Content-Type": "application/json", "X-Knov-Request": "1" },
           body: JSON.stringify(payload)
         });
         const data = await res.json();
@@ -3815,7 +3792,7 @@ async function askInner(question, sourceOverride, isRegenerate) {
         };
       } catch (e2) {
         finalData = {
-          answer: "Could not reach the Documind server. Is it still running?",
+          answer: "Could not reach the Knov server. Is it still running?",
           confidence: 0, abstained: true, mode: "error",
           citations: [], chunks: [], images: []
         };
@@ -3859,6 +3836,7 @@ function autoGrow() {
 }
 function updateSend() {
   sendBtn.disabled = asking || !q.value.trim();
+  chat.setAttribute("aria-busy", String(asking));
   const stop = $("stop-btn");
   if (stop) stop.hidden = !asking;
 }
@@ -3875,18 +3853,16 @@ q.addEventListener("paste", () => setTimeout(updateSend, 0));
 setInterval(updateSend, 1000);
 updateSend();
 q.addEventListener("keydown", e => {
-  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
     e.preventDefault();
     form.requestSubmit();
   }
 });
 form.addEventListener("submit", e => {
   e.preventDefault();
-  let question = q.value.trim();
+  const question = q.value.trim();
   if (!question) return;
-  if (!asking && replyImage) question = replyQuestion(question);
   if (asking) { toast("Still answering — your text is kept, send again in a moment."); return; }
-  if (replyImage) question = replyQuestion(question);
   q.value = "";
   autoGrow();
   updateSend();
@@ -3981,7 +3957,7 @@ function openSettings() {
   if ($("panel-settings").hidden) $("nav-settings").click();
   $("sidebar").classList.add("open");
   $("backdrop").classList.add("show");
-  $("panel-settings").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  $("panel-settings").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "nearest" });
 }
 const _gear = $("settings-gear");
 if (_gear) _gear.addEventListener("click", () => showView("settings"));
@@ -4043,7 +4019,7 @@ async function apiFetch(path, options) {
   const method = (options.method || "GET").toUpperCase();
   const headers = Object.assign({}, options.headers || {});
   if (method !== "GET" && method !== "HEAD") {
-    headers["X-DocuMind-Request"] = "1";
+    headers["X-Knov-Request"] = "1";
     if (options.body && !headers["Content-Type"])
       headers["Content-Type"] = "application/json";
   }
@@ -4129,14 +4105,14 @@ $("docs-chat-btn").addEventListener("click", () => { showView("chat"); q.focus()
 function applyTheme(light) {
   document.body.classList.toggle("light", !!light);
   $("theme-btn").textContent = light ? "☀" : "☾";
-  localStorage.setItem("documind_theme", light ? "light" : "dark");
+  localStorage.setItem("knov_theme", light ? "light" : "dark");
 }
 function toggleTheme() {
   applyTheme(!document.body.classList.contains("light"));
 }
 $("theme-btn").addEventListener("click", toggleTheme);
 $("settings-theme-btn").addEventListener("click", toggleTheme);
-applyTheme(localStorage.getItem("documind_theme") === "light");
+applyTheme(localStorage.getItem("knov_theme") === "light");
 
 
 /* v10.2 right side panel: hidden by default, drawer toggle */
@@ -4150,9 +4126,9 @@ applyTheme(localStorage.getItem("documind_theme") === "light");
     if(open) panel.removeAttribute("inert"); else panel.setAttribute("inert","");
     if(back) back.hidden=!open;
     toggle.setAttribute("aria-expanded",open?"true":"false");
-    if(persist!==false){try{localStorage.setItem("documind_right_panel",open?"1":"0")}catch(e){}}
+    if(persist!==false){try{localStorage.setItem("knov_right_panel",open?"1":"0")}catch(e){}}
   }
-  let saved="0"; try{saved=localStorage.getItem("documind_right_panel")||"0"}catch(e){}
+  let saved="0"; try{saved=localStorage.getItem("knov_right_panel")||"0"}catch(e){}
   setOpen(saved==="1",false);
   toggle.addEventListener("click",()=>setOpen(!panel.classList.contains("open")));
   if(closeBtn) closeBtn.addEventListener("click",()=>setOpen(false));
@@ -4233,7 +4209,7 @@ $("chip-compare").addEventListener("click", () => {
   if (compareMode) teamMode = false;
   syncTeamCompareChips();
   uploadStatus(compareMode
-    ? "Compare on — Documind vs ResearchMind side by side."
+    ? "Compare on — Knov vs ResearchMind side by side."
     : "Compare off.", true);
   q.focus();
 });
@@ -4242,7 +4218,7 @@ if (abChip) {
   abChip.setAttribute("aria-pressed", String(abMode));
   abChip.addEventListener("click", () => {
     abMode = !abMode;
-    localStorage.setItem("documind_ab", abMode ? "1" : "0");
+    localStorage.setItem("knov_ab", abMode ? "1" : "0");
     abChip.setAttribute("aria-pressed", String(abMode));
     toast(abMode ? "A/B Train on — two answers, you choose."
                  : "A/B Train off.");
@@ -4535,8 +4511,8 @@ function renderMemory() {
   const box = $("memory-list");
   if (!box) return;
   $("memory-note").textContent = currentUser
-    ? "Facts Documind-1B remembers about you in answers."
-    : "Sign in to save facts Documind-1B should remember about you.";
+    ? "Facts Knov-1B remembers about you in answers."
+    : "Sign in to save facts Knov-1B should remember about you.";
   box.replaceChildren();
   if (!memoryItems.length)
     box.appendChild(el("p", "helper", currentUser
@@ -4692,8 +4668,8 @@ async function clearAllChats() {
   chats = [];
   activeChatId = null;
   try {
-    localStorage.removeItem("documind_chats");
-    localStorage.removeItem("documind_active_chat");
+    localStorage.removeItem("knov_chats");
+    localStorage.removeItem("knov_active_chat");
   } catch (e) {}
   saveChats();
   renderChatList();
@@ -4768,7 +4744,7 @@ function renderProfile() {
   const hero = $("hero-title");
   if (hero) hero.textContent = currentUser && currentUser.name
     ? "Welcome, " + currentUser.name.split(" ")[0]
-    : "Welcome to Documind AI";
+    : "Welcome to Knov AI";
   applyHealthFeatures();
 }
 async function reloadAccountData() {
@@ -4785,7 +4761,7 @@ async function logout() {
   catch (e) {}
   currentUser = null;
   serverDocuments = []; serverStats = null; memoryItems = [];
-  try { chats = JSON.parse(localStorage.getItem("documind_chats") || "[]"); }
+  try { chats = JSON.parse(localStorage.getItem("knov_chats") || "[]"); }
   catch (e) { chats = []; }
   if (!Array.isArray(chats)) chats = [];
   activeChatId = chats.length ? chats[0].id : null;
@@ -4960,7 +4936,7 @@ function citationGraph(citations, det) {
       det.querySelectorAll(".src").forEach((row, j) => {
         row.style.fontWeight = j === i ? "700" : "";
       });
-      det.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      det.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "nearest" });
     });
     svg.appendChild(g);
   });
@@ -5031,7 +5007,7 @@ function renderExam() {
       b.type = "button";
       b.addEventListener("click", () => {
         if (label.startsWith("Know")) {
-          const key = "documind_srs";
+          const key = "knov_srs";
           let srs = {};
           try { srs = JSON.parse(localStorage.getItem(key) || "{}"); } catch (e) {}
           const id = card.back.toLowerCase();
@@ -5136,9 +5112,9 @@ $("timeline-btn").addEventListener("click", async () => {
 (function initV7Settings() {
   const priv = $("privacy-mode");
   if (priv) {
-    priv.checked = localStorage.getItem("documind_privacy") === "1";
+    priv.checked = localStorage.getItem("knov_privacy") === "1";
     priv.addEventListener("change", () => {
-      localStorage.setItem("documind_privacy", priv.checked ? "1" : "0");
+      localStorage.setItem("knov_privacy", priv.checked ? "1" : "0");
       uploadStatus(priv.checked
         ? "🔒 Offline Privacy Mode on — nothing saved to DB/memory."
         : "Privacy Mode off — normal saving restored.", true);
@@ -5146,17 +5122,17 @@ $("timeline-btn").addEventListener("click", async () => {
   }
   const rl = $("reply-language");
   const rlQuick = $("reply-language-quick");
-  let savedLang = localStorage.getItem("documind_reply_language");
+  let savedLang = localStorage.getItem("knov_reply_language");
   if (!savedLang) {
     savedLang = "auto";
-    try { localStorage.setItem("documind_reply_language", "auto"); } catch (e) {}
+    try { localStorage.setItem("knov_reply_language", "auto"); } catch (e) {}
   }
   [rl, rlQuick].forEach(sel => {
     if (!sel) return;
     sel.value = savedLang;
     if (sel.value !== savedLang) sel.value = "auto";
     sel.addEventListener("change", () => {
-      localStorage.setItem("documind_reply_language", sel.value);
+      localStorage.setItem("knov_reply_language", sel.value);
       [rl, rlQuick].forEach(other => {
         if (other && other !== sel) other.value = sel.value;
       });
@@ -5176,7 +5152,7 @@ $("timeline-btn").addEventListener("click", async () => {
   } else if (mic) {
     mic.addEventListener("click", () => {
       const rec = new SR();
-      const rlVal = localStorage.getItem("documind_reply_language");
+      const rlVal = localStorage.getItem("knov_reply_language");
       rec.lang = TTS_LOCALES[rlVal] ||
         (lang === "de" ? "de-DE" : "en-US");
       rec.interimResults = false;
@@ -5243,6 +5219,124 @@ document.querySelectorAll("[data-agent-pick]").forEach(btn =>
     applyAgentMode(); showView("chat"); q.focus();
     toast(btn.textContent.replace("Use ", "") + " selected.");
   }));
+
+
+/* ---------- real audio, custom assistants, doc tools, sources ---------- */
+function activeAssistantPrefix() {
+  try {
+    const a = JSON.parse(localStorage.getItem("knov_active_assistant") || "null");
+    if (a && a.instructions) return "[Custom assistant: " + (a.name || "Assistant") +
+      ". Follow these instructions: " + a.instructions + "]\n\n";
+  } catch (e) {}
+  return "";
+}
+function renderCustomOut() {
+  const out = $("custom-out"); if (!out) return;
+  try {
+    const a = JSON.parse(localStorage.getItem("knov_active_assistant") || "null");
+    out.textContent = a ? "Active: " + a.name + " — " + a.instructions : "No custom assistant active.";
+  } catch (e) { out.textContent = "No custom assistant active."; }
+}
+$("custom-save-btn").addEventListener("click", () => {
+  const name = $("custom-name").value.trim() || "My Assistant";
+  const instructions = $("custom-instructions").value.trim();
+  if (!instructions) { toast("Write assistant instructions first.", false); return; }
+  const item = { name: name.slice(0, 60), instructions: instructions.slice(0, 1000) };
+  let all = [];
+  try { all = JSON.parse(localStorage.getItem("knov_custom_assistants") || "[]"); } catch (e) {}
+  all = all.filter(x => x.name !== item.name); all.push(item);
+  localStorage.setItem("knov_custom_assistants", JSON.stringify(all.slice(-20)));
+  localStorage.setItem("knov_active_assistant", JSON.stringify(item));
+  renderCustomOut(); toast(item.name + " active for chat.");
+});
+$("custom-off-btn").addEventListener("click", () => {
+  localStorage.removeItem("knov_active_assistant"); renderCustomOut();
+});
+renderCustomOut();
+let audioRecorder = null, audioChunks = [], audioStream = null;
+$("audio-record-btn").addEventListener("click", async () => {
+  const out = $("audio-out"), btn = $("audio-record-btn");
+  if (audioRecorder && audioRecorder.state === "recording") { audioRecorder.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) {
+    out.textContent = "Recording is not supported in this browser."; return;
+  }
+  try {
+    audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioChunks = []; audioRecorder = new MediaRecorder(audioStream);
+    audioRecorder.ondataavailable = e => { if (e.data.size) audioChunks.push(e.data); };
+    audioRecorder.onstop = () => {
+      const blob = new Blob(audioChunks, { type: audioRecorder.mimeType || "audio/webm" });
+      const url = URL.createObjectURL(blob), player = $("audio-player");
+      player.src = url; player.hidden = false;
+      out.replaceChildren(el("div", "", "Recorded " + Math.round(blob.size / 1024) + " KB locally."));
+      const dl = el("a", "dl", "Download recording"); dl.href = url;
+      dl.download = "knov-recording.webm"; out.appendChild(dl);
+      if (audioStream) audioStream.getTracks().forEach(t => t.stop());
+      btn.textContent = "Record";
+    };
+    audioRecorder.start(); btn.textContent = "Stop recording"; out.textContent = "Recording…";
+  } catch (e) { out.textContent = "Microphone permission was not granted."; }
+});
+$("audio-dictate-btn").addEventListener("click", () => {
+  const SR2 = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const out = $("audio-out");
+  if (!SR2) { out.textContent = "Live dictation is not supported in this browser."; return; }
+  const rec = new SR2();
+  rec.lang = TTS_LOCALES[localStorage.getItem("knov_reply_language")] || "en-US";
+  rec.interimResults = true; rec.continuous = false;
+  out.textContent = "Listening… speak now.";
+  rec.onresult = e => {
+    let text = "";
+    for (const r of e.results) text += r[0].transcript;
+    $("audio-text").value = text.trim();
+  };
+  rec.onerror = () => { out.textContent = "Dictation failed or microphone was blocked."; };
+  rec.onend = () => { out.textContent = "Dictation finished. Edit the text or send it from chat."; };
+  rec.start();
+});
+$("audio-speak-btn").addEventListener("click", () => {
+  const text = $("audio-text").value.trim();
+  if (!text) { toast("Type or dictate text first.", false); return; }
+  if (!("speechSynthesis" in window)) { $("audio-out").textContent = "Read-aloud is not supported here."; return; }
+  speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text.slice(0, 2000));
+  utter.lang = TTS_LOCALES[localStorage.getItem("knov_reply_language")] || "en-US";
+  speechSynthesis.speak(utter);
+});
+$("audio-stop-btn").addEventListener("click", () => {
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+});
+function prettyTool(data, out) { out.textContent = JSON.stringify(data, null, 2); }
+$("doc-compare-btn").addEventListener("click", () =>
+  toolPost("/api/doc-compare", { text_a: $("compare-a").value, text_b: $("compare-b").value },
+    "doc-compare-out", (data, out) => {
+      const c = data.compare;
+      out.textContent = "Similarity: " + c.similarity_pct + "%" +
+        lines("Added lines", c.added_lines) + lines("Removed lines", c.removed_lines) +
+        lines("Changed numbers/dates", c.changed_values) + "\nMethod: " + c.method;
+    }));
+$("fields-btn").addEventListener("click", () =>
+  toolPost("/api/extract-fields", { text: $("fields-text").value }, "fields-out",
+    (data, out) => prettyTool(data.fields, out)));
+$("table-btn").addEventListener("click", () =>
+  toolPost("/api/table-analyze", { text: $("table-text").value }, "table-out",
+    (data, out) => prettyTool(data.table, out)));
+$("studio-sources-btn").addEventListener("click", () =>
+  toolPost("/api/research-sources", { question: $("studio-research-q").value },
+    "studio-sources-out", (data, out) => {
+      out.replaceChildren();
+      if (!data.sources || !data.sources.length) {
+        out.textContent = "No sources found right now — nothing invented."; return;
+      }
+      data.sources.forEach(src => {
+        const row = el("div");
+        const a = el("a", "", "[" + src.number + "] " + src.title);
+        a.href = src.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+        row.appendChild(a);
+        if (src.snippet) row.appendChild(el("div", "helper", src.snippet));
+        out.appendChild(row);
+      });
+    }));
 
 /* ---------- v6 init: relocate legacy sections into views ---------- */
 $("docs-slot").appendChild($("section-documents"));

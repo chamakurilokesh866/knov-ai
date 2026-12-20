@@ -1,13 +1,13 @@
-# DocuMind AI
+# Knov AI
 
-![DocuMind AI](assets/banner.png)
+![Knov AI](assets/banner.png)
 
-[![CI](https://github.com/chamakurilokesh866/documind-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/chamakurilokesh866/documind-ai/actions/workflows/ci.yml)
+[![CI](https://github.com/chamakurilokesh866/knov-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/chamakurilokesh866/knov-ai/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![Licence](https://img.shields.io/badge/licence-MIT-green)
 ![Dependencies](https://img.shields.io/badge/dependencies-none%20(stdlib%20only)-brightgreen)
 
-**Live demo:** https://documind-ai-h4cm.onrender.com (free tier — first load may take ~50s to wake)
+**Live demo:** https://knov-ai-h4cm.onrender.com (free tier — first load may take ~50s to wake)
 
 **A worldwide AI assistant, made mainly for Indian users: ask anything — studies, science, money, health information, technology, coding, everyday life in India and the world — in English (default), Indian languages, or German. Answers are simple and direct, cite sources when they use them, and never ask you to upload a document unless you referred to your own.**
 
@@ -39,7 +39,7 @@ Most RAG demos hide the interesting engineering behind a framework and an API ke
   falling back to NVIDIA NIM `deepseek-ai/deepseek-v4.1-flash`.
   Always labelled third-party; Auto uses it only for complex
   reasoning when configured (`DEEPSEEK_AUTO=0` disables).
-- **Documind v2 training package**: QLoRA Kaggle notebook from
+- **Knov v2 training package**: QLoRA Kaggle notebook from
   `deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B` (MIT; Qwen Apache-2.0
   base) with feedback + Indian-script data mix and teacher
   distillation plan — see `training/DEEPSEEK_V2.md`. V4.1-Flash is
@@ -47,7 +47,7 @@ Most RAG demos hide the interesting engineering behind a framework and an API ke
 
 ## What's new in v14.1 — natural self-correction
 
-- When DocuMind catches its own mistake — a user correction
+- When Knov catches its own mistake — a user correction
   ("that is Hindi", "wrong source"), or its verification pipeline
   failing on script/language/grounding — the corrected answer now
   opens like a person, not a system message: *"Oh sorry! I made a
@@ -92,10 +92,10 @@ Most RAG demos hide the interesting engineering behind a framework and an API ke
 ## What's new in v12.1 — model audit, own models first
 
 - **Governing spec**: [`docs/MASTER_PROMPT.md`](docs/MASTER_PROMPT.md)
-  merges both master prompts (multimodal platform + existing Documind
+  merges both master prompts (multimodal platform + existing Knov
   model family); existing codebase preserved, audit-first.
 - **Model audit**: [`docs/MODEL_AUDIT.md`](docs/MODEL_AUDIT.md) —
-  Documind-1B base is `Qwen/Qwen2.5-1.5B-Instruct` (**1.5B
+  Knov-1B base is `Qwen/Qwen2.5-1.5B-Instruct` (**1.5B
   parameters**, not 3B, not from scratch), QLoRA, 28,150 examples,
   Kaggle T4; VisionMind-1B SD1.5 LoRA trained (loss 0.2168,
   CLIPScore 0.3216 → 0.3354); 1,361 instruction examples; Indian
@@ -104,7 +104,7 @@ Most RAG demos hide the interesting engineering behind a framework and an API ke
   [`training/dataset_registry.json`](training/dataset_registry.json);
   held-out evaluation in
   [`docs/EVALUATION_PLAN.md`](docs/EVALUATION_PLAN.md).
-- **Own models first**: provider precedence `DOCUMIND_*` >
+- **Own models first**: provider precedence `KNOV_*` >
   `LLM_*` (own-hosted) > `NVIDIA_*` > `OPENAI_*`; health discloses
   `ai_provider`/`own_model` + `model_registry` summary.
 - **Training Dashboard** view (static registry snapshot, honestly
@@ -115,8 +115,17 @@ Most RAG demos hide the interesting engineering behind a framework and an API ke
 - **Studios in the sidebar**: Research (quick/deep/academic),
   Image Studio, Code Studio, Design/Poster, Knowledge Vault and
   Agents — each a central view wired to the existing agents/APIs,
-  no fake buttons. Video/Audio/Custom Assistants are labelled
-  Coming soon (disabled) with the honest €0 reason.
+  no fake buttons. Video is labelled Coming soon (disabled) with
+  the honest €0 reason; Audio Studio (browser recording, live
+  dictation, read-aloud — audio stays on device) and Custom
+  Assistants (local instructions applied to chat) are real.
+- **Document tools**: Document Compare (diff + changed values),
+  Invoice/Field Extractor (dates/amounts/IDs from OCR text),
+  Table/CSV Analyzer (missing values, numeric stats, top values),
+  plus Document X-Ray, CV-to-Job Match and Exam Mode.
+- **Cited source finder**: Research studio can fetch real
+  Wikipedia citations (title, snippet, URL) with no API key;
+  sources are never invented when lookup fails.
 - **Premium minimal style**, model selector on the **right** of
   the composer, **stop generation** button, **pinned chats** and
   conversation search over titles + message content.
@@ -166,7 +175,7 @@ expose the backend corpus inventory, malformed inputs return 400
 ## What's new in v9 — Agent Team, Trust Panel, Indian languages
 
 - **Agent Team mode** (`POST /api/team`, composer chip + Tools):
-  ResearchMind-1B gathers evidence → Documind-1B synthesises →
+  ResearchMind-1B gathers evidence → Knov-1B synthesises →
   CodeMind-1B implements when the task is build/code shaped →
   VisionMind-1B adds a visual when one is requested. Every step
   is visible with its own Trust Panel; unneeded agents show as
@@ -208,7 +217,7 @@ expose the backend corpus inventory, malformed inputs return 400
 - **Smart follow-up suggestions after every reply** — 4 contextual,
   tappable next prompts (AI-improvised for AI/research answers when
   server AI is configured, smart intent/topic templates otherwise;
-  disable AI suggestions with `DOCUMIND_AI_SUGGESTIONS=0`).
+  disable AI suggestions with `KNOV_AI_SUGGESTIONS=0`).
 - **VS Code-style code interface** — editor tab with filename +
   language, line-number gutter, Dark+ syntax colours
   (keywords/strings/numbers/comments/functions/types), diff
@@ -227,7 +236,7 @@ expose the backend corpus inventory, malformed inputs return 400
   API. Set `PERPLEXITY_API_KEY` (optional `PERPLEXITY_MODEL`,
   default `sonar`) in Render to use Sonar with web citations;
   without it ResearchMind falls back to the configured server AI
-  (NVIDIA Nemotron by default) + DocuMind retrieval, then to a
+  (NVIDIA Nemotron by default) + Knov retrieval, then to a
   retrieval-only report. The active engine is disclosed in
   Settings and `/api/health` (`researchmind_engine`).
 - **Decision Engine — Perplexity Decider V1.3 on NVIDIA** —
@@ -260,7 +269,7 @@ expose the backend corpus inventory, malformed inputs return 400
   transliteration are detected, reply-language selector in
   Settings, voice input via browser SpeechRecognition (where the
   browser supports it) and a Listen (TTS) button per answer.
-- **Agent Team Poster** (`POST /api/poster`): Documind-1B writes
+- **Agent Team Poster** (`POST /api/poster`): Knov-1B writes
   the copy, VisionMind-1B generates the image, combined card with
   download. If no image engine is configured the copy still
   returns with an honest error category.
@@ -287,7 +296,7 @@ expose the backend corpus inventory, malformed inputs return 400
 - **Dark dashboard UI** — left nav (Home, Chat, Documents, Knowledge Base,
   Templates, Projects, Settings), top search (Ctrl+K), Upload Document,
   compact welcome hero, functional feature cards, Recent Activity, right
-  panel with model radios (Documind-1B Recommended / CodeMind-1B / Auto
+  panel with model radios (Knov-1B Recommended / CodeMind-1B / Auto
   Mode) and real Quick Stats, bottom composer with model pill + Auto
   toggle and Attach File / Web Search / Code Mode / Voice / Generate Image
   chips. Reduced visuals, professional compact dark theme (light toggle
@@ -305,8 +314,8 @@ expose the backend corpus inventory, malformed inputs return 400
   anon/authenticated policies; only the server's service-role key can
   access the tables, and every query is filtered by `user_id`.
 - **SQLite fallback for local/dev** — with no Supabase env vars the same
-  store interface uses stdlib `sqlite3` at `DOCUMIND_DB_PATH`
-  (default `data/documind.db`). Note: Render's free disk is ephemeral, so
+  store interface uses stdlib `sqlite3` at `KNOV_DB_PATH`
+  (default `data/knov.db`). Note: Render's free disk is ephemeral, so
   SQLite data there does not survive redeploys — use Supabase in
   production (or a persistent disk / managed Postgres later).
 - **Accounts + memory** — email/password signup & login (PBKDF2-HMAC-SHA256
@@ -322,7 +331,7 @@ expose the backend corpus inventory, malformed inputs return 400
   (retrieval): Auto mode auto-switches to **VisionMind-1B** (chip
   shown, like CodeMind-1B for coding), and VisionMind-1B can be
   locked manually in the model selector / right panel (image-only;
-  questions redirect to Documind-1B). VisionMind-1B is our agent
+  questions redirect to Knov-1B). VisionMind-1B is our agent
   brand; its generation engine today is **NVIDIA NIM**.
   `IMAGE_API_KEY` is the primary image key (paste the same NVIDIA
   key value there in Render); `NVIDIA_API_KEY` is the fallback.
@@ -366,7 +375,7 @@ expose the backend corpus inventory, malformed inputs return 400
   confidently, the search automatically widens to the full corpus, so routing
   never hides an answer. A manual source filter remains in Settings.
 - **General questions use AI, labelled** — when the documents do not cover a
-  question and server AI is configured, Documind-1B answers from general
+  question and server AI is configured, Knov-1B answers from general
   knowledge labelled **"AI general answer — not from documents"** (no fake
   citations). Explicit document/CV questions ("in my document…") still abstain
   honestly, and "summarise my CV" with nothing uploaded prompts for the
@@ -393,7 +402,7 @@ expose the backend corpus inventory, malformed inputs return 400
   request itself was made maximally compatible: payload is exactly
   `{model, messages, temperature, max_tokens, stream}` (a non-model HTTP 400
   retries once ultra-minimal `{model, messages}`), explicit
-  `Accept: application/json` + `User-Agent: DocuMind-AI/4.1` headers (some
+  `Accept: application/json` + `User-Agent: Knov-AI/4.1` headers (some
   gateways reject urllib's default agent), and base-URL normalisation so
   `NVIDIA_BASE_URL` works with or without `/v1`, with a trailing slash, or as
   the full `.../v1/chat/completions` endpoint. `provider_error` (5xx) and
@@ -410,8 +419,8 @@ expose the backend corpus inventory, malformed inputs return 400
   copy / like / dislike (stored in your browser), route/sources chip,
   confidence meter only on document answers, Regenerate, follow-up and
   suggestion chips, credited image gallery. Composer has the purple
-  **Documind-1B** model pill, settings gear, attach menu and the disclaimer
-  "Documind-1B can make mistakes. Document answers cite sources; check
+  **Knov-1B** model pill, settings gear, attach menu and the disclaimer
+  "Knov-1B can make mistakes. Document answers cite sources; check
   important info." Mobile-collapsible, XSS-safe (`textContent` only), no
   API-key input anywhere.
 - **Fast responses** — in-memory index (corpus is never re-read per request),
@@ -419,23 +428,23 @@ expose the backend corpus inventory, malformed inputs return 400
   parallel with a short bounded wait that never blocks the text answer,
   gzip HTML, streaming first token (meta event immediately).
 
-## What's new in v3 — Documind-1B
+## What's new in v3 — Knov-1B
 
 - **ChatGPT-style redesign** — sidebar with chat history and your documents,
-  model selector in the top bar (**Documind-1B** active; **Documind-2B** and
-  **Documind-3B** shown as *Coming soon*), "How can I help?" suggestion cards,
+  model selector in the top bar (**Knov-1B** active; **Knov-2B** and
+  **Knov-3B** shown as *Coming soon*), "How can I help?" suggestion cards,
   attach menu (CV/PDF/DOCX, image OCR, paste job description), labelled
   Images/Sources/EN-DE controls, mobile-collapsible sidebar. Every option has
   a visible label and helper text.
-- **Documind-1B model** — a trained retrieval + calibration artefact
-  (`data/model/documind-1b.json`, built by `python -m rag train` from the
+- **Knov-1B model** — a trained retrieval + calibration artefact
+  (`data/model/knov-1b.json`, built by `python -m rag train` from the
   corpus, QA datasets and evaluation set: learned term/expansion weights and
   a calibrated abstention threshold). Honest naming: this is **not** a
   1B-parameter neural model — it is our retrieval + server-AI engine. The
   ready-to-run package to fine-tune a real ~1B open base model and name it
-  Documind-1B is in [`training/`](training/README.md) (Kaggle free-GPU QLoRA
+  Knov-1B is in [`training/`](training/README.md) (Kaggle free-GPU QLoRA
   notebook, SQuAD/Dolly/GermanQuAD/CV datasets); once hosted, the server uses
-  it via `LLM_BASE_URL` / `LLM_MODEL=documind-1b` env vars.
+  it via `LLM_BASE_URL` / `LLM_MODEL=knov-1b` env vars.
 - **Kaggle datasets** — SQuAD-format JSON ingestion built in; registry with
   Kaggle slugs, licences and download steps in
   [`docs/DATASETS.md`](docs/DATASETS.md). Sample QA set:
@@ -447,9 +456,9 @@ expose the backend corpus inventory, malformed inputs return 400
   untrusted data in the AI prompt), generic errors, no key logging/echo.
   The API key still comes **only** from server environment variables
   (Render dashboard) — never asked for in the browser.
-- **Model API** — `POST /api/ask` accepts `"model": "documind-1b"`;
-  `documind-2b`/`documind-3b` return a friendly `400 model_coming_soon`.
-  `/api/health` reports `features.model: "Documind-1B"`.
+- **Model API** — `POST /api/ask` accepts `"model": "knov-1b"`;
+  `knov-2b`/`knov-3b` return a friendly `400 model_coming_soon`.
+  `/api/health` reports `features.model: "Knov-1B"`.
 
 
 ## Architecture
@@ -490,8 +499,8 @@ flowchart LR
 Requires Python 3.11+. Nothing to install.
 
 ```bash
-git clone https://github.com/chamakurilokesh866/documind-ai.git
-cd documind-ai
+git clone https://github.com/chamakurilokesh866/knov-ai.git
+cd knov-ai
 
 # Corpus statistics
 python -m rag ingest
@@ -619,7 +628,7 @@ image quality; it is not perfect.
 
 The AI key is configured **only on the server** — the browser never
 asks for, sends or stores a key, and any `llm`/`api_key` fields sent
-by a client are ignored. On Render: open the `documind-ai` service →
+by a client are ignored. On Render: open the `knov-ai` service →
 **Environment** → add:
 
 | Variable | Value |
@@ -684,15 +693,15 @@ streamlit run streamlit_app.py
 ### Docker
 
 ```bash
-docker build -t documind-ai .
-docker run --rm -p 8000:8000 documind-ai   # web app on http://127.0.0.1:8000
+docker build -t knov-ai .
+docker run --rm -p 8000:8000 knov-ai   # web app on http://127.0.0.1:8000
 ```
 
 ## Evaluation
 
 `data/eval/questions.json` contains 39 labelled questions: 35 answerable (English and German, including typo, dataset, world-knowledge and source-filter questions) with the expected source, and 4 out-of-corpus questions that must trigger abstention. `python -m rag eval` runs every question through the real retrieval + answering path over corpus + datasets together.
 
-Measured on the shipped data (14 corpus documents + 5 datasets, 321 chunks, Documind-1B artefact applied):
+Measured on the shipped data (14 corpus documents + 5 datasets, 321 chunks, Knov-1B artefact applied):
 
 | Metric | Result |
 | --- | --- |
@@ -703,6 +712,8 @@ Measured on the shipped data (14 corpus documents + 5 datasets, 321 chunks, Docu
 | False abstentions | **0** |
 
 Honest caveat: this is a small, author-labelled evaluation set over a small demo corpus + synthetic sample datasets, so near-perfect scores show the pipeline is correct and well-tuned for this data — not that retrieval is solved in general, and not "100% accuracy" on arbitrary real-world questions. The value is the harness: add documents, datasets and questions, and the same command tells you immediately whether quality holds. See [docs/ACCURACY.md](docs/ACCURACY.md) for how confidence, abstention, fuzzy matching and boosts work, and where the limits are.
+
+**OCR benchmark** (`python -m rag.ocr_benchmark`): 16 labelled sample documents — invoice/receipt/agreement/letter in Telugu, Hindi, German and English — scored field by field (date, amount + currency) with accuracy reported **separately per language**, plus a regression diff against a saved baseline (`--baseline … --fail-on-regression`) so one language's drop cannot hide in the overall average. Feed real OCR engine output with `--predictions`. See [docs/OCR_BENCHMARK.md](docs/OCR_BENCHMARK.md).
 
 ## Corpus
 
@@ -791,7 +802,7 @@ eval harness. No external dataset is bundled or claimed here.
 ## Project structure
 
 ```text
-documind-ai/
+knov-ai/
 ├── rag/
 │   ├── text.py        # umlaut folding, tokenisation, EN/DE synonym expansion
 │   ├── ingest.py      # document loading, heading parsing, sentence chunking
@@ -823,7 +834,7 @@ Retrieved/generated images are small 92px thumbnails (click to expand,
 credit/source inside), with a title-relevance filter dropping unrelated
 results. Thumbs up/down ask a reason (helpful/accurate/wrong/too long/
 images irrelevant…) and store feedback server-side
-(`POST /api/feedback`, JSONL at `DOCUMIND_FEEDBACK_PATH`).
+(`POST /api/feedback`, JSONL at `KNOV_FEEDBACK_PATH`).
 **A/B Train** toggle shows two different generations for one prompt;
 the user's choice is saved as a DPO preference pair
 (`POST /api/preference`). Signed-in users export training data via

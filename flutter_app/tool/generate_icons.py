@@ -1,8 +1,8 @@
-"""Generate platform icons from the real Documind logo.
+"""Generate platform icons from the real Knov logo.
 
-Source of truth: assets/documind-logo.png (full lockup, copied from
-~/workspace/user/documind-ai-logo.png). The square icon mark is cropped
-from the lockup into assets/documind-icon.png, then resized for Android,
+Source of truth: assets/knov-logo.png (full lockup, copied from
+~/workspace/user/knov-ai-logo.png). The square icon mark is cropped
+from the lockup into assets/knov-icon.png, then resized for Android,
 iOS, macOS, web and Windows. Run: python3 tool/generate_icons.py
 Requires Pillow (pip install pillow).
 """
@@ -10,44 +10,19 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
-FULL = ROOT / "assets" / "documind-logo.png"
-ICON = ROOT / "assets" / "documind-icon.png"
-# Icon mark bbox in the 1095x906 lockup (measured non-white region).
-MARK_BOX = (268, 30, 912, 644)
+FULL = ROOT / "assets" / "knov-logo.png"
+ICON = ROOT / "assets" / "knov-icon.png"
+# Icon mark is shipped ready-cropped as assets/knov-icon.png
+# (clean crop of the selected Knov AI logo, no number/tagline).
 
 
 def make_icon() -> Image.Image:
-    im = Image.open(FULL).convert("RGB")
-    mark = im.crop(MARK_BOX)
-    # Pad to square on white, then make the white corners transparent by
-    # flood-filling near-white pixels connected to the border.
-    side = max(mark.size)
-    sq = Image.new("RGB", (side, side), "white")
-    sq.paste(mark, ((side - mark.width) // 2, (side - mark.height) // 2))
-    rgba = sq.convert("RGBA")
-    px = rgba.load()
-    seen, stack = set(), [(0, 0), (side - 1, 0), (0, side - 1), (side - 1, side - 1)]
-    while stack:
-        x, y = stack.pop()
-        if (x, y) in seen or not (0 <= x < side and 0 <= y < side):
-            continue
-        r, g, b, _ = px[x, y]
-        if min(r, g, b) < 242:
-            continue
-        seen.add((x, y))
-        px[x, y] = (255, 255, 255, 0)
-        stack += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
-    rgba.save(ICON)
-    return rgba
+    return Image.open(ICON).convert("RGB")
 
 
 def save(icon: Image.Image, path: Path, size: int, opaque=False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     img = icon.resize((size, size), Image.LANCZOS)
-    if opaque:  # iOS/macOS icons must not have transparency
-        bg = Image.new("RGB", (size, size), "white")
-        bg.paste(img, mask=img.split()[3])
-        img = bg
     img.save(path)
     print(path.relative_to(ROOT), size)
 

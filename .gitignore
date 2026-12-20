@@ -7,10 +7,7 @@ venv/
 dist/
 build/
 .pytest_cache/
-
-# v16 share-link fallback store
-data/documind_features.db
-# v15.1 learning data (PII-scrubbed, still never committed)
-data/learning/
-data/feedback.jsonl
-data/documind.db
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm

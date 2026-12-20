@@ -14,7 +14,7 @@ import re
 import urllib.parse
 import urllib.request
 
-USER_AGENT = "DocuMindAI/2.0 (bilingual RAG assistant; educational project)"
+USER_AGENT = "KnovAI/2.0 (bilingual RAG assistant; educational project)"
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 OPENVERSE_API = "https://api.openverse.org/v1/images/"
 

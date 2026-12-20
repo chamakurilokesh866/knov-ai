@@ -1,4 +1,4 @@
-# Free Hugging Face models for Documind — candidates
+# Free Hugging Face models for Knov — candidates
 
 Checked 2026-12-16 against model cards/secondary licence summaries.
 **Honest rule:** licence, gated status and exact repo must be re-verified on
@@ -9,11 +9,11 @@ LoRA feasible for SD1.5-class image and ≤2B vision models.
 
 ## Text / conversation
 
-| Model | Licence | Size | Kaggle T4 train? | Documind use | Priority |
+| Model | Licence | Size | Kaggle T4 train? | Knov use | Priority |
 |---|---|---|---|---|---|
 | Qwen3.5-0.8B | Apache-2.0 | 0.8B | Yes QLoRA/full | Fast router, classification, small chat | High |
-| Qwen3.5-2B | Apache-2.0 | 2B | Yes QLoRA | Next Documind base candidate | **Highest** |
-| Qwen3.5-4B | Apache-2.0 | 4B | Yes QLoRA, slower | Stronger Documind/CodeMind base | High |
+| Qwen3.5-2B | Apache-2.0 | 2B | Yes QLoRA | Next Knov base candidate | **Highest** |
+| Qwen3.5-4B | Apache-2.0 | 4B | Yes QLoRA, slower | Stronger Knov/CodeMind base | High |
 | SmolLM3-3B | Apache-2.0 | 3B | Yes QLoRA | Open-recipe chat, weaker Indic | Medium |
 | Gemma 4 E2B | Apache-2.0 (verify card; older Gemma used custom terms) | 2.3B effective / 5.1B total | Borderline QLoRA | Multimodal text/image/audio | Medium |
 | Ministral 3 3B | Apache-2.0 | ~3.8B incl vision | Yes QLoRA | Vision+chat, JSON/tool use | Medium |
@@ -67,7 +67,7 @@ LoRA feasible for SD1.5-class image and ≤2B vision models.
 | Indic TTS (AI4Bharat Indic-TTS / MMS-TTS) | **Check per repo — some CC BY-NC / research-only** | varies | Yes if licence allows | Telugu/Indic voice output | Medium, caution |
 | MMS (Meta) ASR/TTS | CC BY-NC 4.0 non-commercial caution | varies | Research only | Avoid commercial shipping | Avoid |
 
-## Recommended order for Documind
+## Recommended order for Knov
 
 1. **Qwen3.5-2B** next chat base + **Qwen Coder 3B** CodeMind + **bge-m3** retrieval.
 2. **Donut + TrOCR** document/OCR pipeline (MIT, commercial-safe).
@@ -78,4 +78,4 @@ LoRA feasible for SD1.5-class image and ≤2B vision models.
 All candidates are registered in `training/model_registry.json` with
 status `candidate_not_wired` until licence re-verified and evaluation passes.
 Third-party models must always be labelled third-party in the app; only
-fine-tuned checkpoints we train/host may be presented as Documind models.
+fine-tuned checkpoints we train/host may be presented as Knov models.

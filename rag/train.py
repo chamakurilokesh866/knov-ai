@@ -1,12 +1,12 @@
-"""Train Documind-1B: learned retrieval weights + abstention calibration.
+"""Train Knov-1B: learned retrieval weights + abstention calibration.
 
 Honest description
 ------------------
-Documind-1B is **not** a neural language model and this module does
+Knov-1B is **not** a neural language model and this module does
 not train one. There are no embeddings, no gradient descent and no
 generated text. "Training" here means estimating three small sets of
 statistics from QA data and shipping them as a JSON artefact
-(``data/model/documind-1b.json``) that the existing BM25 + TF-IDF
+(``data/model/knov-1b.json``) that the existing BM25 + TF-IDF
 retriever applies at runtime:
 
 1. **Term weights** — for each question term, how often it appears in
@@ -272,7 +272,7 @@ def train(
     questions_path: str | Path,
     output_path: str | Path | None = None,
 ) -> dict:
-    """Train Documind-1B and write the artefact. Returns the artefact."""
+    """Train Knov-1B and write the artefact. Returns the artefact."""
     corpus_dir, questions_path = Path(corpus_dir), Path(questions_path)
     datasets_path = Path(datasets_dir) if datasets_dir else None
     sources: list[tuple[str | Path, str]] = [(corpus_dir, "corpus")]

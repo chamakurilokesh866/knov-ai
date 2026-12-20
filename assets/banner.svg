@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="DocuMind AI">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="Knov AI">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#06183a"/>
@@ -20,7 +20,7 @@
   </g>
   <polyline points="960,260 1040,215 1110,232 1180,150 1245,105" fill="none" stroke="#2ddcbe" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
   <rect x="70" y="62" width="64" height="8" rx="4" fill="#2ddcbe"/>
-  <text x="70" y="140" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="54" font-weight="700" fill="#ffffff">DocuMind AI</text>
+  <text x="70" y="140" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="54" font-weight="700" fill="#ffffff">Knov AI</text>
   <text x="70" y="192" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="27" fill="#bedcff">Hybrid BM25 + TF-IDF retrieval · Citations · Evaluation · EN/DE</text>
   <text x="70" y="248" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="22" fill="#8fb8e8">Offline-first · Python standard library only · Abstains when unsure</text>
 </svg>
