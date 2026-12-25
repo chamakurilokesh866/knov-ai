@@ -259,8 +259,11 @@ class TestAiFallbackDiagnostics(V4Base):
 
 class TestReferenceUi(unittest.TestCase):
     def test_sidebar_reference_elements(self):
+        # v15.4: shortcut hints are plain text ("Cmd S"/"Cmd N",
+        # top search "Ctrl K"), not symbol glyphs — SVG icons only.
         for marker in (
-            'id="chat-search"', "Search", "⌘S", "New Chat", "⌘N",
+            'id="chat-search"', "Search", "Cmd S", "New Chat", "Cmd N",
+            "Ctrl K",
             "View All History", "Prompt Templates", "Discover",
             "Settings", "Lokesh Chamakuri", "India and the world",
             'id="panel-templates"', 'id="panel-discover"',

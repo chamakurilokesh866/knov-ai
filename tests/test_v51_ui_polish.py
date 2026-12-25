@@ -116,8 +116,13 @@ class TestCompactAnswerFooter(unittest.TestCase):
         self.assertIn('"answer-actions"', INDEX_HTML)
         self.assertIn(".answer-actions button{height:26px", INDEX_HTML)
         self.assertIn("font-size:11.5px", INDEX_HTML)
+        # v15.4: copy/regenerate are SVG icon + text label via
+        # setIconLabel, not symbol glyphs.
         for marker in ("Like this answer", "Dislike this answer",
-                       "⧉ Copy", "↻ Regenerate"):
+                       'setIconLabel(copyBtn,"copy","Copy")',
+                       'setIconLabel(regen,"refresh","Regenerate")',
+                       'aria-label", "Copy answer"',
+                       'aria-label", "Regenerate answer"'):
             self.assertIn(marker, INDEX_HTML, marker)
 
     def test_small_followup_chips(self):

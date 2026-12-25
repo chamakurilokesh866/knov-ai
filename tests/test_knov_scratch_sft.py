@@ -7,6 +7,17 @@ DATA = ROOT / "training" / "data" / "knov_scratch"
 def load(name):
     return [json.loads(l) for l in (DATA / name).read_text(encoding="utf-8").splitlines() if l.strip()]
 
+# The scratch dataset (~100 MB) is local/unpublished and excluded
+# from the publish zip, so CI checkouts do not have it. Skip (do
+# not fail) when absent; run the full checks wherever it exists.
+_REQUIRED = ("train.jsonl", "eval_heldout.jsonl", "manifest.json")
+_MISSING = [n for n in _REQUIRED if not (DATA / n).is_file()]
+
+@unittest.skipIf(
+    _MISSING,
+    "knov_scratch dataset absent (local/unpublished, excluded "
+    f"from publish zip): missing {_MISSING} under {DATA}",
+)
 class KnovScratchSFT(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

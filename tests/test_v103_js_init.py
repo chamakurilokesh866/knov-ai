@@ -16,9 +16,14 @@ class TestJsInitTrap(unittest.TestCase):
         self.assertNotIn("<" + "!--", INDEX_HTML)
 
     def test_no_nested_script_tag_string(self):
-        # Only the two real script blocks may contain a script opener.
-        self.assertEqual(INDEX_HTML.count("<script>"), 2)
-        self.assertEqual(INDEX_HTML.count("</" + "script>"), 2)
+        # v15.4: four real script blocks — error boundary, main app,
+        # Image Studio snippet, task-flow snippet. Only those may
+        # contain a script opener: no script-tag string inside JS
+        # (which would break HTML parsing / init), and no other
+        # "<script" variant (e.g. an injected src= tag) anywhere.
+        self.assertEqual(INDEX_HTML.count("<script>"), 4)
+        self.assertEqual(INDEX_HTML.count("</" + "script>"), 4)
+        self.assertEqual(INDEX_HTML.count("<script"), 4)
 
     def test_forms_never_reload_page(self):
         self.assertIn('<form id="form" onsubmit="return false">',

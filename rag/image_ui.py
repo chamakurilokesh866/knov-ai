@@ -14,7 +14,8 @@ local history, SVG icons only (no emojis), mobile bottom-nav.
 Kept as a separate module so the 100-tools work in ui.py/web.py
 is not overwritten; ui.py appends IMAGE_UI_SNIPPET before
 </body>. All user/provider text is rendered via textContent;
-innerHTML is used only for this module's own static SVG icons.
+this module's own static SVG icons are built with DOMParser +
+importNode (never innerHTML), matching rag/ui.py iconEl.
 Provider honesty: generated results show provider/model from the
 API; retrieved fallback pictures are labelled retrieved with
 credit and never presented as generated.
@@ -270,13 +271,27 @@ body.light .imgstudio-composer{background:rgba(255,255,255,.94)}
     palette: '<circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="15.5" cy="10" r="1.2"/><path d="M12 21c4 0 3-3.5 6-3.5"/>'
   };
   function icon(name) {
-    var span = document.createElement("span");
-    span.setAttribute("aria-hidden", "true");
-    span.innerHTML = '<svg viewBox="0 0 24 24" fill="none" ' +
-      'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
-      'stroke-linejoin="round" focusable="false">' +
-      (ICONS[name] || "") + "</svg>";
-    return span.firstChild;
+    // Static own-icon paths only, parsed as XML and imported as
+    // DOM nodes (XSS boundary, as in rag/ui.py iconEl).
+    // User/provider text uses textContent.
+    var svg = document.createElementNS(
+      "http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.8");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    var doc = new DOMParser().parseFromString(
+      '<svg xmlns="http://www.w3.org/2000/svg">' +
+      (ICONS[name] || "") + "</svg>", "image/svg+xml");
+    Array.prototype.forEach.call(
+      doc.documentElement.childNodes, function (node) {
+        svg.appendChild(document.importNode(node, true));
+      });
+    return svg;
   }
   function el(tag, cls, text) {
     var node = document.createElement(tag);
