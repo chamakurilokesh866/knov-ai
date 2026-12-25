@@ -131,6 +131,74 @@ DEFAULT_SIZE = "1024x1024"
 TIMEOUT_SECONDS = 30
 RETRY_SIZE = 768
 MAX_PROMPT_CHARS = 1000
+
+# --- v15.2 image-studio options (ChatGPT-style controls) ---
+IMAGE_STYLES = {
+    "natural": ("Natural", ""),
+    "photorealistic": ("Photorealistic",
+                       "photorealistic, natural light, high detail"),
+    "cinematic": ("Cinematic",
+                  "cinematic lighting, film still, dramatic composition"),
+    "illustration": ("Illustration",
+                     "digital illustration, clean shapes, rich colour"),
+    "anime": ("Anime", "anime style, cel shading, expressive"),
+    "poster": ("Poster",
+               "poster design, bold composition, clear focal point"),
+    "logo": ("Logo",
+             "minimal logo design, flat vector, plain background"),
+    "social": ("Social post",
+               "social media post design, eye-catching, centred subject"),
+    "watercolour": ("Watercolour",
+                    "watercolour painting, soft washes, paper texture"),
+    "3d": ("3D render", "3D render, studio lighting, smooth materials"),
+}
+# id -> (label, width, height, openai_size, aspect)
+IMAGE_SIZES = {
+    "square": ("Square 1:1", 1024, 1024, "1024x1024", "1:1"),
+    "portrait": ("Portrait 3:4", 768, 1024, "1024x1536", "3:4"),
+    "landscape": ("Landscape 4:3", 1024, 768, "1536x1024", "4:3"),
+    "wide": ("Wide 16:9", 1280, 720, "1536x1024", "16:9"),
+    "story": ("Story 9:16", 720, 1280, "1024x1536", "9:16"),
+}
+MAX_IMAGE_COUNT = 4
+
+
+def image_options() -> dict:
+    """Style/size/count catalog for the image-studio UI."""
+    return {
+        "styles": [{"id": k, "label": v[0]}
+                   for k, v in IMAGE_STYLES.items()],
+        "sizes": [{"id": k, "label": v[0], "width": v[1],
+                   "height": v[2], "aspect": v[4]}
+                  for k, v in IMAGE_SIZES.items()],
+        "max_count": MAX_IMAGE_COUNT,
+        "counts": list(range(1, MAX_IMAGE_COUNT + 1)),
+    }
+
+
+def build_image_prompt(prompt: str, style: str = "natural",
+                       mode: str = "create",
+                       edit_instruction: str = "") -> str:
+    """Compose the provider prompt from user text + style/mode.
+
+    Variation/edit are honest text-to-image re-prompts (the
+    configured providers expose no image-edit endpoint here), so
+    the composed prompt says what to keep/change in words.
+    """
+    text = " ".join((prompt or "").split())
+    if mode == "variation" and text:
+        text = ("A new variation of this image, same subject and "
+                "composition, different details and angle: " + text)
+    elif mode == "edit" and text:
+        change = " ".join((edit_instruction or "").split())
+        text = ("Recreate this image with one change"
+                + (f" ({change})" if change else "")
+                + ", keep everything else the same: " + text)
+    descriptor = IMAGE_STYLES.get(style, IMAGE_STYLES["natural"])[1]
+    if descriptor:
+        text = f"{text}, {descriptor}" if text else descriptor
+    return text[:MAX_PROMPT_CHARS]
+
 # A b64 image can be several MB; cap the response we are willing to
 # turn into a data URI for the browser.
 MAX_RESPONSE_BYTES = 16 * 1024 * 1024
@@ -670,35 +738,42 @@ def _post_json(url: str, payload: dict, api_key: str,
     return data
 
 
-def _nvidia_payload(model: str, prompt: str, size: int = 1024) -> dict:
+def _nvidia_payload(model: str, prompt: str, size: int = 1024,
+                    width: int | None = None,
+                    height: int | None = None,
+                    seed: int = 0) -> dict:
     """Per-model NIM payload (schemas in module docstring)."""
     name = model.lower()
+    width = width or size
+    height = height or size
     if "schnell" in name:  # flux.1-schnell and flux1-schnell
-        return {"prompt": prompt, "width": size, "height": size,
-                "cfg_scale": 0, "seed": 0, "steps": 4}
+        return {"prompt": prompt, "width": width, "height": height,
+                "cfg_scale": 0, "seed": seed, "steps": 4}
     if "stable-diffusion-xl" in name or name.endswith("/sdxl"):
         return {"text_prompts": [{"text": prompt, "weight": 1}],
                 "cfg_scale": 5, "sampler": "K_EULER_ANCESTRAL",
-                "seed": 0, "steps": 20}
+                "seed": seed, "steps": 20}
     if "stable-diffusion-3" in name or "stable-diffusion-3_5" in name:
-        return {"prompt": prompt, "aspect_ratio": "1:1",
-                "cfg_scale": 4.5, "seed": 0, "steps": 20}
+        aspect = "1:1" if width == height else \
+            ("3:4" if height > width else "4:3")
+        return {"prompt": prompt, "aspect_ratio": aspect,
+                "cfg_scale": 4.5, "seed": seed, "steps": 20}
     if "flux-3-image-klein" in name:
         # Exact NVIDIA invoke example (text-to-image: no image
         # field first; see _nvidia_payloads for the 400 retry).
-        return {"prompt": prompt, "width": size, "height": size,
+        return {"prompt": prompt, "width": width, "height": height,
                 "steps": 12}
     if "klein" in name:
-        return {"prompt": prompt, "width": size, "height": size,
-                "seed": 0, "steps": 4}
+        return {"prompt": prompt, "width": width, "height": height,
+                "seed": seed, "steps": 4}
     if "qwen-image" in name:
-        return {"prompt": prompt, "width": size, "height": size,
-                "seed": 0, "steps": 20}
+        return {"prompt": prompt, "width": width, "height": height,
+                "seed": seed, "steps": 20}
     if "flux" in name:  # flux_1-dev / flux.1-dev
-        return {"prompt": prompt, "width": size, "height": size,
-                "cfg_scale": 5, "seed": 0, "steps": 20}
-    return {"prompt": prompt, "width": size, "height": size,
-            "seed": 0}
+        return {"prompt": prompt, "width": width, "height": height,
+                "cfg_scale": 5, "seed": seed, "steps": 20}
+    return {"prompt": prompt, "width": width, "height": height,
+            "seed": seed}
 
 
 def _nvidia_minimal_payload(model: str, prompt: str) -> dict:
@@ -708,9 +783,12 @@ def _nvidia_minimal_payload(model: str, prompt: str) -> dict:
 
 
 def _nvidia_payloads(model: str, prompt: str,
-                     size: int = 1024) -> list[dict]:
+                     size: int = 1024, width: int | None = None,
+                     height: int | None = None,
+                     seed: int = 0) -> list[dict]:
     """Payload attempts for one slug (400 schema retries)."""
-    first = _nvidia_payload(model, prompt, size=size)
+    first = _nvidia_payload(model, prompt, size=size, width=width,
+                            height=height, seed=seed)
     if "flux-3-image-klein" in model.lower():
         # NVIDIA's example includes an editing image field; for
         # text-to-image we try without it first, then with the
@@ -838,7 +916,9 @@ def _nvidia_models(config: ImageConfig) -> list[str]:
 
 
 def _generate_nvidia(prompt: str, config: ImageConfig,
-                     timeout: float) -> dict:
+                     timeout: float, width: int | None = None,
+                     height: int | None = None,
+                     seed: int = 0) -> dict:
     last_error: ImageGenError | None = None
     timeout_retried = False
     size = 1024
@@ -849,7 +929,9 @@ def _generate_nvidia(prompt: str, config: ImageConfig,
         index += 1
         _record_attempt(model)
         url = f"{config.base_url}/{model}"
-        payloads = _nvidia_payloads(model, prompt, size=size)
+        payloads = _nvidia_payloads(model, prompt, size=size,
+                                    width=width, height=height,
+                                    seed=seed)
         for attempt, payload in enumerate(payloads):
             try:
                 data = _post_json(url, payload, config.api_key, timeout)
@@ -889,7 +971,8 @@ def _generate_nvidia(prompt: str, config: ImageConfig,
                     "provider": "nvidia-nim", "model": model,
                     "working_model": model,
                     "attempted_models": attempted,
-                    "size": size,
+                    "size": size, "width": width or size,
+                    "height": height or size, "seed": seed,
                 }
             last_error = ImageGenError("empty_response")
             break
@@ -900,6 +983,10 @@ def _generate_nvidia(prompt: str, config: ImageConfig,
                 and not timeout_retried:
             timeout_retried = True
             size = RETRY_SIZE
+            if width and height:
+                scale = RETRY_SIZE / max(width, height)
+                width = max(256, int(width * scale) // 64 * 64)
+                height = max(256, int(height * scale) // 64 * 64)
             index -= 1
             last_error = None
             continue
@@ -910,12 +997,14 @@ def _generate_nvidia(prompt: str, config: ImageConfig,
 
 
 def _generate_openai_compatible(prompt: str, config: ImageConfig,
-                                timeout: float) -> dict:
+                                timeout: float,
+                                size: str | None = None,
+                                seed: int = 0) -> dict:
     payload = {
         "model": config.model,
         "prompt": prompt,
         "n": 1,
-        "size": config.size,
+        "size": size or config.size,
     }
     data = _post_json(f"{config.base_url}/images/generations",
                       payload, config.api_key, timeout)
@@ -938,11 +1027,15 @@ def _generate_openai_compatible(prompt: str, config: ImageConfig,
         raise ImageGenError("empty_response")
     return {"url": url, "prompt": prompt,
             "generated": True, "provider": config.provider,
-            "model": config.model}
+            "model": config.model, "size": payload["size"],
+            "seed": seed}
 
 
 def generate_image(prompt: str, *, timeout: float = TIMEOUT_SECONDS,
-                   config: ImageConfig | None = None) -> dict:
+                   config: ImageConfig | None = None,
+                   style: str = "natural", size_id: str = "square",
+                   seed: int = 0, mode: str = "create",
+                   edit_instruction: str = "") -> dict:
     """Generate one image. Returns {url, prompt, generated: True,
     provider, model}.
 
@@ -957,9 +1050,60 @@ def generate_image(prompt: str, *, timeout: float = TIMEOUT_SECONDS,
     config = config or env_image_config()
     if config is None:
         raise ImageGenError("not_configured")
-    prompt = (prompt or "").strip()[:MAX_PROMPT_CHARS]
-    if not prompt:
+    raw_prompt = (prompt or "").strip()
+    if not raw_prompt:
         raise ImageGenError("bad_request")
+    style = style if style in IMAGE_STYLES else "natural"
+    size_id = size_id if size_id in IMAGE_SIZES else "square"
+    mode = mode if mode in ("create", "variation", "edit") else "create"
+    seed = max(0, min(int(seed or 0), 2**31 - 1))
+    _label, width, height, openai_size, aspect = IMAGE_SIZES[size_id]
+    prompt = build_image_prompt(raw_prompt, style, mode,
+                                edit_instruction)
     if config.provider == "nvidia-nim":
-        return _generate_nvidia(prompt, config, timeout)
-    return _generate_openai_compatible(prompt, config, timeout)
+        result = _generate_nvidia(prompt, config, timeout,
+                                  width=width, height=height, seed=seed)
+    else:
+        result = _generate_openai_compatible(
+            prompt, config, timeout, size=openai_size, seed=seed)
+    result.update({"prompt": raw_prompt, "composed_prompt": prompt,
+                   "style": style, "size_id": size_id,
+                   "aspect": aspect, "mode": mode})
+    return result
+
+
+def generate_images(prompt: str, *, count: int = 1,
+                    timeout: float = TIMEOUT_SECONDS,
+                    config: ImageConfig | None = None,
+                    **options) -> dict:
+    """Generate 1-4 images (seed offsets per image).
+
+    Partial success is returned honestly: ``images`` holds the
+    successes, ``errors`` the safe failure categories. Raises
+    only when every image failed.
+    """
+    config = config or env_image_config()
+    if config is None:
+        raise ImageGenError("not_configured")
+    count = max(1, min(int(count or 1), MAX_IMAGE_COUNT))
+    base_seed = int(options.get("seed") or 0)
+    images, errors = [], []
+    for index in range(count):
+        try:
+            images.append(generate_image(
+                prompt, timeout=timeout, config=config,
+                **{**options, "seed": base_seed + index}))
+        except ImageGenError as exc:
+            errors.append(exc.category)
+            if exc.category in ("auth", "not_configured",
+                                "rate_limited"):
+                break
+    if not images:
+        raise ImageGenError(errors[0] if errors else "provider_error")
+    first = images[0]
+    return {"images": images, "errors": errors,
+            "generated": True, "provider": first.get("provider"),
+            "model": first.get("model"),
+            "requested_count": count,
+            "style": first.get("style"), "size_id": first.get("size_id"),
+            "aspect": first.get("aspect"), "mode": first.get("mode")}

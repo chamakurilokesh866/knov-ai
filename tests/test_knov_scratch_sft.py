@@ -7,7 +7,6 @@ DATA = ROOT / "training" / "data" / "knov_scratch"
 def load(name):
     return [json.loads(l) for l in (DATA / name).read_text(encoding="utf-8").splitlines() if l.strip()]
 
-@unittest.skipUnless((DATA / "train.jsonl").exists() and (DATA / "eval_heldout.jsonl").exists(), "generated scratch SFT data not present")
 class KnovScratchSFT(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

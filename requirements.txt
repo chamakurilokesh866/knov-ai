@@ -1,2 +1,9 @@
-# No third-party dependencies. The core runs on the Python 3.11+ standard library only.
-# Optional extras (Streamlit UI) live in requirements-optional.txt.
+# Chat/RAG core: Python 3.11+ standard library only.
+# Backend tools only: PDF surgery, raster image editing, QR codes,
+# HarfBuzz shaping for multilingual (Telugu/Hindi/...) Unicode PDFs.
+# If these are absent, chat still runs and affected tools report
+# dependency_missing honestly instead of returning fake results.
+pypdf>=5,<8
+Pillow>=10,<13
+segno>=1.6,<2
+uharfbuzz>=0.50,<1

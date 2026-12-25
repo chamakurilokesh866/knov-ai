@@ -124,3 +124,15 @@ between train and held-out (no eval leakage).
 4. Keep the frozen held-out set; grow it, never train on it.
 5. Dedupe by prompt, filter by length/quality, and re-run the
    validator before every training run.
+
+## v0.6.0 detailed-answer expansion (2026-12-23)
+
+`training/scratch_sft/detailed_v06.py` adds 40,000 detailed train +
+4,444 held-out rows (150–350-word structured answers; math/reasoning/
+finance always numbered formula → substitution → calculation → check
+→ final answer, including simple arithmetic) and writes the combined
+142,932 train / 15,872 held-out corpus to
+`training/data/knov_scratch_detailed/`. This v0.5 directory and its
+files are preserved unchanged. New rows carry the honest source label
+`templated_authored_detailed_seed`. See the v0.6 README in that
+directory for counts, distributions and validation.

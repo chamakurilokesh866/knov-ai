@@ -17,7 +17,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Run unit tests (standard library only, no installs)
+      - name: Install backend-tools dependencies
+        run: pip install -r requirements.txt
+      - name: Run unit tests
         run: python -m unittest discover -s tests -v
       - name: Run retrieval evaluation
         run: python -m rag eval
@@ -35,5 +37,6 @@ jobs:
           sleep 2
           curl -sf http://127.0.0.1:8765/api/health
           curl -sf http://127.0.0.1:8765/api/sources > /dev/null
+          curl -sf http://127.0.0.1:8765/api/tools > /dev/null
           curl -sf -X POST http://127.0.0.1:8765/api/ask -H 'Content-Type: application/json' -d '{"question":"What does Bewerbung mean in English?"}'
           kill %1

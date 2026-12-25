@@ -1,5 +1,12 @@
 """Embedded single-page app UI for Knov AI (Knov-1B).
 
+v15: ChatGPT-style conversation experience (layout/interaction
+patterns only; Knov branding, copy and features preserved):
+neutral surfaces, grouped sidebar chats, centered composer,
+right user bubbles, plain assistant turns, hover message actions,
+edit-and-resend, streaming cursor, rich markdown (tables, math,
+blockquotes, task lists).
+
 v12: studio workspace (Research/Image/Code/Design/Agents),
 pinned + searchable chats, stop generation, model selector on
 the right of the composer, premium minimal style. v11: minimal composer (attach, model, mic, send only;
@@ -25,7 +32,7 @@ state with suggestion cards, and a bottom composer whose bottom row
 holds the attach button, the model chooser pill (Auto / Knov-1B /
 CodeMind-1B; 2B/3B shown as coming soon) and an Auto switch. No build step and no external assets for the core UI, so
 it works offline. The only CDN use is lazy: Tesseract.js (OCR,
-eng+deu) and pdf.js (rendering scanned PDF pages for OCR) load on
+all Knov languages) and pdf.js (rendering scanned PDF pages for OCR) load on
 demand when a user uploads an image or a scanned PDF.
 
 Honesty note: "Knov-1B" is the product name of our retrieval +
@@ -887,23 +894,364 @@ img,video,canvas,table,pre{max-width:100%}
   .card-btn,.composer-box,.menu{border:1px solid CanvasText}
 }
 [aria-busy="true"]{cursor:progress}
+/* ===== v15 ChatGPT-style conversation experience =====
+   Layout/interaction patterns only — Knov branding/copy/features kept. */
+:root{--bg:#212121;--bg2:#171717;--panel:#2f2f2f;--composer:#2f2f2f;
+  --line:rgba(255,255,255,.10);--ink:#ececec;--muted:#b4b4b4}
+body{background:var(--bg)}
+body.light{--bg:#fff;--bg2:#f9f9f9;--panel:#f4f4f4;--composer:#fff;
+  --line:rgba(0,0,0,.10);--ink:#0d0d0d;--muted:#5d5d5d;background:#fff}
+.app{grid-template-columns:260px minmax(0,1fr)}
+.sidebar{background:#171717;padding:12px 10px;gap:10px}
+body.light .sidebar{background:#f9f9f9}
+.logo p{display:none}.logo h1{font-size:17px}
+#new-chat{background:transparent;color:var(--ink);border:1px solid transparent;
+  justify-content:flex-start;font-weight:550}
+#new-chat:hover{background:rgba(255,255,255,.07)}
+body.light #new-chat:hover{background:rgba(0,0,0,.05)}
+.nav-btn{border-radius:10px;font-weight:480}
+.nav-btn:hover,.chat-row:hover{background:rgba(255,255,255,.06)}
+body.light .nav-btn:hover,body.light .chat-row:hover{background:rgba(0,0,0,.05)}
+.chat-row.active{background:rgba(255,255,255,.09);box-shadow:none}
+.chat-group-label{font-size:11.5px;font-weight:650;color:var(--muted);
+  margin:14px 8px 5px}
+.chat-ico{display:none}.chat-open{font-size:13.5px}
+.chat-pin,.chat-del{opacity:0}.chat-row:hover .chat-pin,.chat-row:hover .chat-del,
+.chat-row:focus-within .chat-pin,.chat-row:focus-within .chat-del{opacity:1}
+@media(hover:none){.chat-pin,.chat-del{opacity:.65}}
+.topbar{border-bottom:0;background:transparent;padding:10px 16px}
+.top-search,#upload-doc-btn,#ai-pill-top{display:none}
+.top-agent-name{font-size:16px;font-weight:600}
+.top-agent-sub{font-size:12px}
+#right-panel-toggle{border:0;background:transparent;color:var(--muted)}
+.chat{padding:18px 20px 10px}
+.chat-inner{max-width:768px;margin:0 auto;gap:26px;width:100%}
+.empty{margin:12vh auto 0;max-width:768px}
+.empty .logo-mark{display:none}
+.empty h2{font-size:30px;font-weight:560;letter-spacing:-.02em}
+.empty>p{font-size:14.5px}
+.cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.card-btn{border-radius:16px;padding:14px;text-align:left;min-height:0}
+.card-btn:hover{background:rgba(255,255,255,.04)}
+body.light .card-btn:hover{background:rgba(0,0,0,.03)}
+.chips{justify-content:center}
+.msg{font-size:16px;line-height:1.65}
+.msg.user{align-self:flex-end;background:#2f2f2f;color:var(--ink);
+  border-radius:22px;padding:10px 18px;max-width:75%;position:relative}
+body.light .msg.user{background:#f4f4f4}
+.user-edit{position:absolute;left:-42px;top:50%;transform:translateY(-50%);
+  width:34px;height:34px;border-radius:9px;color:var(--muted);opacity:0}
+.msg.user:hover .user-edit,.msg.user:focus-within .user-edit{opacity:1}
+.user-edit:hover{background:rgba(255,255,255,.08);color:var(--ink)}
+@media(hover:none){.user-edit{opacity:.55}}
+.msg.bot{gap:0}
+.msg.bot .avatar{display:none}
+.msg.bot .bot-col{width:100%}
+.msg.bot .bot-name{font-size:12px;color:var(--muted);margin-bottom:6px}
+.md p{margin:0 0 14px}.md h3{font-size:19px;margin:22px 0 10px}
+.md h4{font-size:16.5px;margin:18px 0 8px}
+.md ul,.md ol{margin:0 0 14px;padding-left:26px}.md li{margin:5px 0}
+.md blockquote{border-left:3px solid var(--line);margin:0 0 14px;
+  padding:2px 0 2px 16px;color:var(--muted)}
+.md hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+.md-table-wrap{overflow-x:auto;margin:0 0 16px;border:1px solid var(--line);
+  border-radius:12px}
+.md table{border-collapse:collapse;width:100%;font-size:14px}
+.md th,.md td{padding:9px 13px;text-align:left;border-bottom:1px solid var(--line);
+  vertical-align:top}
+.md th{font-weight:650;background:rgba(255,255,255,.04)}
+body.light .md th{background:rgba(0,0,0,.03)}
+.md tr:last-child td{border-bottom:0}
+.math{font-family:Georgia,'Times New Roman',serif;font-style:italic}
+.math-block{display:block;text-align:center;font-size:17px;margin:16px 0;
+  overflow-x:auto;padding:6px 0}
+.md .task-check{accent-color:var(--purple);margin-right:7px}
+.answer-actions{opacity:0;transition:opacity .15s}
+.msg.bot:hover .answer-actions,.msg.bot:focus-within .answer-actions{opacity:1}
+@media(hover:none){.answer-actions{opacity:1}}
+.followups .chip{border-radius:999px;padding:7px 13px}
+.msg.bot.streaming .md>p:last-child::after,
+.msg.bot.streaming .md>li:last-child::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;
+  margin-left:5px;vertical-align:middle;animation:knov-cursor 1s infinite}
+@keyframes knov-cursor{0%,100%{opacity:1}50%{opacity:.15}}
+.composer{padding:8px 20px 14px}
+.composer-inner{max-width:768px}
+.composer-box{border-radius:26px;padding:10px 10px 8px;
+  box-shadow:0 2px 18px rgba(0,0,0,.18)}
+body.light .composer-box{box-shadow:0 2px 18px rgba(0,0,0,.08)}
+#q{font-size:16px;padding:4px 8px}
+.hint{text-align:center;font-size:11.5px;color:var(--muted)}
+#main-content:focus,.chat:focus{outline:none}
+@media(max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .empty{margin-top:6vh}.empty h2{font-size:25px}
+  .msg.user{max-width:88%}
+  .chat{padding:14px 14px 8px}
+}
+@media(max-width:480px){.cards{grid-template-columns:1fr 1fr}
+  .card-btn small{display:none}.msg{font-size:15.5px}}
+
+/* v15.1 professional SVG icons + mobile navigation */
+.icon{width:19px;height:19px;flex:0 0 auto;display:inline-block;vertical-align:-4px}
+.nav-ico,.ci,.mi-icon{display:inline-grid;place-items:center}
+.nav-ico .icon{width:18px;height:18px}.ci .icon{width:20px;height:20px}
+.chip,.btn,.nav-btn,.card-btn strong,.discover-btn,.answer-actions button{display:inline-flex;align-items:center;gap:7px}
+.card-btn strong .icon,.discover-btn .icon{color:var(--muted)}
+.search-box .icon{width:17px;height:17px;color:var(--muted)}
+.icon-btn .icon,.menu-btn .icon{width:20px;height:20px}
+.check .icon{width:16px;height:16px}
+.chat-pin .icon{width:16px;height:16px}
+.mobile-nav button .icon{width:21px;height:21px}
+@media(max-width:860px){
+ .topbar{position:sticky;top:0;z-index:55;min-height:56px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);gap:10px}
+ .menu-btn{display:grid!important;place-items:center;width:44px;height:44px;border-radius:12px;
+  border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink)}
+ body.light .menu-btn{background:rgba(0,0,0,.04)}
+ .topbar .spacer{display:none}
+ .top-agent{display:flex;min-width:0;flex:1}.top-agent-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .top-agent-sub{display:none}
+ #right-panel-toggle,#theme-btn{min-width:44px;min-height:44px;border-radius:12px}
+ #right-panel-toggle{font-size:0}#right-panel-toggle .icon{width:20px;height:20px}
+ .mobile-nav{display:flex;position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:60;
+  gap:2px;padding:6px;border:1px solid var(--line);border-radius:20px;
+  background:color-mix(in srgb,var(--bg2) 92%,transparent);backdrop-filter:blur(16px);
+  box-shadow:0 10px 32px rgba(0,0,0,.28)}
+ body.light .mobile-nav{background:rgba(249,249,249,.94)}
+ .mobile-nav button{flex:1 1 0;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;font-size:10.5px;line-height:1;color:var(--muted);padding:6px 2px;border-radius:14px}
+ .mobile-nav button.active{color:var(--ink);background:rgba(255,255,255,.09)}
+ body.light .mobile-nav button.active{background:rgba(0,0,0,.06)}
+ .main{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+ .composer{padding:8px 10px 10px}
+ .composer-box{border-radius:24px}
+ .icon-btn,#send-btn,#stop-btn{width:44px;height:44px}
+ .answer-actions button,.chip{min-height:40px}
+ .chat{padding:16px 14px 8px}
+ .empty{margin-top:4vh}
+}
+@media(max-width:380px){.mobile-nav{left:6px;right:6px}.mobile-nav button{font-size:9.5px}
+ .cards{grid-template-columns:1fr 1fr}.card-btn{padding:12px}}
+
+/* v15.2 backend tools: composer-first, capability menu, mode pill,
+   category icon rail, command-palette search, grouped rows,
+   document-style result with quiet actions. SVG icons only. */
+#view-tools .view-inner{max-width:1180px}
+.tools-hero{max-width:820px;margin:6px auto 18px;text-align:center}
+.tools-hero h3{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.02em;margin:0 0 8px}
+.tools-hero p{color:var(--muted);font-size:14.5px;line-height:1.55;margin:0}
+.tools-composer{max-width:820px;margin:0 auto 14px;position:relative;
+  background:var(--composer);border:1px solid var(--line);border-radius:26px;
+  padding:12px 12px 10px;box-shadow:0 2px 18px rgba(0,0,0,.18)}
+body.light .tools-composer{box-shadow:0 2px 18px rgba(0,0,0,.08)}
+.tools-composer:focus-within{border-color:rgba(255,255,255,.28)}
+body.light .tools-composer:focus-within{border-color:rgba(0,0,0,.28)}
+#tools-prompt{width:100%;border:0;background:transparent;color:var(--ink);
+  font:inherit;font-size:16px;line-height:1.5;resize:vertical;min-height:52px;
+  max-height:180px;padding:4px 8px;outline:none}
+#tools-prompt::placeholder{color:var(--muted)}
+.tools-composer-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tools-plus{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;
+  color:var(--ink);border:1px solid var(--line);background:transparent;flex:0 0 auto}
+.tools-plus:hover{background:rgba(255,255,255,.07)}
+body.light .tools-plus:hover{background:rgba(0,0,0,.05)}
+.tools-mode-pill{display:inline-flex;align-items:center;gap:7px;min-height:36px;
+  max-width:min(340px,58vw);padding:6px 12px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(255,255,255,.05);
+  color:var(--ink);font-size:13px;font-weight:600;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+body.light .tools-mode-pill{background:rgba(0,0,0,.04)}
+.tools-mode-pill .icon{width:16px;height:16px;color:var(--muted)}
+.tools-mode-pill span{overflow:hidden;text-overflow:ellipsis}
+.tools-run{margin-left:auto;min-height:40px;border-radius:999px;padding:8px 18px;
+  background:var(--ink);color:var(--bg);font-weight:650;display:inline-flex;
+  align-items:center;gap:7px}
+.tools-run:disabled{opacity:.55}
+.tools-cap-menu{position:absolute;left:12px;bottom:calc(100% + 10px);z-index:40;
+  width:min(360px,calc(100vw - 40px));max-height:min(480px,70vh);overflow:auto;
+  background:#2a2a2a;border:1px solid var(--line);border-radius:16px;padding:8px;
+  box-shadow:0 18px 48px rgba(0,0,0,.45)}
+body.light .tools-cap-menu{background:#fff}
+.tools-cap-menu[hidden]{display:none!important}
+.tools-cap-item{width:100%;display:flex;gap:11px;align-items:flex-start;text-align:left;
+  padding:10px;border-radius:11px;color:var(--ink)}
+.tools-cap-item:hover{background:rgba(255,255,255,.06)}
+body.light .tools-cap-item:hover{background:rgba(0,0,0,.05)}
+.tools-cap-item .icon{width:19px;height:19px;color:var(--muted);margin-top:1px}
+.tools-cap-item strong{display:block;font-size:14px;font-weight:600}
+.tools-cap-item small{display:block;color:var(--muted);font-size:12.5px;
+  line-height:1.4;margin-top:2px}
+.tools-cap-label{font-size:11px;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted);margin:10px 10px 4px}
+.tools-attached{max-width:820px;margin:0 auto 12px;display:flex;gap:8px;flex-wrap:wrap}
+.tools-attached:empty{display:none}
+.tools-file-chip{display:inline-flex;align-items:center;gap:8px;max-width:100%;
+  border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 12px;
+  font-size:12.5px;color:var(--muted)}
+.tools-file-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tools-file-chip button{width:26px;height:26px;border-radius:50%;display:grid;
+  place-items:center;color:var(--muted)}
+.tools-file-chip button:hover{background:rgba(255,255,255,.08);color:var(--ink)}
+.tools-searchbar{max-width:820px;margin:0 auto 16px;display:flex;align-items:center;
+  gap:10px;border:1px solid var(--line);border-radius:14px;padding:0 12px;
+  background:rgba(255,255,255,.03)}
+body.light .tools-searchbar{background:rgba(0,0,0,.03)}
+.tools-searchbar .icon{width:18px;height:18px;color:var(--muted);flex:0 0 auto}
+#tools-search{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);
+  font:inherit;font-size:15px;padding:13px 0;outline:none}
+#tools-search::placeholder{color:var(--muted)}
+.tools-kbd{font-size:11px;color:var(--muted);border:1px solid var(--line);
+  border-radius:6px;padding:2px 6px;white-space:nowrap}
+.tools-layout{display:grid;grid-template-columns:196px minmax(0,1fr) 340px;
+  gap:16px;align-items:start}
+.tools-rail{position:sticky;top:14px;display:flex;flex-direction:column;gap:2px;
+  border:1px solid var(--line);border-radius:16px;padding:8px;
+  background:rgba(255,255,255,.02)}
+body.light .tools-rail{background:rgba(0,0,0,.02)}
+.tools-rail button{display:flex;align-items:center;gap:10px;width:100%;
+  min-height:42px;padding:8px 10px;border-radius:11px;color:var(--muted);
+  font-size:13.5px;font-weight:550;text-align:left}
+.tools-rail button .icon{width:19px;height:19px;flex:0 0 auto}
+.tools-rail button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tools-rail button small{font-size:11.5px;color:var(--muted)}
+.tools-rail button:hover{background:rgba(255,255,255,.06);color:var(--ink)}
+body.light .tools-rail button:hover{background:rgba(0,0,0,.05)}
+.tools-rail button.active{background:rgba(255,255,255,.09);color:var(--ink)}
+body.light .tools-rail button.active{background:rgba(0,0,0,.06)}
+.tools-catalog{min-width:0}
+.tools-group{margin-bottom:18px}
+.tools-group h3{font-size:12px;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted);margin:0 4px 8px}
+.tools-rows{border:1px solid var(--line);border-radius:16px;overflow:hidden;
+  background:rgba(255,255,255,.02)}
+body.light .tools-rows{background:rgba(0,0,0,.02)}
+.tool-row{width:100%;display:flex;align-items:center;gap:12px;text-align:left;
+  padding:12px 14px;color:var(--ink);border-bottom:1px solid var(--line)}
+.tool-row:last-child{border-bottom:0}
+.tool-row:hover{background:rgba(255,255,255,.045)}
+body.light .tool-row:hover{background:rgba(0,0,0,.04)}
+.tool-row.active{background:rgba(255,255,255,.08)}
+body.light .tool-row.active{background:rgba(0,0,0,.06)}
+.tool-row .tool-ico{width:36px;height:36px;border-radius:11px;display:grid;
+  place-items:center;flex:0 0 auto;background:rgba(255,255,255,.06);color:var(--muted)}
+body.light .tool-row .tool-ico{background:rgba(0,0,0,.05)}
+.tool-row .tool-ico .icon{width:19px;height:19px}
+.tool-row-main{flex:1;min-width:0}
+.tool-row-main strong{display:block;font-size:14.5px;font-weight:600;line-height:1.35}
+.tool-row-main small{display:block;color:var(--muted);font-size:12.5px;
+  line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
+.tool-row-meta{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.tool-row .chev{color:var(--muted);flex:0 0 auto}
+.tool-row .chev .icon{width:17px;height:17px;transform:rotate(-90deg)}
+.tools-workspace{position:sticky;top:14px;border:1px solid var(--line);
+  border-radius:18px;padding:16px;background:rgba(255,255,255,.025);min-width:0}
+body.light .tools-workspace{background:rgba(0,0,0,.025)}
+.tools-workspace h3{font-size:17px;font-weight:650;margin:0 0 5px;line-height:1.35}
+.tools-workspace .helper{margin:0 0 12px;line-height:1.5}
+.tools-field{border-top:1px solid var(--line);padding:12px 0}
+.tools-field:first-of-type{border-top:0}
+.tools-field label{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.tools-field textarea,.tools-field input{width:100%;border:1px solid var(--line);
+  border-radius:12px;background:rgba(0,0,0,.16);color:var(--ink);font:inherit;
+  font-size:14px;line-height:1.5;padding:10px 11px;resize:vertical}
+body.light .tools-field textarea,body.light .tools-field input{background:#fff}
+.tools-field textarea{min-height:76px}
+#tools-params{min-height:58px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:12.5px}
+.tools-drop{width:100%;display:flex;align-items:center;gap:11px;text-align:left;
+  border:1px dashed var(--line);border-radius:13px;padding:12px;color:var(--ink)}
+.tools-drop:hover{background:rgba(255,255,255,.045)}
+body.light .tools-drop:hover{background:rgba(0,0,0,.04)}
+.tools-drop .icon{width:20px;height:20px;color:var(--muted);flex:0 0 auto}
+.tools-drop strong{display:block;font-size:14px}
+.tools-drop small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;line-height:1.4}
+.tools-workspace .tools-run{width:100%;justify-content:center;margin:4px 0 0}
+.tools-result{max-width:820px;margin:18px auto 0;border-top:1px solid var(--line);
+  padding-top:18px}
+.tools-result[hidden]{display:none!important}
+.tools-result-head{display:flex;align-items:flex-start;gap:12px}
+.tools-result-head h3{flex:1;min-width:0;font-size:19px;font-weight:650;
+  line-height:1.35;margin:0}
+.tools-quiet-actions{display:flex;gap:2px;flex:0 0 auto}
+.tools-quiet-actions button{min-height:36px;display:inline-flex;align-items:center;
+  gap:6px;padding:6px 9px;border-radius:9px;color:var(--muted);font-size:12.5px}
+.tools-quiet-actions button:hover{background:rgba(255,255,255,.06);color:var(--ink)}
+body.light .tools-quiet-actions button:hover{background:rgba(0,0,0,.05)}
+.tools-quiet-actions .icon{width:16px;height:16px}
+.tools-result-meta{color:var(--muted);font-size:12.5px;line-height:1.5;margin:6px 0 12px}
+.tools-result-text{font-size:15.5px;line-height:1.65;white-space:pre-wrap;
+  overflow-wrap:anywhere;margin:0 0 14px}
+.tools-code{border:1px solid var(--line);border-radius:13px;overflow:hidden;margin:12px 0}
+.tools-code-head{display:flex;align-items:center;gap:8px;padding:7px 10px;
+  background:rgba(255,255,255,.045);border-bottom:1px solid var(--line);
+  color:var(--muted);font-size:12px;font-weight:650}
+body.light .tools-code-head{background:rgba(0,0,0,.04)}
+.tools-code-head span{flex:1;min-width:0}
+.tools-code-head button{min-height:32px;padding:5px 9px;border-radius:8px;
+  color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.tools-code-head button:hover{background:rgba(255,255,255,.07);color:var(--ink)}
+body.light .tools-code-head button:hover{background:rgba(0,0,0,.05)}
+.tools-code-head .icon{width:15px;height:15px}
+.tools-code pre{margin:0;padding:13px;overflow:auto;max-height:420px;
+  font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre}
+.tools-code.wrap pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.tools-download{display:inline-flex;align-items:center;gap:8px;min-height:42px;
+  padding:9px 15px;border-radius:999px;background:var(--ink);color:var(--bg);
+  font-weight:650;text-decoration:none}
+.tools-download .icon{width:17px;height:17px}
+.tools-empty{border:1px solid var(--line);border-radius:16px;padding:22px;
+  color:var(--muted);text-align:center;line-height:1.55}
+.tools-status{max-width:820px;margin:10px auto 0;color:var(--muted);
+  font-size:13px;line-height:1.5;text-align:center}
+.tools-status.err{color:#f87171}
+body.light .tools-status.err{color:#b91c1c}
+.tools-studios-title{margin:30px 0 6px;font-size:19px;font-weight:650}
+.tools-studios-sub{color:var(--muted);font-size:13.5px;line-height:1.55;margin:0 0 14px}
+@media(max-width:1080px){
+  .tools-layout{grid-template-columns:180px minmax(0,1fr)}
+  .tools-workspace{grid-column:2;position:static}
+}
+@media(max-width:860px){
+  .tools-hero h3{font-size:24px}
+  .tools-layout{display:block}
+  .tools-rail{position:static;flex-direction:row;overflow-x:auto;padding:6px;
+    margin-bottom:14px;scrollbar-width:none}
+  .tools-rail::-webkit-scrollbar{display:none}
+  .tools-rail button{width:auto;flex:0 0 auto;min-height:44px}
+  .tools-rail button span{overflow:visible}
+  .tools-workspace{margin-top:16px}
+  .tools-kbd{display:none}
+  .tool-row-meta{display:none}
+  .tools-mode-pill{max-width:52vw}
+}
+@media(max-width:480px){
+  .tools-composer{border-radius:22px;padding:10px}
+  .tools-run{padding:8px 14px}
+  .tool-row{padding:11px 12px;gap:10px}
+  .tools-result-head{display:block}
+  .tools-quiet-actions{margin-top:8px}
+}
+
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <div class="app">
   <nav class="mobile-nav" aria-label="Mobile navigation">
-    <button type="button" data-view="home" aria-label="Home">⌂<span>Home</span></button>
-    <button type="button" data-view="chat" aria-label="Chat">💬<span>Chat</span></button>
-    <button type="button" data-view="documents" aria-label="Uploads">🗂<span>Uploads</span></button>
-    <button type="button" data-view="tools" aria-label="Tools">🧰<span>Tools</span></button>
-    <button type="button" data-view="knowledge" aria-label="Library">📚<span>Library</span></button>
-    <button type="button" data-view="settings" aria-label="Settings">⚙<span>Settings</span></button>
+    <button type="button" data-view="home" aria-label="Home"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
+    <button type="button" data-view="chat" aria-label="Chat"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg><span>Chat</span></button>
+    <button type="button" data-view="documents" aria-label="Uploads"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Uploads</span></button>
+    <button type="button" data-view="tools" aria-label="Tools"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.7 6.3a4 4 0 0 0-5.4 5L3 17.6V21h3.4l6.3-6.3a4 4 0 0 0 5-5.4l-2.8 2.8-2.4-.6-.6-2.4z"/></svg><span>Tools</span></button>
+    <button type="button" data-view="knowledge" aria-label="Library"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span>Library</span></button>
+    <button type="button" data-view="settings" aria-label="Settings"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg><span>Settings</span></button>
   </nav>
   <div class="backdrop" id="backdrop" aria-hidden="true"></div>
   <aside class="sidebar" id="sidebar" aria-label="Chats, documents and settings">
     <div class="logo">
-      <button class="sidebar-close" id="sidebar-close" type="button" aria-label="Close menu">×</button>
+      <button class="sidebar-close" id="sidebar-close" type="button" aria-label="Close menu"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <div class="logo-mark" aria-hidden="true"></div>
       <div>
         <h1>Knov <span>AI</span></h1>
@@ -912,39 +1260,39 @@ img,video,canvas,table,pre{max-width:100%}
     </div>
 
     <div class="search-box">
-      <span aria-hidden="true">⌕</span>
+      <span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>
       <input type="text" id="chat-search" placeholder="Search conversations…"
         title="Search your chats" aria-label="Search chats">
-      <span class="kbd" aria-hidden="true">⌘S</span>
+      <span class="kbd" aria-hidden="true">Cmd S</span>
     </div>
 
     <button class="btn" id="new-chat" type="button"
       title="Start a new chat (your previous chats stay saved below)"
       aria-label="New chat — start a fresh conversation">
-      <span>⊕ New Chat</span><span class="kbd" aria-hidden="true">⌘N</span>
+      <span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg> New Chat</span><span class="kbd" aria-hidden="true">Cmd N</span>
     </button>
 
 
     <nav class="dash-nav" aria-label="Dashboard">
-      <button class="nav-btn active" type="button" data-view="home" aria-current="page" title="Home dashboard" aria-label="Home"><span class="nav-ico" aria-hidden="true">⌂</span> Home</button>
-      <button class="nav-btn" type="button" data-view="chat" title="Chat with Knov-1B / CodeMind-1B" aria-label="Chat"><span class="nav-ico" aria-hidden="true">💬</span> Chat</button>
-      <button class="nav-btn" type="button" data-view="documents" title="Your uploaded documents" aria-label="Uploads"><span class="nav-ico" aria-hidden="true">🗂</span> Uploads</button>
-      <button class="nav-btn" type="button" data-view="knowledge" title="Your Library — documents you uploaded" aria-label="Library"><span class="nav-ico" aria-hidden="true">📚</span> Library</button>
-      <button class="nav-btn" type="button" data-view="templates" title="Prompt templates and discover topics" aria-label="Templates"><span class="nav-ico" aria-hidden="true">🔖</span> Templates</button>
-      <button class="nav-btn" type="button" data-view="projects" title="Your saved chats grouped by date" aria-label="Projects"><span class="nav-ico" aria-hidden="true">▦</span> Projects</button>
-      <button class="nav-btn" type="button" data-view="tools" title="X-Ray, CV match, Exam, Poster, Timeline" aria-label="Tools"><span class="nav-ico" aria-hidden="true">🧰</span> Tools</button>
-      <button class="nav-btn" type="button" data-view="settings" title="Language, images, documents, memory and account" aria-label="Settings view"><span class="nav-ico" aria-hidden="true">⚙</span> Settings</button>
+      <button class="nav-btn active" type="button" data-view="home" aria-current="page" title="Home dashboard" aria-label="Home"><span class="nav-ico" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span> Home</button>
+      <button class="nav-btn" type="button" data-view="chat" title="Chat with Knov-1B / CodeMind-1B" aria-label="Chat"><span class="nav-ico" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg></span> Chat</button>
+      <button class="nav-btn" type="button" data-view="documents" title="Your uploaded documents" aria-label="Uploads"><span class="nav-ico" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span> Uploads</button>
+      <button class="nav-btn" type="button" data-view="knowledge" title="Your Library — documents you uploaded" aria-label="Library"><span class="nav-ico" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></span> Library</button>
+      <button class="nav-btn" type="button" data-view="templates" title="Prompt templates and discover topics" aria-label="Templates"><span class="nav-ico" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span> Templates</button>
+      <button class="nav-btn" type="button" data-view="projects" title="Your saved chats grouped by date" aria-label="Projects"><span class="nav-ico" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span> Projects</button>
+      <button class="nav-btn" type="button" data-view="tools" title="100+ backend tools: PDF, image, text, data, code, web and finance" aria-label="Tools"><span class="nav-ico" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.7 6.3a4 4 0 0 0-5.4 5L3 17.6V21h3.4l6.3-6.3a4 4 0 0 0 5-5.4l-2.8 2.8-2.4-.6-.6-2.4z"/></svg></span> Tools</button>
+      <button class="nav-btn" type="button" data-view="settings" title="Language, images, documents, memory and account" aria-label="Settings view"><span class="nav-ico" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg></span> Settings</button>
     </nav>
 
     <nav class="dash-nav" aria-label="Studios">
       <p class="nav-group-label">Studios</p>
-      <button class="nav-btn" type="button" data-view="research" aria-label="Research studio"><span class="nav-ico" aria-hidden="true">🔎</span> Research</button>
-      <button class="nav-btn" type="button" data-view="image" aria-label="Image Studio"><span class="nav-ico" aria-hidden="true">🖼</span> Image Studio</button>
-      <button class="nav-btn" type="button" data-view="code" aria-label="Code Studio"><span class="nav-ico" aria-hidden="true">⌨</span> Code Studio</button>
-      <button class="nav-btn" type="button" data-view="design" aria-label="Design and Poster studio"><span class="nav-ico" aria-hidden="true">🎨</span> Design / Poster</button>
-      <button class="nav-btn" type="button" data-view="knowledge" aria-label="Documents and Knowledge Vault"><span class="nav-ico" aria-hidden="true">🗄</span> Knowledge Vault</button>
-      <button class="nav-btn" type="button" data-view="agents" aria-label="AI Agents"><span class="nav-ico" aria-hidden="true">🤝</span> Agents</button>
-      <button class="nav-btn" type="button" data-view="training" aria-label="Training dashboard"><span class="nav-ico" aria-hidden="true">📈</span> Training</button>
+      <button class="nav-btn" type="button" data-view="research" aria-label="Research studio"><span class="nav-ico" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span> Research</button>
+      <button class="nav-btn" type="button" data-view="image" aria-label="Image Studio"><span class="nav-ico" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg></span> Image Studio</button>
+      <button class="nav-btn" type="button" data-view="code" aria-label="Code Studio"><span class="nav-ico" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13 5l-2 14"/></svg></span> Code Studio</button>
+      <button class="nav-btn" type="button" data-view="design" aria-label="Design and Poster studio"><span class="nav-ico" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="15.5" cy="10" r="1"/><path d="M12 21c4 0 3-3 6-3a3 3 0 0 0 3-3"/></svg></span> Design / Poster</button>
+      <button class="nav-btn" type="button" data-view="knowledge" aria-label="Documents and Knowledge Vault"><span class="nav-ico" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span> Knowledge Vault</button>
+      <button class="nav-btn" type="button" data-view="agents" aria-label="AI Agents"><span class="nav-ico" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 6.6M17.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg></span> Agents</button>
+      <button class="nav-btn" type="button" data-view="training" aria-label="Training dashboard"><span class="nav-ico" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span> Training</button>
     </nav>
     <section class="side-section" aria-label="Chat history">
       <h2>Pinned &amp; Recent Chats</h2>
@@ -953,16 +1301,16 @@ img,video,canvas,table,pre{max-width:100%}
       <p class="helper" id="chat-empty-note">No chats yet — ask your first question below.</p>
       <button class="nav-btn" id="view-all-history" type="button"
         title="View all chat history" aria-label="View all history">
-        <span aria-hidden="true">◷</span> View All History
-        <span class="kbd" aria-hidden="true">⌘A</span></button>
+        <span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span> View All History
+        <span class="kbd" aria-hidden="true">Cmd A</span></button>
     </section>
 
     <nav aria-label="Templates, discover and settings" hidden>
       <button class="nav-btn" id="nav-templates" type="button" aria-expanded="false"
         title="Prompt Templates — ready-made prompts"
         aria-label="Prompt Templates">
-        <span aria-hidden="true">🔖</span> Prompt Templates
-        <span class="kbd" aria-hidden="true">⌘T</span></button>
+        <span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span> Prompt Templates
+        <span class="kbd" aria-hidden="true">Cmd T</span></button>
       <div class="side-panel" id="panel-templates" hidden>
         <h3>Prompt Templates</h3>
         <button class="template-btn" type="button" data-template="cv-summary"
@@ -987,28 +1335,28 @@ img,video,canvas,table,pre{max-width:100%}
       <button class="nav-btn" id="nav-discover" type="button" aria-expanded="false"
         title="Discover — explore world topics"
         aria-label="Discover topics">
-        <span aria-hidden="true">◎</span> Discover
-        <span class="kbd" aria-hidden="true">⌘D</span></button>
+        <span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span> Discover
+        <span class="kbd" aria-hidden="true">Cmd D</span></button>
       <div class="side-panel" id="panel-discover" hidden>
         <h3>Discover</h3>
         <button class="discover-btn" type="button" data-discover="world"
-          aria-label="Discover the world">🌍 World<small>Countries, capitals, history, culture</small></button>
+          aria-label="Discover the world"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg> World<small>Countries, capitals, history, culture</small></button>
         <button class="discover-btn" type="button" data-discover="science"
-          aria-label="Discover science">🔬 Science<small>Space, physics, how things work</small></button>
+          aria-label="Discover science"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 3h4M10 3v6l-5.5 9A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7.5 15h9"/></svg> Science<small>Space, physics, how things work</small></button>
         <button class="discover-btn" type="button" data-discover="history"
-          aria-label="Discover history">🏛 History<small>Empires, inventions, turning points</small></button>
+          aria-label="Discover history"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 9 9-6 9 6M4 9v10M9 9v10M15 9v10M20 9v10M2 21h20M2 9h20"/></svg> History<small>Empires, inventions, turning points</small></button>
         <button class="discover-btn" type="button" data-discover="india"
-          aria-label="Discover India">🇮🇳 India<small>States, festivals, ISRO, everyday life</small></button>
+          aria-label="Discover India"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg> India<small>States, festivals, ISRO, everyday life</small></button>
         <button class="discover-btn" type="button" data-discover="careers"
-          aria-label="Discover careers">💼 Careers<small>Resumes, interviews, skills</small></button>
+          aria-label="Discover careers"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg> Careers<small>Resumes, interviews, skills</small></button>
         <button class="discover-btn" type="button" data-discover="money"
-          aria-label="Discover money in India">₹ Money · India<small>UPI, savings, income-tax basics</small></button>
+          aria-label="Discover money in India"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7a2 2 0 0 1 2-2h13v3"/><path d="M3 7v10a2 2 0 0 0 2 2h16a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14" r="1"/></svg> Money · India<small>UPI, savings, income-tax basics</small></button>
       </div>
       <button class="nav-btn" id="nav-settings" type="button" aria-expanded="false"
         title="Settings — language, images, documents"
         aria-label="Settings">
-        <span aria-hidden="true">⚙</span> Settings
-        <span class="kbd" aria-hidden="true">⌘G</span></button>
+        <span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg></span> Settings
+        <span class="kbd" aria-hidden="true">Cmd G</span></button>
       <div class="side-panel" id="panel-settings" hidden>
         <h3>Settings</h3>
         <p class="helper">Sources are picked automatically from your
@@ -1134,14 +1482,14 @@ img,video,canvas,table,pre{max-width:100%}
 
   <main class="main" id="main-content" tabindex="-1">
     <div class="topbar">
-      <button class="menu-btn" id="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <button class="menu-btn" id="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
       <div class="top-agent" aria-label="Current agent">
         <span class="top-agent-name" id="top-agent-name">Auto</span>
         <span class="top-agent-sub" id="top-agent-sub">Auto-switches Knov / CodeMind / VisionMind / ResearchMind</span>
       </div>
       <div class="top-search">
         <div class="search-box">
-          <span aria-hidden="true">⌕</span>
+          <span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>
           <input type="text" id="global-search" placeholder="Search chats and documents…"
             title="Search chats and documents (Ctrl+K)"
             aria-label="Search chats and documents">
@@ -1151,12 +1499,12 @@ img,video,canvas,table,pre{max-width:100%}
           aria-label="Search results"></div>
       </div>
       <div class="spacer"></div>
-      <button class="btn ghost small" id="right-panel-toggle" type="button" aria-expanded="false" aria-controls="right-panel" title="Show models and stats panel">☰ Models</button>
+      <button class="btn ghost small" id="right-panel-toggle" type="button" aria-expanded="false" aria-controls="right-panel" title="Show models and stats panel"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg> Models</button>
       <button class="icon-btn" id="theme-btn" type="button"
-        title="Toggle light / dark theme" aria-label="Toggle light or dark theme">☾</button>
+        title="Toggle light / dark theme" aria-label="Toggle light or dark theme"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg></button>
       <button class="btn small" id="upload-doc-btn" type="button"
         title="Upload a document (CV, PDF, DOCX, text or image for OCR)"
-        aria-label="Upload Document">⬆ <span class="up-label">Upload Document</span></button>
+        aria-label="Upload Document"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg> <span class="up-label">Upload Document</span></button>
       <span class="pill off" id="ai-pill-top" title="Whether server AI generation is configured">
         <span class="dot"></span><span class="pill-text">AI: ready</span></span>
     </div>
@@ -1176,28 +1524,28 @@ img,video,canvas,table,pre{max-width:100%}
             <button class="card-btn" type="button" data-feature="analyze"
               title="Upload a document and get a summary with citations"
               aria-label="Analyze Document">
-              <span class="ci" aria-hidden="true">🗂</span>
+              <span class="ci" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
               <strong>Analyze Document</strong>
               <small>Upload a CV or PDF, get key points with citations</small>
             </button>
             <button class="card-btn" type="button" data-feature="chat-docs"
               title="Chat with your uploaded documents"
               aria-label="Chat with Documents">
-              <span class="ci" aria-hidden="true">💬</span>
+              <span class="ci" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg></span>
               <strong>Chat with Documents</strong>
               <small>Ask questions grounded in your uploads</small>
             </button>
             <button class="card-btn" type="button" data-feature="knowledge"
               title="Open your Library of uploaded documents"
               aria-label="My Library">
-              <span class="ci" aria-hidden="true">📚</span>
+              <span class="ci" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></span>
               <strong>My Library</strong>
               <small>Your uploaded documents, ready to ask against</small>
             </button>
             <button class="card-btn" type="button" data-feature="create"
               title="Create content — writing, code or an image prompt"
               aria-label="Create Content">
-              <span class="ci" aria-hidden="true">✎</span>
+              <span class="ci" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
               <strong>Create Content</strong>
               <small>Draft writing, code and ideas with AI</small>
             </button>
@@ -1210,7 +1558,7 @@ img,video,canvas,table,pre{max-width:100%}
         </div>
         <div class="right-panel-backdrop" id="right-panel-backdrop" hidden></div>
         <aside class="right-panel" id="right-panel" aria-label="Models and quick stats" aria-hidden="true" inert>
-          <div class="right-panel-head"><strong>Models &amp; Stats</strong><button class="icon-btn" id="right-panel-close" type="button" aria-label="Close models panel">✕</button></div>
+          <div class="right-panel-head"><strong>Models &amp; Stats</strong><button class="icon-btn" id="right-panel-close" type="button" aria-label="Close models panel"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
           <div class="dash-card">
             <h3>Powerful AI Models</h3>
             <label class="model-radio">
@@ -1277,7 +1625,7 @@ img,video,canvas,table,pre{max-width:100%}
         <div class="row" style="margin-bottom:14px">
           <button class="btn small" id="docs-upload-btn" type="button"
             title="Upload a CV, PDF, DOCX, text file or image for OCR"
-            aria-label="Upload a document">⬆ Upload Document</button>
+            aria-label="Upload a document"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg> Upload Document</button>
           <button class="btn ghost small" id="docs-chat-btn" type="button"
             title="Go to chat and ask about your documents"
             aria-label="Chat with documents">Chat with documents</button>
@@ -1321,12 +1669,12 @@ img,video,canvas,table,pre{max-width:100%}
         <h2 class="view-title" style="margin-top:22px">Discover</h2>
         <p class="view-sub">Explore world topics with one click.</p>
         <div class="feature-grid">
-          <button class="card-btn" type="button" data-discover="world" aria-label="Discover the world"><strong>🌍 World</strong><small>Countries, capitals, history, culture</small></button>
-          <button class="card-btn" type="button" data-discover="science" aria-label="Discover science"><strong>🔬 Science</strong><small>Space, physics, how things work</small></button>
-          <button class="card-btn" type="button" data-discover="history" aria-label="Discover history"><strong>🏛 History</strong><small>Empires, inventions, turning points</small></button>
-          <button class="card-btn" type="button" data-discover="india" aria-label="Discover India"><strong>🇮🇳 India</strong><small>States, festivals, ISRO, everyday life</small></button>
-          <button class="card-btn" type="button" data-discover="careers" aria-label="Discover careers"><strong>💼 Careers</strong><small>Resumes, interviews, skills</small></button>
-          <button class="card-btn" type="button" data-discover="money" aria-label="Discover money in India"><strong>₹ Money · India</strong><small>UPI, savings, income-tax basics</small></button>
+          <button class="card-btn" type="button" data-discover="world" aria-label="Discover the world"><strong><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg> World</strong><small>Countries, capitals, history, culture</small></button>
+          <button class="card-btn" type="button" data-discover="science" aria-label="Discover science"><strong><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 3h4M10 3v6l-5.5 9A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7.5 15h9"/></svg> Science</strong><small>Space, physics, how things work</small></button>
+          <button class="card-btn" type="button" data-discover="history" aria-label="Discover history"><strong><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 9 9-6 9 6M4 9v10M9 9v10M15 9v10M20 9v10M2 21h20M2 9h20"/></svg> History</strong><small>Empires, inventions, turning points</small></button>
+          <button class="card-btn" type="button" data-discover="india" aria-label="Discover India"><strong><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg> India</strong><small>States, festivals, ISRO, everyday life</small></button>
+          <button class="card-btn" type="button" data-discover="careers" aria-label="Discover careers"><strong><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg> Careers</strong><small>Resumes, interviews, skills</small></button>
+          <button class="card-btn" type="button" data-discover="money" aria-label="Discover money in India"><strong><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7a2 2 0 0 1 2-2h13v3"/><path d="M3 7v10a2 2 0 0 0 2 2h16a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14" r="1"/></svg> Money · India</strong><small>UPI, savings, income-tax basics</small></button>
         </div>
       </div>
     </section>
@@ -1406,12 +1754,98 @@ img,video,canvas,table,pre{max-width:100%}
     <section class="view" id="view-tools" aria-label="Tools" hidden>
       <div class="view-inner">
         <h2 class="view-title">Tools</h2>
-        <p class="view-sub">Document X-Ray · CV-to-Job Match · Exam Mode ·
-          Agent Team Poster · Memory Timeline. Paste text or use your
-          uploaded document.</p>
+        <div class="tools-hero">
+          <h3>What do you want to do?</h3>
+          <p id="tools-count-line">Describe it in your own words. Knov selects
+            the right backend tool, or browse every tool below.</p>
+        </div>
+
+        <div class="tools-composer" id="tools-composer">
+          <label class="sr-only" for="tools-prompt">Describe the tool task</label>
+          <textarea id="tools-prompt" rows="2"
+            placeholder="Merge these PDFs, resize an image to 800px, calculate EMI, convert CSV to JSON…"></textarea>
+          <div class="tools-composer-row">
+            <button class="tools-plus" id="tools-plus-btn" type="button"
+              aria-haspopup="menu" aria-expanded="false"
+              aria-controls="tools-cap-menu" aria-label="Add files or choose a capability">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <button class="tools-mode-pill" id="tools-mode-pill" type="button"
+              aria-label="Selected tool mode. Activate to browse tools">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
+              <span id="tools-mode-label">Auto tool</span>
+            </button>
+            <button class="tools-run" id="tools-route-run-btn" type="button">
+              Run tool
+            </button>
+          </div>
+          <div class="tools-cap-menu" id="tools-cap-menu" role="menu"
+            aria-label="Add or choose a capability" hidden></div>
+          <input id="tools-file-input" type="file" multiple hidden
+            aria-label="Choose files for the selected tool">
+        </div>
+        <div class="tools-attached" id="tools-attached" aria-live="polite"></div>
+        <p class="tools-status" id="tools-status" aria-live="polite"></p>
+
+        <div class="tools-searchbar">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <label class="sr-only" for="tools-search">Search all backend tools</label>
+          <input id="tools-search" type="search" autocomplete="off"
+            placeholder="Search tools — PDF, image, CSV, QR, EMI…">
+          <span class="tools-kbd" aria-hidden="true">Ctrl K</span>
+        </div>
+
+        <div class="tools-layout">
+          <nav class="tools-rail" id="tools-rail" aria-label="Tool categories"></nav>
+          <div class="tools-catalog" id="tools-catalog" aria-live="polite">
+            <div class="tools-empty">Loading backend tools…</div>
+          </div>
+          <aside class="tools-workspace" id="tools-workspace"
+            aria-label="Selected tool workspace">
+            <h3 id="tools-selected-name">Auto tool</h3>
+            <p class="helper" id="tools-selected-desc">
+              Write a prompt above, or select a tool from the list.
+              Files and text stay in memory for this request only.
+            </p>
+            <div class="tools-field">
+              <label>Files</label>
+              <button class="tools-drop" id="tools-drop-btn" type="button">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+                <span><strong>Add files</strong>
+                <small id="tools-file-hint">Up to 10 files · 10 MB each · 20 MB total</small></span>
+              </button>
+            </div>
+            <div class="tools-field">
+              <label for="tools-text">Text / data</label>
+              <textarea id="tools-text"
+                placeholder="Paste text, CSV, JSON, code or a URL…"></textarea>
+            </div>
+            <div class="tools-field">
+              <label for="tools-secondary">Second text (compare / CV / job)</label>
+              <textarea id="tools-secondary"
+                placeholder="Second version, job description, or other paired text…"></textarea>
+            </div>
+            <div class="tools-field">
+              <label for="tools-params">Options (JSON, optional)</label>
+              <textarea id="tools-params" spellcheck="false"
+                placeholder='{"pages":"1-3","angle":90}'></textarea>
+              <p class="helper" id="tools-params-hint" style="margin:7px 0 0"></p>
+            </div>
+            <button class="tools-run" id="tools-run-btn" type="button">
+              Run selected tool
+            </button>
+          </aside>
+        </div>
+
+        <section class="tools-result" id="tools-result" hidden
+          aria-label="Tool result" aria-live="polite"></section>
+
+        <h3 class="tools-studios-title">AI studios</h3>
+        <p class="tools-studios-sub">Agent-powered document, exam, poster,
+          team and timeline tools.</p>
         <div class="tool-grid">
           <div class="dash-card">
-            <h3>🔎 Document X-Ray</h3>
+            <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg> Document X-Ray</h3>
             <textarea id="xray-text" aria-label="Document text for X-Ray"
               placeholder="Paste document text…"></textarea>
             <div class="row" style="margin-top:8px">
@@ -1420,7 +1854,7 @@ img,video,canvas,table,pre{max-width:100%}
             <div class="tool-out" id="xray-out" aria-live="polite"></div>
           </div>
           <div class="dash-card">
-            <h3>🎯 CV-to-Job Match</h3>
+            <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg> CV-to-Job Match</h3>
             <textarea id="cv-text" aria-label="Your CV text"
               placeholder="Paste your CV text…"></textarea>
             <textarea id="job-text" aria-label="Job description text"
@@ -1431,7 +1865,7 @@ img,video,canvas,table,pre{max-width:100%}
             <div class="tool-out" id="cv-match-out" aria-live="polite"></div>
           </div>
           <div class="dash-card">
-            <h3>🎓 Exam Mode</h3>
+            <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5M22 9v5"/></svg> Exam Mode</h3>
             <textarea id="exam-text" aria-label="Notes for Exam Mode"
               placeholder="Paste notes / document text…"></textarea>
             <div class="row" style="margin-top:8px">
@@ -1440,7 +1874,7 @@ img,video,canvas,table,pre{max-width:100%}
             <div id="exam-out"></div>
           </div>
           <div class="dash-card">
-            <h3>🖼 Agent Team Poster</h3>
+            <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg> Agent Team Poster</h3>
             <p class="helper">Knov-1B writes the copy, VisionMind-1B
               generates the image.</p>
             <textarea id="poster-topic" aria-label="Poster topic"
@@ -1451,7 +1885,7 @@ img,video,canvas,table,pre{max-width:100%}
             <div class="tool-out" id="poster-out" aria-live="polite"></div>
           </div>
           <div class="dash-card">
-            <h3>🤝 Agent Team</h3>
+            <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 6.6M17.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg> Agent Team</h3>
             <p class="helper">ResearchMind + Knov + CodeMind +
               VisionMind collaborate on one task, step by step.</p>
             <textarea id="team-task" aria-label="Agent Team task"
@@ -1462,7 +1896,7 @@ img,video,canvas,table,pre{max-width:100%}
             <div class="tool-out" id="team-out" aria-live="polite"></div>
           </div>
           <div class="dash-card">
-            <h3>⚖ Compare Agents</h3>
+            <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v18M6 21h12M12 6H5m7 0h7M5 6l-2.5 6a3.5 3.5 0 0 0 5 0zM19 6l-2.5 6a3.5 3.5 0 0 0 5 0z"/></svg> Compare Agents</h3>
             <p class="helper">Same question, agents side by side,
               best Trust Panel highlighted.</p>
             <textarea id="compare-q" aria-label="Compare question"
@@ -1476,7 +1910,7 @@ img,video,canvas,table,pre{max-width:100%}
           <div class="dash-card"><h3>Invoice / Field Extractor</h3><p class="helper">Dates, amounts, invoice number, contacts and IDs from OCR or pasted text.</p><textarea id="fields-text" aria-label="Invoice text" placeholder="Paste invoice / receipt / OCR text…"></textarea><div class="row" style="margin-top:8px"><button class="btn small" id="fields-btn" type="button">Extract fields</button></div><div class="tool-out" id="fields-out" aria-live="polite"></div></div>
           <div class="dash-card"><h3>Table / CSV Analyzer</h3><p class="helper">Rows, columns, missing values, numeric totals/averages and top values.</p><textarea id="table-text" aria-label="CSV table" placeholder="name,marks\nAsha,90\nRavi,80"></textarea><div class="row" style="margin-top:8px"><button class="btn small" id="table-btn" type="button">Analyze table</button></div><div class="tool-out" id="table-out" aria-live="polite"></div></div>
           <div class="dash-card">
-            <h3>🕰 Memory Timeline</h3>
+            <h3><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg> Memory Timeline</h3>
             <p class="helper">Your memories, chats and documents in order.</p>
             <div class="row">
               <button class="btn small" id="timeline-btn" type="button">Load timeline</button>
@@ -1510,7 +1944,7 @@ img,video,canvas,table,pre{max-width:100%}
                 <button type="button" id="settings-lang-de" aria-pressed="false" aria-label="Settings language German">DE</button>
               </span>
               <button class="btn ghost small" id="settings-theme-btn" type="button"
-                title="Toggle light / dark theme" aria-label="Toggle theme in settings">☾ Theme</button>
+                title="Toggle light / dark theme" aria-label="Toggle theme in settings"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg> Theme</button>
             </div>
             <div class="row" style="margin-top:14px">
               <button class="btn ghost small" id="settings-clear-chats" type="button"
@@ -1610,7 +2044,7 @@ img,video,canvas,table,pre{max-width:100%}
             <select id="reply-language-quick" class="lang-select"
               aria-label="Reply language, Indian languages"
               title="Reply language — Auto replies in your prompt language, English by default">
-              <option value="auto" selected>🌐 Auto</option>
+              <option value="auto" selected><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg> Auto</option>
               <option value="en">English</option>
               <option value="hi">हिन्दी</option><option value="te">తెలుగు</option>
               <option value="ta">தமிழ்</option><option value="kn">ಕನ್ನಡ</option>
@@ -1625,30 +2059,30 @@ img,video,canvas,table,pre{max-width:100%}
         <div class="composer-chips" aria-label="Composer tools">
           <button class="chip" type="button" id="chip-attach"
             title="Attach a file — CV, PDF, DOCX or image for OCR"
-            aria-label="Attach File">📎 Attach File</button>
+            aria-label="Attach File"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21 12.5-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13 5a3.7 3.7 0 0 1 5.2 5.2l-8.2 8.2a1.8 1.8 0 0 1-2.6-2.6L14 9.2"/></svg> Attach File</button>
           <button class="chip" type="button" id="chip-web" aria-pressed="true"
             title="Images — include credited pictures in answers"
-            aria-label="Images toggle">🖼 Images</button>
+            aria-label="Images toggle"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg> Images</button>
           <button class="chip" type="button" id="chip-code" aria-pressed="false"
             title="Code Mode — lock to CodeMind-1B coding agent"
-            aria-label="Code Mode toggle">⌨ Code Mode</button>
+            aria-label="Code Mode toggle"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13 5l-2 14"/></svg> Code Mode</button>
           <button class="chip" type="button" id="chip-voice"
-            title="Voice input (browser speech recognition)" aria-label="Voice Input">🎙 Voice</button>
+            title="Voice input (browser speech recognition)" aria-label="Voice Input"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg> Voice</button>
           <button class="chip" type="button" id="chip-research" aria-pressed="false"
             title="Research Mode — lock to ResearchMind-1B evidence reports"
-            aria-label="Research Mode toggle">🔎 Research</button>
+            aria-label="Research Mode toggle"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg> Research</button>
           <button class="chip" type="button" id="chip-team" aria-pressed="false"
             title="Agent Team — all agents collaborate on your next message"
-            aria-label="Agent Team toggle">🤝 Agent Team</button>
+            aria-label="Agent Team toggle"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 6.6M17.5 14.5A6.5 6.5 0 0 1 21.5 20"/></svg> Agent Team</button>
           <button class="chip" type="button" id="chip-compare" aria-pressed="false"
             title="Compare — Knov vs ResearchMind side by side"
-            aria-label="Compare agents toggle">⚖ Compare</button>
+            aria-label="Compare agents toggle"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v18M6 21h12M12 6H5m7 0h7M5 6l-2.5 6a3.5 3.5 0 0 0 5 0zM19 6l-2.5 6a3.5 3.5 0 0 0 5 0z"/></svg> Compare</button>
           <button class="chip" type="button" id="chip-ab" aria-pressed="false"
             title="A/B Train — two answers, you choose the better one to train Knov"
-            aria-label="A/B training toggle">🆎 A/B Train</button>
+            aria-label="A/B training toggle"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v18M6 21h12M12 6H5m7 0h7M5 6l-2.5 6a3.5 3.5 0 0 0 5 0zM19 6l-2.5 6a3.5 3.5 0 0 0 5 0z"/></svg> A/B Train</button>
           <button class="chip" type="button" id="chip-image"
             title="Generate an image with VisionMind-1B — prefixes your prompt"
-            aria-label="Generate Image">🖼 Generate Image</button>
+            aria-label="Generate Image"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg> Generate Image</button>
         </div>
           </div>
           <div class="dash-card" id="answers-slot"></div>
@@ -1729,7 +2163,7 @@ img,video,canvas,table,pre{max-width:100%}
             <div class="composer-row">
             <button class="icon-btn" id="attach-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="attach-menu"
               title="Attach — upload a CV/PDF/DOCX, an image for OCR, or paste a job description"
-              aria-label="Attach or add a document">+</button>
+              aria-label="Attach or add a document"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
             <div class="menu" id="attach-menu" role="menu" aria-label="Attach or add" hidden>
               <button class="menu-item" type="button" role="menuitem" data-attach="doc"
                 title="Upload CV, PDF or DOCX"
@@ -1765,7 +2199,7 @@ img,video,canvas,table,pre{max-width:100%}
             <div class="model-wrap">
               <button class="model-pill" id="model-pill" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="model-menu"
                 title="Choose model — Auto, Knov-1B, CodeMind-1B, VisionMind-1B or ResearchMind-1B"
-                aria-label="Model selector, currently Auto">Auto · Knov-1B <span aria-hidden="true">▾</span></button>
+                aria-label="Model selector, currently Auto">Auto · Knov-1B <span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></span></button>
         <div class="menu" id="model-menu" role="menu" aria-label="Choose a model" hidden>
           <button class="menu-item" type="button" role="menuitemradio" aria-checked="true"
             data-model="auto"
@@ -1776,7 +2210,7 @@ img,video,canvas,table,pre{max-width:100%}
               <span class="mi-title">Auto</span>
               <span class="mi-sub">Switches agent automatically per message</span>
             </span>
-            <span class="check" aria-hidden="true">✓</span>
+            <span class="check" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 12.5 5 5L20 6.5"/></svg></span>
           </button>
           <button class="menu-item" type="button" role="menuitemradio" aria-checked="false"
             data-model="knov-1b"
@@ -1787,7 +2221,7 @@ img,video,canvas,table,pre{max-width:100%}
               <span class="mi-title">Knov-1B</span>
               <span class="mi-sub">Fast · documents + world knowledge</span>
             </span>
-            <span class="check" aria-hidden="true">✓</span>
+            <span class="check" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 12.5 5 5L20 6.5"/></svg></span>
           </button>
           <button class="menu-item" type="button" role="menuitemradio" aria-checked="false"
             data-model="codemind-1b"
@@ -1798,7 +2232,7 @@ img,video,canvas,table,pre{max-width:100%}
               <span class="mi-title">CodeMind-1B</span>
               <span class="mi-sub">Coding Agent · write, debug, explain code</span>
             </span>
-            <span class="check" aria-hidden="true">✓</span>
+            <span class="check" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 12.5 5 5L20 6.5"/></svg></span>
           </button>
           <button class="menu-item" type="button" role="menuitemradio" aria-checked="false"
             data-model="visionmind-1b"
@@ -1809,7 +2243,7 @@ img,video,canvas,table,pre{max-width:100%}
               <span class="mi-title">VisionMind-1B</span>
               <span class="mi-sub">Image Agent · generate pictures from text</span>
             </span>
-            <span class="check" aria-hidden="true">✓</span>
+            <span class="check" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 12.5 5 5L20 6.5"/></svg></span>
           </button>
           <button class="menu-item" type="button" role="menuitemradio" aria-checked="false"
             data-model="researchmind-1b"
@@ -1820,7 +2254,7 @@ img,video,canvas,table,pre{max-width:100%}
               <span class="mi-title">ResearchMind-1B</span>
               <span class="mi-sub">Research Agent · latest · compare · evidence</span>
             </span>
-            <span class="check" aria-hidden="true">✓</span>
+            <span class="check" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 12.5 5 5L20 6.5"/></svg></span>
           </button>
           <button class="menu-item" type="button" role="menuitemradio" aria-checked="false"
             data-model="deepseek"
@@ -1831,7 +2265,7 @@ img,video,canvas,table,pre{max-width:100%}
               <span class="mi-title">DeepSeek <span class="badge-soon">Third-party</span></span>
               <span class="mi-sub">Deep reasoning · HF / NVIDIA provider</span>
             </span>
-            <span class="check" aria-hidden="true">✓</span>
+            <span class="check" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 12.5 5 5L20 6.5"/></svg></span>
           </button>
           <button class="menu-item" type="button" role="menuitemradio" aria-checked="false"
             data-model="gpt-oss"
@@ -1842,7 +2276,7 @@ img,video,canvas,table,pre{max-width:100%}
               <span class="mi-title">gpt-oss-20b <span class="badge-soon">Third-party</span></span>
               <span class="mi-sub">OpenAI open-weight · not ChatGPT</span>
             </span>
-            <span class="check" aria-hidden="true">✓</span>
+            <span class="check" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 12.5 5 5L20 6.5"/></svg></span>
           </button>
           <button class="menu-item disabled" type="button" role="menuitemradio" aria-checked="false"
             aria-disabled="true" data-model="knov-2b"
@@ -1876,7 +2310,7 @@ img,video,canvas,table,pre{max-width:100%}
               title="Voice input (browser speech recognition)" aria-label="Voice input">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
             </button>
-            <button id="stop-btn" type="button" hidden title="Stop generation" aria-label="Stop generation">■</button>
+            <button id="stop-btn" type="button" hidden title="Stop generation" aria-label="Stop generation"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="1"/></svg></button>
             <button id="send-btn" type="submit"
               title="Send message (Enter)" aria-label="Send message">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>
@@ -1902,7 +2336,7 @@ img,video,canvas,table,pre{max-width:100%}
   aria-label="Sign in or create an account">
   <div class="modal">
     <button class="modal-close" id="auth-close" type="button"
-      title="Close" aria-label="Close sign in">×</button>
+      title="Close" aria-label="Close sign in"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <h2 id="auth-title">Welcome back</h2>
     <p class="helper">Sign in to sync chats, documents and memory across
       devices. Guests keep working with chats in this browser.</p>
@@ -1956,6 +2390,15 @@ catch (e) {
     removeItem:k=>{delete mem[k];}, clear:()=>{Object.keys(mem).forEach(k=>delete mem[k]);} };
   try { Object.defineProperty(window,"localStorage",{value:shim}); } catch (e2) {}
 }
+const ICON_PATHS={"home": '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>', "chat": '<path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/>', "folder": '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', "book": '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>', "bookmark": '<path d="M6 3h12v18l-6-4-6 4z"/>', "grid": '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>', "tool": '<path d="M14.7 6.3a4 4 0 0 0-5.4 5L3 17.6V21h3.4l6.3-6.3a4 4 0 0 0 5-5.4l-2.8 2.8-2.4-.6-.6-2.4z"/>', "settings": '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/>', "search": '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>', "image": '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m5 19 5-5 3 3 3-3 3 3"/>', "code": '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13 5l-2 14"/>', "palette": '<circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="15.5" cy="10" r="1"/><path d="M12 21c4 0 3-3 6-3a3 3 0 0 0 3-3"/>', "database": '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>', "users": '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 6.6M17.5 14.5A6.5 6.5 0 0 1 21.5 20"/>', "chart": '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>', "clock": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', "compass": '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>', "globe": '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/>', "flask": '<path d="M10 3h4M10 3v6l-5.5 9A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7.5 15h9"/>', "landmark": '<path d="m3 9 9-6 9 6M4 9v10M9 9v10M15 9v10M20 9v10M2 21h20M2 9h20"/>', "pin": '<path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>', "briefcase": '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>', "target": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>', "grad": '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5M22 9v5"/>', "scale": '<path d="M12 3v18M6 21h12M12 6H5m7 0h7M5 6l-2.5 6a3.5 3.5 0 0 0 5 0zM19 6l-2.5 6a3.5 3.5 0 0 0 5 0z"/>', "history": '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>', "moon": '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>', "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', "upload": '<path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>', "download": '<path d="M12 4v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/>', "paperclip": '<path d="m21 12.5-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13 5a3.7 3.7 0 0 1 5.2 5.2l-8.2 8.2a1.8 1.8 0 0 1-2.6-2.6L14 9.2"/>', "mic": '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', "sparkle": '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>', "thumbup": '<path d="M7 22V11H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h3l4-6c1.5 0 2.5 1 2.5 2.5L13 9h7a2 2 0 0 1 2 2.4l-1.2 7A2 2 0 0 1 18.8 20H7z"/>', "thumbdown": '<path d="M17 2v11h3a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1h-3l-4 6c-1.5 0-2.5-1-2.5-2.5L11 15H4a2 2 0 0 1-2-2.4l1.2-7A2 2 0 0 1 5.2 4H17z"/>', "volume": '<path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>', "refresh": '<path d="M20 12a8 8 0 1 1-2.3-5.6L20 8"/><path d="M20 3v5h-5"/>', "shield": '<path d="M12 3 5 5.5v5c0 4.8 3 8.2 7 10 4-1.8 7-5.2 7-10v-5z"/><path d="m9 12 2 2 4-4"/>', "lock": '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', "check": '<path d="m4 12.5 5 5L20 6.5"/>', "x": '<path d="M6 6l12 12M18 6 6 18"/>', "star": '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8z"/>', "play": '<path d="m7 4 13 8-13 8z"/>', "stop": '<rect x="6" y="6" width="12" height="12" rx="1"/>', "chev": '<path d="m6 9 6 6 6-6"/>', "plus": '<path d="M12 5v14M5 12h14"/>', "menu": '<path d="M4 6h16M4 12h16M4 18h16"/>', "edit": '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', "warn": '<path d="M12 3 2.5 20h19z"/><path d="M12 10v4m0 3h.01"/>', "external": '<path d="M14 4h6v6M20 4l-9 9M18 13v7H4V6h7"/>', "copy": '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'};
+function iconEl(name, cls){const s=document.createElementNS("http://www.w3.org/2000/svg","svg");
+s.setAttribute("viewBox","0 0 24 24");s.setAttribute("fill","none");s.setAttribute("stroke","currentColor");
+s.setAttribute("stroke-width","1.8");s.setAttribute("stroke-linecap","round");s.setAttribute("stroke-linejoin","round");
+s.setAttribute("aria-hidden","true");s.setAttribute("class",cls||"icon");
+const doc=new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">'+(ICON_PATHS[name]||"")+"</svg>","image/svg+xml");
+[...doc.documentElement.childNodes].forEach(n=>s.appendChild(document.importNode(n,true)));return s;}
+function iconLabel(name,label){const f=document.createDocumentFragment();f.append(iconEl(name),document.createTextNode(label));return f;}
+function setIconLabel(node,name,label){node.replaceChildren(iconEl(name),document.createTextNode(label));}
 let toastTimer = null;
 function toast(text, ok) {
   const t = document.getElementById("toast");
@@ -1997,10 +2440,10 @@ async function copyText(text) {
   }
 }
 function flashCopyLabel(btn, ok, restore) {
-  btn.textContent = ok ? "✓ Copied" : "Copy failed";
+  if(ok) setIconLabel(btn,"check","Copied"); else btn.textContent="Copy failed";
   announce(ok ? "Copied to clipboard" : "Copy failed");
   clearTimeout(btn._copyTimer);
-  btn._copyTimer = setTimeout(() => { btn.textContent = restore; }, 1600);
+  btn._copyTimer = setTimeout(() => { setIconLabel(btn,"copy",restore); }, 1600);
 }
 const $ = id => document.getElementById(id);
 const chat = $("chat"), chatInner = $("chat-inner"), q = $("q"),
@@ -2021,25 +2464,25 @@ let autoSwitch = localStorage.getItem("knov_auto_switch") !== null
 let agentMode = autoSwitch ? "auto" : selectedAgent;
 const AGENT_UI = {
   "auto": { name: "Auto", sub: "Auto-switches Knov / CodeMind / VisionMind / ResearchMind",
-            pill: "✦ Auto" },
+            pill: "Auto" },
   "knov-1b": { name: "Knov-1B",
             sub: "Fast · documents + world knowledge + chat",
-            pill: "✦ Knov-1B" },
+            pill: "Knov-1B" },
   "codemind-1b": { name: "CodeMind-1B",
             sub: "Coding Agent · coding only",
-            pill: "✦ CodeMind-1B" },
+            pill: "CodeMind-1B" },
   "visionmind-1b": { name: "VisionMind-1B",
             sub: "Image Agent · describe a picture",
-            pill: "✦ VisionMind-1B" },
+            pill: "VisionMind-1B" },
   "researchmind-1b": { name: "ResearchMind-1B",
             sub: "Research Agent · evidence reports",
-            pill: "✦ ResearchMind-1B" },
+            pill: "ResearchMind-1B" },
   "deepseek": { name: "DeepSeek (third-party)",
             sub: "Third-party · deep reasoning via HF / NVIDIA",
-            pill: "✦ DeepSeek" },
+            pill: "DeepSeek" },
   "gpt-oss": { name: "gpt-oss-20b (third-party)",
             sub: "Third-party · OpenAI open-weight, not ChatGPT",
-            pill: "✦ gpt-oss" }
+            pill: "gpt-oss" }
 };
 function agentPlaceholder() {
   if (!autoSwitch && selectedAgent === "codemind-1b")
@@ -2063,7 +2506,7 @@ function applyAgentMode() {
   const pill = $("model-pill");
   pill.replaceChildren(document.createTextNode(
     autoSwitch ? "Auto · " + sel.name + " " : sel.name + " "));
-  const chev = el("span", "", "▾");
+  const chev = iconEl("chev");
   chev.setAttribute("aria-hidden", "true");
   pill.appendChild(chev);
   pill.title = autoSwitch
@@ -2322,10 +2765,10 @@ async function refreshSources() {
     const all = el("option", "", "Auto — everything"); all.value = "";
     sel.appendChild(all);
     if (uploads.length) {
-      const mine = el("option", "", "★ My documents only"); mine.value = "__uploads__";
+      const mine = el("option", "", "My documents only"); mine.value = "__uploads__";
       sel.appendChild(mine);
       uploads.forEach(d => {
-        const o = el("option", "", "★ " + (d.title || d.source));
+        const o = el("option", "", d.title || d.source);
         o.value = d.source;
         sel.appendChild(o);
       });
@@ -2344,7 +2787,7 @@ function renderDocs() {
   box.replaceChildren();
   uploads.forEach(d => {
     const row = el("div", "doc");
-    row.appendChild(el("span", "", "★ " + d.source));
+    row.appendChild(el("span", "", d.source));
     /* passage counts are backend internals */
     box.appendChild(row);
   });
@@ -2424,9 +2867,9 @@ function loadScript(src) {
   return scriptCache[src];
 }
 async function ocrImage(image, label) {
-  uploadStatus("Loading OCR engine (Tesseract.js, English + German + Hindi + Telugu)… first use downloads it.");
+  uploadStatus("Loading OCR engine (Tesseract.js, all Knov languages)… first use downloads it.");
   await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
-  const worker = await Tesseract.createWorker("eng+deu+hin+tel", 1, {
+  const worker = await Tesseract.createWorker("eng+deu+hin+tel+tam+kan+mal+mar+ben+guj+pan+ori+urd+asm+san", 1, {
     logger: m => {
       if (m.status === "recognizing text") {
         setProgress(Math.round(m.progress * 100));
@@ -2647,15 +3090,34 @@ function renderChatList() {
   list.replaceChildren();
   const query = ($("chat-search").value || "").trim().toLowerCase();
   const pinned = pinnedChatIds();
+  let lastGroup = "";
+  const groupOf = c => {
+    if (pinned.has(c.id)) return "Pinned";
+    const day = 86400000, now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth(),
+      now.getDate()).getTime();
+    if (c.updated >= start) return "Today";
+    if (c.updated >= start - day) return "Yesterday";
+    if (c.updated >= start - 7 * day) return "Previous 7 days";
+    if (c.updated >= start - 30 * day) return "Previous 30 days";
+    return "Older";
+  };
   [...chats].sort((a, b) =>
       (pinned.has(b.id) - pinned.has(a.id)) || (b.updated - a.updated))
     .filter(c => !query || (c.title || "").toLowerCase().includes(query) ||
       (c.turns || []).some(t => String(t.content || "").toLowerCase().includes(query)))
     .forEach(c => {
+    if (!query) {
+      const group = groupOf(c);
+      if (group !== lastGroup) {
+        lastGroup = group;
+        list.appendChild(el("div", "chat-group-label", group));
+      }
+    }
     const isPinned = pinned.has(c.id);
     const row = el("div", "chat-row" + (c.id === activeChatId ? " active" : "") +
       (isPinned ? " pinned-row" : ""));
-    const ico = el("span", "chat-ico", "💬");
+    const ico = el("span", "chat-ico"); ico.appendChild(iconEl("chat"));
     ico.setAttribute("aria-hidden", "true");
     row.appendChild(ico);
     const open = el("button", "chat-open", c.title || "New chat");
@@ -2668,7 +3130,7 @@ function renderChatList() {
     del.title = "Delete this chat from this browser";
     del.setAttribute("aria-label", "Delete chat: " + (c.title || "New chat"));
     del.addEventListener("click", () => deleteChat(c.id));
-    const pin = el("button", "chat-pin" + (isPinned ? " pinned" : ""), isPinned ? "📌" : "☆");
+    const pin = el("button", "chat-pin" + (isPinned ? " pinned" : "")); pin.appendChild(iconEl(isPinned ? "pin" : "star"));
     pin.type = "button";
     pin.title = isPinned ? "Unpin chat" : "Pin chat";
     pin.setAttribute("aria-label", (isPinned ? "Unpin chat: " : "Pin chat: ") + (c.title || "New chat"));
@@ -2679,7 +3141,7 @@ function renderChatList() {
     row.appendChild(del);
     list.appendChild(row);
   });
-  const shown = list.children.length;
+  const shown = list.querySelectorAll(".chat-row").length;
   const note = $("chat-empty-note");
   note.hidden = shown > 0;
   note.textContent = query
@@ -2695,7 +3157,7 @@ function renderTurns() {
   const turns = historyTurns();
   showEmpty(!turns.length);
   turns.forEach(turn => {
-    if (turn.role === "user") chatInner.appendChild(el("div", "msg user", turn.content));
+    if (turn.role === "user") chatInner.appendChild(userMsgEl(turn.content));
     else {
       const shell = botShell(turn.content);
       chatInner.appendChild(shell.box);
@@ -2812,12 +3274,14 @@ document.querySelectorAll("[data-action]").forEach(card => {
 
 /* ---------- safe markdown (DOM nodes + textContent only) ---------- */
 function renderInline(parent, text) {
-  const re = /(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`\n]+`|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;
+  const re = /(\*\*[^*]+\*\*|~~[^~\n]+~~|\$[^$\n]+\$|\*[^*\n]+\*|`[^`\n]+`|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;
   let last = 0, m;
   while ((m = re.exec(text)) !== null) {
     if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
     const tok = m[0];
     if (tok.startsWith("**")) parent.appendChild(el("strong", "", tok.slice(2, -2)));
+    else if (tok.startsWith("~~")) parent.appendChild(el("del", "", tok.slice(2, -2)));
+    else if (tok.startsWith("$")) parent.appendChild(el("span", "math", tok.slice(1, -1)));
     else if (tok.startsWith("`")) parent.appendChild(el("code", "", tok.slice(1, -1)));
     else if (tok.startsWith("[")) {
       const close = tok.indexOf("](");
@@ -2930,9 +3394,9 @@ function codeBlock(code, langName) {
   });
   const runnable = ["javascript", "js", "html"].includes(langName);
   if (runnable) {
-    codeBtn("▶ Run", "Run in sandboxed preview", b => {
+    codeBtn("Run", "Run in sandboxed preview", b => {
       let frame = wrap.querySelector(".code-preview");
-      if (frame) { frame.remove(); b.textContent = "▶ Run"; return; }
+      if (frame) { frame.remove(); b.textContent = "Run"; return; }
       frame = document.createElement("iframe");
       frame.className = "code-preview";
       frame.title = "Sandboxed code preview";
@@ -2946,7 +3410,7 @@ function codeBlock(code, langName) {
           code.replace(/<\/script>/gi, "<\\/script>") +
           "\n<\/script></body></html>";
       wrap.appendChild(frame);
-      b.textContent = "■ Stop";
+      b.textContent = "Stop";
     });
   }
   head.appendChild(actions);
@@ -2978,7 +3442,12 @@ function renderMarkdown(container, text) {
   const lines = String(text || "").split("\n");
   let list = null, inCode = false, codeBuf = [], codeLang = "";
   const flushList = () => { list = null; };
-  lines.forEach(line => {
+  const cells = row => row.trim().replace(/^\||\|$/g, "")
+    .split("|").map(c => c.trim());
+  const isTableSep = row => /^\s*\|?[\s:|-]+\|?\s*$/.test(row) &&
+    row.includes("-") && row.includes("|");
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     if (line.trim().startsWith("```")) {
       if (inCode) {
         container.appendChild(codeBlock(codeBuf.join("\n"), codeLang));
@@ -2988,17 +3457,62 @@ function renderMarkdown(container, text) {
         codeLang = line.trim().slice(3).trim().split(/\s+/)[0]
           .replace(/[^a-zA-Z0-9+#-]/g, "").toLowerCase();
       }
-      return;
+      continue;
     }
-    if (inCode) { codeBuf.push(line); return; }
+    if (inCode) { codeBuf.push(line); continue; }
+    if (line.trim().startsWith("$$")) {
+      flushList();
+      let math = line.trim().slice(2);
+      if (!math.endsWith("$$")) {
+        const buf = [math];
+        while (++i < lines.length && !lines[i].trim().endsWith("$$"))
+          buf.push(lines[i]);
+        if (i < lines.length) buf.push(lines[i].trim().slice(0, -2));
+        math = buf.join("\n");
+      } else math = math.slice(0, -2);
+      container.appendChild(el("span", "math math-block", math.trim()));
+      continue;
+    }
+    if (line.includes("|") && i + 1 < lines.length &&
+        isTableSep(lines[i + 1])) {
+      flushList();
+      const wrap = el("div", "md-table-wrap");
+      const table = el("table");
+      const head = el("tr");
+      cells(line).forEach(c => {
+        const th = el("th"); renderInline(th, c); head.appendChild(th);
+      });
+      table.appendChild(head);
+      i += 2;
+      for (; i < lines.length && lines[i].includes("|") &&
+           lines[i].trim(); i++) {
+        const tr = el("tr");
+        cells(lines[i]).forEach(c => {
+          const td = el("td"); renderInline(td, c); tr.appendChild(td);
+        });
+        table.appendChild(tr);
+      }
+      i--;
+      wrap.appendChild(table);
+      container.appendChild(wrap);
+      continue;
+    }
     const heading = line.match(/^(#{1,4})\s+(.*)$/);
     const bullet = line.match(/^\s*[-*•]\s+(.*)$/);
     const numbered = line.match(/^\s*\d+[.)]\s+(.*)$/);
-    if (heading) {
+    const quote = line.match(/^\s*>\s?(.*)$/);
+    if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) {
+      flushList(); container.appendChild(el("hr"));
+    } else if (heading) {
       flushList();
       const h = el(heading[1].length <= 2 ? "h3" : "h4");
       renderInline(h, heading[2]);
       container.appendChild(h);
+    } else if (quote) {
+      flushList();
+      const bq = el("blockquote");
+      renderInline(bq, quote[1]);
+      container.appendChild(bq);
     } else if (bullet || numbered) {
       const tag = bullet ? "ul" : "ol";
       if (!list || list.tagName !== tag.toUpperCase()) {
@@ -3006,7 +3520,17 @@ function renderMarkdown(container, text) {
         container.appendChild(list);
       }
       const li = el("li");
-      renderInline(li, (bullet || numbered)[1]);
+      let content = (bullet || numbered)[1];
+      const task = content.match(/^\[( |x|X)\]\s+(.*)$/);
+      if (task) {
+        const box = document.createElement("input");
+        box.type = "checkbox"; box.className = "task-check";
+        box.checked = task[1].toLowerCase() === "x";
+        box.disabled = true;
+        li.appendChild(box);
+        content = task[2];
+      }
+      renderInline(li, content);
       list.appendChild(li);
     } else if (line.trim()) {
       flushList();
@@ -3014,16 +3538,31 @@ function renderMarkdown(container, text) {
       renderInline(para, line.trim());
       container.appendChild(para);
     } else flushList();
-  });
+  }
   if (inCode && codeBuf.length)
     container.appendChild(codeBlock(codeBuf.join("\n"), codeLang));
 }
 
 /* ---------- message rendering ---------- */
 function scrollChat() { chat.scrollTop = chat.scrollHeight; }
+function userMsgEl(t) {
+  const box = el("div", "msg user");
+  box.appendChild(el("span", "", t));
+  const edit = el("button", "user-edit"); edit.appendChild(iconEl("edit"));
+  edit.type = "button";
+  edit.title = "Edit and resend";
+  edit.setAttribute("aria-label", "Edit and resend this message");
+  edit.addEventListener("click", () => {
+    q.value = t;
+    autoGrow(); updateSend(); q.focus();
+    toast("Edit your message, then press Enter to resend.");
+  });
+  box.appendChild(edit);
+  return box;
+}
 function addUser(t) {
   showEmpty(false);
-  chatInner.appendChild(el("div", "msg user", t));
+  chatInner.appendChild(userMsgEl(t));
   scrollChat();
 }
 function addUserImage(file) {
@@ -3086,7 +3625,7 @@ function showImagePlaceholder(shell, prompt) {
   const card = el("div", "image-placeholder");
   card.setAttribute("role", "status");
   card.setAttribute("aria-label", "Preparing your image");
-  const shimmer = el("div", "ip-shimmer", "✦ VisionMind-1B");
+  const shimmer = el("div", "ip-shimmer", "VisionMind-1B");
   shimmer.setAttribute("aria-hidden", "true");
   card.appendChild(shimmer);
   const body = el("div", "ip-body");
@@ -3157,6 +3696,7 @@ function modeLabel(data) {
     return ["researchmind", data.label || "ResearchMind-1B research report"];
   if (data.mode === "general-ai") return ["general", data.label || "AI general answer — not from documents"];
   if (data.mode === "chat") return ["chat", "Chat"];
+  if (data.mode === "task") return ["task", data.label || "Knov task"];
   if (data.mode === "error") return ["error", "Error"];
   return ["extractive", "Extractive answer · documents"];
 }
@@ -3193,7 +3733,7 @@ function addGallery(col, images, kind) {
       cap.appendChild(src);
     }
     if (kind === "generated" && fullUrl) {
-      const dl = el("a", "dl", "⬇ Download image");
+      const dl = el("a", "dl", "Download image");
       dl.href = fullUrl;
       dl.download = "visionmind-generated.png";
       dl.target = "_blank"; dl.rel = "noopener noreferrer";
@@ -3214,7 +3754,7 @@ function trustPanelEl(panel) {
   const box = el("div", "trust-panel level-" + (panel.level || "general"));
   box.setAttribute("aria-label", "Trust Panel");
   const head = el("div", "trust-head");
-  head.appendChild(el("span", "", "🛡 Trust Panel"));
+  head.appendChild(el("span", "", "Trust Panel"));
   head.appendChild(el("span", "", panel.summary || ""));
   box.appendChild(head);
   if (panel.verdict)
@@ -3227,7 +3767,7 @@ function trustPanelEl(panel) {
     grounding: "Document grounding", relevance: "Relevance",
     instruction_compliance: "Instruction compliance",
     language: "Language", script: "Script", context: "Context"};
-  const marks = {pass: "✓", fail: "✗", unknown: "—"};
+  const marks = {pass: "Pass", fail: "Fail", unknown: "Unknown"};
   if (panel.metrics) {
     const list = el("div", "trust-metrics");
     Object.keys(labels).forEach(k => {
@@ -3271,7 +3811,7 @@ async function exportAnswer(format, data, question, btn) {
     a.download = ex.filename;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    btn.textContent = "✓ Exported";
+    btn.textContent = "Exported";
   } catch (e) { btn.textContent = "Export failed"; }
 }
 
@@ -3295,7 +3835,7 @@ function showFeedbackReasons(col, kind, question, data) {
       postFeedback({ rating: kind, reason: code, question: question || "",
         answer: data.answer || "", agent: data.active_agent || "" });
       row.replaceChildren(el("span", "fr-label",
-        "✓ Saved — used to train Knov."));
+        "Saved — used to train Knov."));
     });
     row.appendChild(b);
   });
@@ -3329,7 +3869,7 @@ async function askAB(question) {
     card.appendChild(el("h4", "", label));
     const body = el("div"); renderMarkdown(body, mine.answer || "");
     card.appendChild(body);
-    const choose = el("button", "ab-choose", "✓ Choose " + label);
+    const choose = el("button", "ab-choose", "Choose " + label);
     choose.type = "button";
     choose.addEventListener("click", () => {
       grid.querySelectorAll(".ab-card").forEach(c => c.classList.remove("chosen"));
@@ -3338,7 +3878,7 @@ async function askAB(question) {
         headers: { "Content-Type": "application/json", "X-Knov-Request": "1" },
         body: JSON.stringify({ prompt: question,
           chosen: mine.answer || "", rejected: other.answer || "" }) })
-        .then(() => toast("✓ Saved as training preference pair."))
+        .then(() => toast("Saved as training preference pair."))
         .catch(() => toast("Could not save choice.", false));
     });
     card.appendChild(choose);
@@ -3348,6 +3888,7 @@ async function askAB(question) {
   scrollChat();
 }
 function finalizeBot(shell, data, question, sourceOverride) {
+  shell.box.classList.remove("streaming");
   clearImagePlaceholder(shell);
   clearShellStatus(shell);
   const col = shell.col;
@@ -3410,17 +3951,17 @@ function finalizeBot(shell, data, question, sourceOverride) {
     badge.title = ts.verdict + " · sources: " + ts.source_count +
       " · citations: " + ts.citation_count +
       (ts.contradictions && ts.contradictions.length
-        ? " · ⚠ " + ts.contradictions.join(" ") : "") +
+        ? " · Warning: " + ts.contradictions.join(" ") : "") +
       " · " + ts.method;
     meta.appendChild(badge);
   }
   if (data.privacy_mode)
     meta.appendChild(el("span", "route-chip privacy-on",
-      "🔒 Privacy Mode — not saved"));
+      "Privacy Mode — not saved"));
   col.appendChild(meta);
   if (data.personalization && data.personalization.banner)
     col.appendChild(el("div", "personal-banner",
-      "✨ " + data.personalization.banner));
+      data.personalization.banner));
   const panelEl = trustPanelEl(data.trust_panel);
   if (panelEl) col.appendChild(panelEl);
   addGallery(col, data.generated_images, "generated");
@@ -3441,7 +3982,7 @@ function finalizeBot(shell, data, question, sourceOverride) {
       const sub = [domain || c.source, c.heading].filter(Boolean).join(" · ");
       if (sub) main.appendChild(el("div", "source-domain", sub));
       if (c.url && /^https?:\/\//i.test(c.url)) {
-        const a = el("a", "source-open", "Open source ↗");
+        const a = el("a", "source-open", "Open source");
         a.href = c.url; a.target = "_blank";
         a.rel = "noopener noreferrer";
         main.appendChild(a);
@@ -3482,9 +4023,9 @@ function finalizeBot(shell, data, question, sourceOverride) {
   let feedback = {};
   try { feedback = JSON.parse(localStorage.getItem(feedbackKey) || "{}"); } catch (e) {}
   const fbId = (question || "") + "|" + String(data.answer || "").slice(0, 80);
-  [["like", "👍", "Like this answer"], ["dislike", "👎", "Dislike this answer"]]
+  [["like", "thumbup", "Like this answer"], ["dislike", "thumbdown", "Dislike this answer"]]
     .forEach(([kind, glyph, label]) => {
-      const b = el("button", "", glyph);
+      const b = el("button", ""); b.appendChild(iconEl(glyph));
       b.type = "button";
       b.title = label;
       b.setAttribute("aria-label", label);
@@ -3501,16 +4042,16 @@ function finalizeBot(shell, data, question, sourceOverride) {
       iconActions.appendChild(b);
     });
   const actions = iconActions;
-  const copyBtn = el("button", "", "⧉ Copy");
+  const copyBtn = el("button", ""); setIconLabel(copyBtn,"copy","Copy");
   copyBtn.type = "button";
   copyBtn.title = "Copy this answer to the clipboard";
   copyBtn.setAttribute("aria-label", "Copy answer");
   copyBtn.addEventListener("click", async () => {
     flashCopyLabel(copyBtn,
-      await copyText(data.answer_full || data.answer), "⧉ Copy");
+      await copyText(data.answer_full || data.answer), "Copy");
   });
   actions.appendChild(copyBtn);
-  const ttsBtn = el("button", "", "🔊 Listen");
+  const ttsBtn = el("button", ""); setIconLabel(ttsBtn,"volume","Listen");
   ttsBtn.type = "button";
   ttsBtn.title = "Read this answer aloud";
   ttsBtn.setAttribute("aria-label", "Listen to answer");
@@ -3526,22 +4067,38 @@ function finalizeBot(shell, data, question, sourceOverride) {
   });
   actions.appendChild(ttsBtn);
   if (question) {
-    const regen = el("button", "", "↻ Regenerate");
+    const regen = el("button", ""); setIconLabel(regen,"refresh","Regenerate");
     regen.type = "button";
     regen.title = "Ask the same question again";
     regen.setAttribute("aria-label", "Regenerate answer");
     regen.addEventListener("click", () => ask(question, sourceOverride, true));
     actions.appendChild(regen);
   }
-  [["markdown", "⬇ MD"], ["pdf", "⬇ PDF"],
-   ["share_card", "⬇ Share card"]].forEach(([fmt, label]) => {
-    const b = el("button", "", label);
+  [["markdown", "MD"], ["pdf", "PDF"],
+   ["share_card", "Share card"]].forEach(([fmt, label]) => {
+    const b = el("button", ""); setIconLabel(b,"download",label);
     b.type = "button";
     b.title = "Export this answer as " + fmt.replace("_", " ");
     b.setAttribute("aria-label", "Export answer as " + fmt);
     b.addEventListener("click", () => exportAnswer(fmt, data, question, b));
     actions.appendChild(b);
   });
+  if (data.download && data.download.content_base64) {
+    const dl = el("button", "");
+    setIconLabel(dl, "download", data.download.filename || "Download");
+    dl.type = "button";
+    dl.title = "Download the file created by the backend tool";
+    dl.setAttribute("aria-label", "Download tool result file");
+    dl.addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.href = base64Download(data.download);
+      a.download = data.download.filename || "knov-tool-output";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    });
+    actions.appendChild(dl);
+  }
   col.appendChild(actions);
   if (data.mode !== "error") {
     const follow = el("div", "followups");
@@ -3554,7 +4111,10 @@ function finalizeBot(shell, data, question, sourceOverride) {
       chip.type = "button";
       chip.title = "Follow-up: " + t;
       chip.setAttribute("aria-label", "Follow-up question: " + t);
-      chip.addEventListener("click", () => ask(t));
+      chip.addEventListener("click", () => {
+        if (t === "Open Tools") { showView("tools"); return; }
+        ask(t);
+      });
       follow.appendChild(chip);
     });
     col.appendChild(follow);
@@ -3581,8 +4141,8 @@ async function askTeamOrCompare(question) {
   const nameEl = shell.col.querySelector(".bot-name");
   if (nameEl) nameEl.textContent = teamMode ? "Agent Team" : "Compare Agents";
   shell.bodyEl.appendChild(el("div", "helper", teamMode
-    ? "🤝 ResearchMind → Knov → CodeMind → VisionMind working…"
-    : "⚖ Asking agents side by side…"));
+    ? "ResearchMind → Knov → CodeMind → VisionMind working…"
+    : "Asking agents side by side…"));
   chatInner.appendChild(shell.box);
   if (isImageGenRequest(question)) showImagePlaceholder(shell, question);
   scrollChat();
@@ -3762,6 +4322,7 @@ async function askInner(question, sourceOverride, isRegenerate) {
         } else if (event === "delta") {
           clearShellStatus(shell);
           streamedText += data.text || "";
+          shell.box.classList.add("streaming");
           renderMarkdown(shell.bodyEl, streamedText);
           scrollChat();
         } else if (event === "done") {
@@ -4074,6 +4635,8 @@ function showView(name, opts) {
   if (name === "knowledge") renderKnowledge();
   if (name === "projects") renderProjects();
   if (name === "settings") { renderMemory(); syncSettingsSourceOptions(); }
+  if (name === "tools" && typeof loadBackendTools === "function")
+    loadBackendTools();
   if (name === "home") { renderRecent(); updateStatsUI(); }
   if (!(opts && opts.noFocus)) {
     const sec = name === "chat" ? null : $("view-" + name);
@@ -4104,7 +4667,7 @@ $("docs-chat-btn").addEventListener("click", () => { showView("chat"); q.focus()
 /* theme (dark default, moon toggles light) */
 function applyTheme(light) {
   document.body.classList.toggle("light", !!light);
-  $("theme-btn").textContent = light ? "☀" : "☾";
+  $("theme-btn").replaceChildren(iconEl(light ? "sun" : "moon"));
   localStorage.setItem("knov_theme", light ? "light" : "dark");
 }
 function toggleTheme() {
@@ -4379,13 +4942,13 @@ function renderDocumentsView() {
           currentUser ? null : "__uploads__"));
     row.appendChild(askBtn);
     const actions = el("div", "doc-actions");
-    [["🖼 Poster", "Make a poster from the document " + docName(d) +
+    [["Poster", "Make a poster from the document " + docName(d) +
         ": headline, key points and a generated image."],
-     ["🎓 Exam", "Make exam flashcards and a quiz from the document " +
+     ["Exam", "Make exam flashcards and a quiz from the document " +
         docName(d) + "."],
-     ["🎯 CV Match", "Match my CV document " + docName(d) +
+     ["CV Match", "Match my CV document " + docName(d) +
         " against a job I am applying for and list missing skills."],
-     ["🔎 X-Ray", "X-Ray the document " + docName(d) +
+     ["X-Ray", "X-Ray the document " + docName(d) +
         ": summary, dates, risks and missing items."]
     ].forEach(([label, prompt]) => {
       const b = el("button", "chip", label);
@@ -4571,11 +5134,11 @@ function syncSettingsSourceOptions() {
   const all = el("option", "", "Auto — everything"); all.value = "";
   sel.appendChild(all);
   if (uploads.length || serverDocuments.length) {
-    const mine = el("option", "", "★ My documents only");
+    const mine = el("option", "", "My documents only");
     mine.value = "__uploads__";
     sel.appendChild(mine);
     uploads.forEach(d => {
-      const o = el("option", "", "★ " + (d.title || d.source));
+      const o = el("option", "", d.title || d.source);
       o.value = d.source;
       sel.appendChild(o);
     });
@@ -5002,7 +5565,7 @@ function renderExam() {
     });
     out.appendChild(box);
     const nav = el("div", "row");
-    [["← Prev", -1], ["Know it ✓", 1], ["Next →", 1]].forEach(([label, d]) => {
+    [["Prev", -1], ["Know it", 1], ["Next", 1]].forEach(([label, d]) => {
       const b = el("button", "btn ghost small", label);
       b.type = "button";
       b.addEventListener("click", () => {
@@ -5036,7 +5599,7 @@ function renderExam() {
       b.addEventListener("click", () => {
         examState.answered += 1;
         if (opt === qz.answer) examState.score += 1;
-        b.textContent = opt + (opt === qz.answer ? " ✓" : " ✗");
+        b.textContent = opt + (opt === qz.answer ? " (correct)" : " (incorrect)");
         b.disabled = true;
         const score = $("exam-score");
         if (score) score.textContent = "Quiz score: " +
@@ -5073,7 +5636,7 @@ $("poster-btn").addEventListener("click", () =>
         img.alt = "VisionMind-1B poster image for " + p.headline;
         img.style.maxWidth = "100%";
         out.appendChild(img);
-        const dl = el("a", "dl", "⬇ Download poster image");
+        const dl = el("a", "dl", "Download poster image");
         dl.href = p.image.url;
         dl.download = "visionmind-poster.png";
         out.appendChild(dl);
@@ -5108,6 +5671,471 @@ $("timeline-btn").addEventListener("click", async () => {
       : (data.note || "No events yet.");
   } catch (e) { out.textContent = "Error: " + e.message; }
 });
+
+/* ---------- v15.2: 100+ backend tools ----------
+   Composer-first prompt routing, + capability menu, mode pill,
+   category icon rail, command-palette search and grouped rows.
+   Catalog/results are rendered with textContent only. */
+const backendToolsState = {
+  loaded: false, loading: false, tools: [], categories: {},
+  category: "All", query: "", selected: null, files: [],
+  lastResult: null, lastDownloadUrl: null
+};
+const TOOL_CATEGORY_ICONS = {
+  "All": "grid",
+  "PDF & Documents": "book",
+  "Image": "image",
+  "Text": "edit",
+  "Data": "database",
+  "Code & Developer": "code",
+  "Web": "globe",
+  "Productivity & Finance": "chart"
+};
+function toolsStatus(text, isError) {
+  const node = $("tools-status");
+  if (!node) return;
+  node.textContent = text || "";
+  node.className = "tools-status" + (isError ? " err" : "");
+}
+function toolById(id) {
+  return backendToolsState.tools.find(t => t.id === id) || null;
+}
+function renderToolsRail() {
+  const rail = $("tools-rail");
+  if (!rail) return;
+  rail.replaceChildren();
+  const entries = [["All", backendToolsState.tools.length]]
+    .concat(Object.entries(backendToolsState.categories));
+  entries.forEach(([name, count]) => {
+    const btn = el("button", name === backendToolsState.category ? "active" : "");
+    btn.type = "button";
+    btn.setAttribute("aria-pressed",
+      String(name === backendToolsState.category));
+    btn.appendChild(iconEl(TOOL_CATEGORY_ICONS[name] || "tool"));
+    btn.appendChild(el("span", "", name));
+    btn.appendChild(el("small", "", String(count)));
+    btn.addEventListener("click", () => {
+      backendToolsState.category = name;
+      renderToolsRail();
+      renderToolsCatalog();
+    });
+    rail.appendChild(btn);
+  });
+}
+function filteredBackendTools() {
+  const query = backendToolsState.query.trim().toLowerCase();
+  return backendToolsState.tools.filter(tool => {
+    if (backendToolsState.category !== "All" &&
+        tool.category !== backendToolsState.category) return false;
+    if (!query) return true;
+    const haystack = [tool.name, tool.category, tool.description,
+      tool.id, (tool.keywords || []).join(" "),
+      tool.params_hint || ""].join(" ").toLowerCase();
+    return query.split(/\s+/).every(word => haystack.includes(word));
+  });
+}
+function renderToolsCatalog() {
+  const catalog = $("tools-catalog");
+  if (!catalog) return;
+  catalog.replaceChildren();
+  const tools = filteredBackendTools();
+  if (!tools.length) {
+    catalog.appendChild(el("div", "tools-empty",
+      backendToolsState.loaded
+        ? "No tools match that search. Try PDF, image, CSV, QR or EMI."
+        : "Loading backend tools…"));
+    return;
+  }
+  const groups = new Map();
+  tools.forEach(tool => {
+    if (!groups.has(tool.category)) groups.set(tool.category, []);
+    groups.get(tool.category).push(tool);
+  });
+  groups.forEach((items, category) => {
+    const group = el("section", "tools-group");
+    group.appendChild(el("h3", "", category + " · " + items.length));
+    const rows = el("div", "tools-rows");
+    items.forEach(tool => {
+      const row = el("button", "tool-row" +
+        (backendToolsState.selected &&
+         backendToolsState.selected.id === tool.id ? " active" : ""));
+      row.type = "button";
+      row.setAttribute("aria-label", "Select " + tool.name);
+      const ico = el("span", "tool-ico");
+      ico.appendChild(iconEl(tool.icon || TOOL_CATEGORY_ICONS[category] || "tool"));
+      row.appendChild(ico);
+      const main = el("span", "tool-row-main");
+      main.appendChild(el("strong", "", tool.name));
+      main.appendChild(el("small", "", tool.description));
+      row.appendChild(main);
+      row.appendChild(el("span", "tool-row-meta",
+        tool.available === false
+          ? "Needs " + (tool.dependency || "dependency")
+          : (tool.requires && tool.requires.length
+              ? "Needs " + tool.requires.join(" + ")
+              : "Ready")));
+      const chev = el("span", "chev");
+      chev.appendChild(iconEl("chev"));
+      row.appendChild(chev);
+      row.addEventListener("click", () => selectBackendTool(tool, true));
+      rows.appendChild(row);
+    });
+    group.appendChild(rows);
+    catalog.appendChild(group);
+  });
+}
+function selectBackendTool(tool, focusWorkspace) {
+  backendToolsState.selected = tool || null;
+  $("tools-mode-label").textContent = tool ? tool.name : "Auto tool";
+  $("tools-selected-name").textContent = tool ? tool.name : "Auto tool";
+  $("tools-selected-desc").textContent = tool
+    ? tool.description + (tool.available === false
+        ? " This server is missing the " + (tool.dependency || "required") +
+          " dependency, so it will report that honestly instead of faking a result."
+        : "")
+    : "Write a prompt above, or select a tool from the list. " +
+      "Files and text stay in memory for this request only.";
+  $("tools-params-hint").textContent = tool && tool.params_hint
+    ? "Hint: " + tool.params_hint : "";
+  $("tools-run-btn").textContent = tool
+    ? "Run " + tool.name : "Run selected tool";
+  renderToolsCatalog();
+  if (focusWorkspace && window.innerWidth <= 1080) {
+    $("tools-workspace").scrollIntoView({
+      behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+  }
+}
+function renderToolsCapMenu() {
+  const menu = $("tools-cap-menu");
+  if (!menu) return;
+  menu.replaceChildren();
+  function item(icon, title, sub, action) {
+    const btn = el("button", "tools-cap-item");
+    btn.type = "button";
+    btn.setAttribute("role", "menuitem");
+    btn.appendChild(iconEl(icon));
+    const main = el("span", "");
+    main.appendChild(el("strong", "", title));
+    main.appendChild(el("small", "", sub));
+    btn.appendChild(main);
+    btn.addEventListener("click", () => {
+      closeToolsCapMenu();
+      action();
+    });
+    menu.appendChild(btn);
+  }
+  item("upload", "Add files", "PDFs, images, CSV, DOCX, ZIP and more",
+    () => $("tools-file-input").click());
+  item("edit", "Paste text or data", "Use the text fields in the workspace",
+    () => $("tools-text").focus());
+  item("search", "Search all tools", "Command-palette search across the catalog",
+    () => $("tools-search").focus());
+  item("sparkle", "Auto tool", "Let the prompt choose the backend tool",
+    () => { selectBackendTool(null, false); $("tools-prompt").focus(); });
+  menu.appendChild(el("div", "tools-cap-label", "Categories"));
+  Object.keys(backendToolsState.categories).forEach(category => {
+    item(TOOL_CATEGORY_ICONS[category] || "tool", category,
+      backendToolsState.categories[category] + " backend tools",
+      () => {
+        backendToolsState.category = category;
+        renderToolsRail();
+        renderToolsCatalog();
+        $("tools-search").focus();
+      });
+  });
+}
+function closeToolsCapMenu() {
+  const menu = $("tools-cap-menu"), btn = $("tools-plus-btn");
+  if (menu) menu.hidden = true;
+  if (btn) btn.setAttribute("aria-expanded", "false");
+}
+async function loadBackendTools() {
+  if (backendToolsState.loaded || backendToolsState.loading) return;
+  backendToolsState.loading = true;
+  try {
+    const data = await apiFetch("/api/tools");
+    backendToolsState.tools = Array.isArray(data.tools) ? data.tools : [];
+    backendToolsState.categories = data.categories || {};
+    backendToolsState.loaded = true;
+    const count = data.count || backendToolsState.tools.length;
+    $("tools-count-line").textContent =
+      count + " real backend tools. Describe what you want in your own " +
+      "words — Knov selects the right tool — or browse below.";
+    toolsStatus("");
+    renderToolsRail();
+    renderToolsCatalog();
+    renderToolsCapMenu();
+  } catch (e) {
+    toolsStatus("Could not load the tool catalog: " +
+      (e.message || "request failed"), true);
+    const catalog = $("tools-catalog");
+    if (catalog) {
+      catalog.replaceChildren(el("div", "tools-empty",
+        "Tool catalog unavailable right now. Please reload and try again."));
+    }
+  } finally {
+    backendToolsState.loading = false;
+  }
+}
+function renderAttachedToolFiles() {
+  const box = $("tools-attached");
+  if (!box) return;
+  box.replaceChildren();
+  backendToolsState.files.forEach((file, index) => {
+    const chip = el("span", "tools-file-chip");
+    chip.appendChild(iconEl("paperclip"));
+    chip.appendChild(el("span", "",
+      file.name + " · " + Math.max(1, Math.round(file.size / 1024)) + " KB"));
+    const remove = el("button", "");
+    remove.type = "button";
+    remove.setAttribute("aria-label", "Remove " + file.name);
+    remove.appendChild(iconEl("x"));
+    remove.addEventListener("click", () => {
+      backendToolsState.files.splice(index, 1);
+      renderAttachedToolFiles();
+    });
+    chip.appendChild(remove);
+    box.appendChild(chip);
+  });
+}
+function addToolFiles(fileList) {
+  const incoming = Array.from(fileList || []);
+  if (!incoming.length) return;
+  const combined = backendToolsState.files.concat(incoming);
+  if (combined.length > 10) {
+    toolsStatus("Choose at most 10 files.", true);
+    return;
+  }
+  const tooBig = combined.find(f => f.size > 10 * 1024 * 1024);
+  if (tooBig) {
+    toolsStatus(tooBig.name + " is larger than 10 MB.", true);
+    return;
+  }
+  const total = combined.reduce((sum, f) => sum + f.size, 0);
+  if (total > 20 * 1024 * 1024) {
+    toolsStatus("Files total more than 20 MB. Remove some files first.", true);
+    return;
+  }
+  backendToolsState.files = combined;
+  toolsStatus("");
+  renderAttachedToolFiles();
+}
+function fileToToolPayload(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read " + file.name));
+    reader.onload = () => {
+      const value = String(reader.result || "");
+      resolve({
+        filename: file.name,
+        mime: file.type || "application/octet-stream",
+        content_base64: value.includes(",") ? value.split(",", 2)[1] : value
+      });
+    };
+    reader.readAsDataURL(file);
+  });
+}
+function parseToolParams(extra) {
+  const raw = $("tools-params").value.trim();
+  let params = {};
+  if (raw) {
+    try { params = JSON.parse(raw); }
+    catch (e) { throw new Error("Options must be valid JSON, for example {\"pages\":\"1-3\"}."); }
+    if (!params || typeof params !== "object" || Array.isArray(params))
+      throw new Error("Options JSON must be an object.");
+  }
+  return Object.assign({}, extra || {}, params);
+}
+function base64Download(file) {
+  const binary = atob(file.content_base64 || "");
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  const blob = new Blob([bytes],
+    { type: file.mime || "application/octet-stream" });
+  if (backendToolsState.lastDownloadUrl)
+    URL.revokeObjectURL(backendToolsState.lastDownloadUrl);
+  backendToolsState.lastDownloadUrl = URL.createObjectURL(blob);
+  return backendToolsState.lastDownloadUrl;
+}
+function renderToolResult(result, route) {
+  const box = $("tools-result");
+  if (!box) return;
+  backendToolsState.lastResult = result;
+  box.replaceChildren();
+  box.hidden = false;
+  const tool = result.tool || {};
+  const head = el("div", "tools-result-head");
+  head.appendChild(el("h3", "", tool.name || "Tool result"));
+  const actions = el("div", "tools-quiet-actions");
+  const copy = el("button", "");
+  copy.type = "button";
+  setIconLabel(copy, "copy", "Copy");
+  copy.addEventListener("click", async () => {
+    const ok = await copyText(result.text ||
+      JSON.stringify(result.data || {}, null, 2));
+    toast(ok ? "Result copied." : "Copy failed.", ok);
+  });
+  actions.appendChild(copy);
+  const clear = el("button", "");
+  clear.type = "button";
+  setIconLabel(clear, "x", "Clear");
+  clear.addEventListener("click", () => { box.hidden = true; });
+  actions.appendChild(clear);
+  head.appendChild(actions);
+  box.appendChild(head);
+  const meta = [];
+  if (route && route.reason) meta.push(route.reason);
+  if (result.method) meta.push(result.method);
+  if (result.warnings && result.warnings.length)
+    meta.push("Warnings: " + result.warnings.join("; "));
+  if (meta.length) box.appendChild(el("p", "tools-result-meta", meta.join(" · ")));
+  if (result.text) box.appendChild(el("p", "tools-result-text", result.text));
+  if (result.data !== null && result.data !== undefined) {
+    const code = el("div", "tools-code");
+    const codeHead = el("div", "tools-code-head");
+    codeHead.appendChild(el("span", "", "Structured result"));
+    const copyData = el("button", "");
+    copyData.type = "button";
+    setIconLabel(copyData, "copy", "Copy");
+    copyData.addEventListener("click", async () => {
+      const ok = await copyText(JSON.stringify(result.data, null, 2));
+      toast(ok ? "Data copied." : "Copy failed.", ok);
+    });
+    const wrap = el("button", "");
+    wrap.type = "button";
+    wrap.textContent = "Wrap";
+    wrap.setAttribute("aria-pressed", "false");
+    wrap.addEventListener("click", () => {
+      code.classList.toggle("wrap");
+      wrap.setAttribute("aria-pressed",
+        String(code.classList.contains("wrap")));
+    });
+    codeHead.appendChild(copyData);
+    codeHead.appendChild(wrap);
+    code.appendChild(codeHead);
+    code.appendChild(el("pre", "", JSON.stringify(result.data, null, 2)));
+    box.appendChild(code);
+  }
+  if (result.file && result.file.content_base64) {
+    const link = el("a", "tools-download");
+    link.href = base64Download(result.file);
+    link.download = result.file.filename || "knov-tool-output";
+    link.appendChild(iconEl("download"));
+    link.appendChild(document.createTextNode(
+      "Download " + link.download + " (" +
+      Math.max(1, Math.round((result.file.size || 0) / 1024)) + " KB)"));
+    box.appendChild(link);
+  }
+  box.scrollIntoView({
+    behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+}
+async function runBackendTool(usePromptRouting) {
+  const prompt = $("tools-prompt").value.trim();
+  let selected = backendToolsState.selected;
+  let route = null;
+  const buttons = [$("tools-run-btn"), $("tools-route-run-btn")];
+  buttons.forEach(b => { if (b) b.disabled = true; });
+  toolsStatus("Working…");
+  try {
+    await loadBackendTools();
+    if (usePromptRouting || !selected) {
+      if (!prompt) throw new Error(
+        "Describe what you want to do, or select a tool below.");
+      const routed = await apiFetch("/api/tools/route", {
+        method: "POST",
+        body: JSON.stringify({
+          prompt: prompt,
+          filenames: backendToolsState.files.map(f => f.name)
+        })
+      });
+      route = routed.route || routed.tool;
+      if (!route) throw new Error(
+        "I could not match that prompt to a backend tool. " +
+        "Try “merge PDF”, “resize image”, “convert CSV to JSON” or search below.");
+      selected = toolById(route.tool_id) || {
+        id: route.tool_id, name: route.tool_name || route.tool_id };
+      selectBackendTool(toolById(route.tool_id), false);
+      toolsStatus("Selected " + selected.name + " from your prompt.");
+    }
+    const files = [];
+    for (const file of backendToolsState.files)
+      files.push(await fileToToolPayload(file));
+    let text = $("tools-text").value;
+    if (!text && prompt.includes(":"))
+      text = prompt.split(":", 2)[1].trim();
+    const payload = {
+      tool_id: selected.id,
+      prompt: prompt,
+      text: text,
+      secondary_text: $("tools-secondary").value,
+      files: files,
+      params: parseToolParams(route ? route.params : {})
+    };
+    const data = await apiFetch("/api/tools/run", {
+      method: "POST", body: JSON.stringify(payload) });
+    toolsStatus("");
+    renderToolResult(data.result || data, route);
+  } catch (e) {
+    toolsStatus(e.message || "Tool failed.", true);
+    toast(e.message || "Tool failed.", false);
+  } finally {
+    buttons.forEach(b => { if (b) b.disabled = false; });
+  }
+}
+$("tools-plus-btn").addEventListener("click", event => {
+  event.stopPropagation();
+  const menu = $("tools-cap-menu");
+  const open = menu.hidden;
+  if (open) renderToolsCapMenu();
+  menu.hidden = !open;
+  $("tools-plus-btn").setAttribute("aria-expanded", String(open));
+});
+$("tools-cap-menu").addEventListener("click", event => event.stopPropagation());
+document.addEventListener("click", closeToolsCapMenu);
+$("tools-mode-pill").addEventListener("click", () => {
+  loadBackendTools();
+  $("tools-search").focus();
+});
+$("tools-drop-btn").addEventListener("click", () =>
+  $("tools-file-input").click());
+$("tools-file-input").addEventListener("change", event => {
+  addToolFiles(event.target.files);
+  event.target.value = "";
+});
+$("tools-search").addEventListener("input", event => {
+  backendToolsState.query = event.target.value;
+  renderToolsCatalog();
+});
+$("tools-route-run-btn").addEventListener("click", () =>
+  runBackendTool(true));
+$("tools-run-btn").addEventListener("click", () =>
+  runBackendTool(false));
+$("tools-prompt").addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    runBackendTool(true);
+  }
+});
+document.addEventListener("keydown", event => {
+  if ((event.metaKey || event.ctrlKey) && !event.altKey &&
+      event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    showView("tools", { noFocus: true });
+    loadBackendTools();
+    $("tools-search").focus();
+    $("tools-search").select();
+  }
+  if (event.key === "Escape") closeToolsCapMenu();
+});
+const toolsComposer = $("tools-composer");
+if (toolsComposer) {
+  toolsComposer.addEventListener("dragover", event => event.preventDefault());
+  toolsComposer.addEventListener("drop", event => {
+    event.preventDefault();
+    addToolFiles(event.dataTransfer && event.dataTransfer.files);
+  });
+}
+
 /* privacy + reply language settings */
 (function initV7Settings() {
   const priv = $("privacy-mode");
@@ -5116,7 +6144,7 @@ $("timeline-btn").addEventListener("click", async () => {
     priv.addEventListener("change", () => {
       localStorage.setItem("knov_privacy", priv.checked ? "1" : "0");
       uploadStatus(priv.checked
-        ? "🔒 Offline Privacy Mode on — nothing saved to DB/memory."
+        ? "Offline Privacy Mode on — nothing saved to DB/memory."
         : "Privacy Mode off — normal saving restored.", true);
     });
   }
@@ -5207,7 +6235,7 @@ $("studio-design-btn").addEventListener("click", () =>
         const img = document.createElement("img");
         img.src = p.image.url; img.alt = "Poster image for " + p.headline;
         img.style.maxWidth = "100%"; out.appendChild(img);
-        const dl = el("a", "dl", "⬇ Download poster image");
+        const dl = el("a", "dl", "Download poster image");
         dl.href = p.image.url; dl.download = "visionmind-poster.png";
         out.appendChild(dl);
       } else out.appendChild(el("div", "helper",
@@ -5352,11 +6380,12 @@ renderRecent();
 updateStatsUI();
 syncModelRadios();
 syncImagesState();
-showView("home");
+const initialHashView = (location.hash || "").replace("#", "");
+showView("chat"); /* v15: open straight into chat */
 initAuth();
 (function initHashView() {
-  const h = (location.hash || "").replace("#", "");
-  if (VIEW_IDS.includes(h) && h !== "home") showView(h, { noFocus: true });
+  if (VIEW_IDS.includes(initialHashView) && initialHashView !== "home")
+    showView(initialHashView, { noFocus: true });
 })();
 window.__dmReady = true;
 
@@ -5364,3 +6393,19 @@ window.__dmReady = true;
 </body>
 </html>
 """
+
+
+# v15.2: Image Studio snippet (separate module; see rag/image_ui.py).
+from .image_ui import IMAGE_UI_SNIPPET as _IMAGE_UI_SNIPPET
+
+# Insert before the LAST </body>: an earlier one occurs inside a
+# JS string for the sandboxed code preview and must stay intact.
+INDEX_HTML = (_IMAGE_UI_SNIPPET + "</body>").join(
+    INDEX_HTML.rsplit("</body>", 1))
+
+# v15.4: clean ChatGPT-look (features hidden behind More / + menu)
+# + server task actions in chat + all-language OCR (rag/task_ui.py).
+from .task_ui import TASK_UI_SNIPPET as _TASK_UI_SNIPPET
+
+INDEX_HTML = (_TASK_UI_SNIPPET + "</body>").join(
+    INDEX_HTML.rsplit("</body>", 1))

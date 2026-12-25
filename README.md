@@ -5,13 +5,24 @@
 [![CI](https://github.com/chamakurilokesh866/knov-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/chamakurilokesh866/knov-ai/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![Licence](https://img.shields.io/badge/licence-MIT-green)
-![Dependencies](https://img.shields.io/badge/dependencies-none%20(stdlib%20only)-brightgreen)
+![Dependencies](https://img.shields.io/badge/core-stdlib%20%7C%20tools-pypdf%2BPillow%2Bsegno-blue)
 
 **Live demo:** https://knov-ai-h4cm.onrender.com (free tier — first load may take ~50s to wake)
 
 **A worldwide AI assistant, made mainly for Indian users: ask anything — studies, science, money, health information, technology, coding, everyday life in India and the world — in English (default), Indian languages, or German. Answers are simple and direct, cite sources when they use them, and never ask you to upload a document unless you referred to your own.**
 
-Built from scratch in pure Python (standard library only): no API keys, no vector database, no third-party packages needed to run, test or evaluate it.
+The chat/RAG core is built from scratch in pure Python (standard library only): no API keys and no vector database. The 166 backend tools additionally use `pypdf`, `Pillow` and `segno` (see `requirements.txt`); without them chat still runs and affected tools report the missing dependency honestly.
+
+## 166 backend tools
+
+Describe a task in chat or in the Tools composer — “merge PDF”,
+“resize image to 800px”, “convert CSV to JSON”, “calculate EMI” —
+and Knov routes it to a real backend handler. The catalog covers
+40 PDF/document, 27 image, 26 text, 21 data, 20 code/developer,
+10 web and 22 productivity/finance tools, with file upload/download,
+search, categories and explicit safety limits. API:
+`GET /api/tools`, `POST /api/tools/route`, `POST /api/tools/run`.
+Full catalog, limits and honest caveats: [`docs/TOOLS.md`](docs/TOOLS.md).
 
 ## Why this project
 

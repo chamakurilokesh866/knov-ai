@@ -88,7 +88,7 @@ class TestV10UiDeclutter(unittest.TestCase):
         self.assertIn('id="sr-announcer"', INDEX_HTML)
 
     def test_honest_labels(self):
-        self.assertIn("🖼 Images", INDEX_HTML)
+        self.assertIn('aria-label="Images toggle"', INDEX_HTML)
         self.assertNotIn("🌐 Web Search", INDEX_HTML)
         self.assertIn("> Uploads</button>", INDEX_HTML)
 

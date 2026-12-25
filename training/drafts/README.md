@@ -13,5 +13,8 @@ All drafts: `RUN=False` default, licence must be re-verified on official HF card
 | `whisper.ipynb` | openai/whisper-small | Whisper ASR fine-tune |
 | `smolvlm_qwenvl.ipynb` | HuggingFaceTB/SmolVLM-256M-Instruct (alt Qwen/Qwen2.5-VL-3B-Instruct) | SmolVLM / QwenVL vision fine-tune |
 | `sdxl_visionmind_lora.ipynb` | stabilityai/stable-diffusion-xl-base-1.0 | SDXL VisionMind LoRA |
+| `whisper_large_turbo.ipynb` | openai/whisper-large-v3-turbo | Whisper large ASR FLEURS WER/CER |
+| `kokoro_voice.ipynb` | hexgrad/Kokoro-82M | Kokoro voicepack fine-tune/eval |
+| `flux_schnell_lora.ipynb` | black-forest-labs/FLUX.1-schnell | FLUX schnell LoRA + sample grid |
 
 Order: chat SFT -> CodeMind -> embeddings -> OCR/documents -> translation/voice -> vision -> SDXL LoRA (slowest on T4).

@@ -876,14 +876,29 @@ def _pdf_escape(text: str) -> str:
 def export_pdf(question: str, answer: str, *,
                agent: str = "Knov-1B",
                trust: dict | None = None) -> bytes:
-    """Minimal valid PDF (stdlib only, Helvetica, wrapped text).
+    """PDF export with real Unicode (embedded Noto + HarfBuzz).
 
-    Non-Latin scripts are transliterated to '?' by the standard
-    PDF font — the Markdown export keeps full Unicode; this is
-    stated in the document footer.
+    Telugu/Hindi/Tamil/Kannada/Malayalam/Bengali/Gujarati/
+    Gurmukhi/Oriya/Urdu/German/English render shaped and extract
+    as real text (rag/unicode_pdf.py).  If uharfbuzz or the
+    bundled fonts are unavailable, falls back to the Latin-1
+    Helvetica writer below and says so in the footer.
     """
     import textwrap
     answer = clean_report_text(answer) or INSUFFICIENT_CONTENT
+    try:
+        from .unicode_pdf import make_unicode_pdf
+        body_lines = [f"Answered by {agent} - Knov AI", "", answer]
+        if trust:
+            body_lines += ["", f"Trust: {trust.get('summary', '')}",
+                           f"Verdict: {trust.get('verdict', '')}"]
+        return make_unicode_pdf(
+            question.strip()[:200] or "Knov document",
+            "\n".join(body_lines),
+            footer="Knov AI - citations, honest abstention, "
+                   "Truth Score.")
+    except Exception:
+        pass  # Latin-1 fallback below (honest footer note)
     raw_lines = [question.strip()[:200], "",
                  f"Answered by {agent} - Knov AI", ""]
     for para in (answer or "").splitlines():

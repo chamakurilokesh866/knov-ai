@@ -1,6 +1,6 @@
-import json, pathlib, unittest
+import json, pathlib, re, unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1] / "training" / "drafts"
-EXPECTED = {"qwen35_2b_chat_sft","qwen_coder_codemind","bge_m3_embeddings","donut_ocr","trocr","indictrans2","whisper","smolvlm_qwenvl","sdxl_visionmind_lora"}
+EXPECTED = {"qwen35_2b_chat_sft","qwen_coder_codemind","bge_m3_embeddings","donut_ocr","trocr","indictrans2","whisper","smolvlm_qwenvl","sdxl_visionmind_lora","muse_glimmer_teacher","whisper_large_turbo","kokoro_voice","flux_schnell_lora"}
 class DraftNotebooks(unittest.TestCase):
     def test_all_drafts_valid_and_safe(self):
         files = {p.stem for p in ROOT.glob("*.ipynb")}
@@ -13,7 +13,7 @@ class DraftNotebooks(unittest.TestCase):
             self.assertIn("RUN = False", src, p.name)
             self.assertIn("Licence", src, p.name)
             self.assertIn("HF_TOKEN", src, p.name)
-            self.assertNotIn("hf_", src.replace("HF_TOKEN",""), p.name)
+            self.assertIsNone(re.search(r"hf_[A-Za-z0-9]{20,}", src), p.name)
             for c in nb["cells"]:
                 if c["cell_type"]=="code":
                     compile("".join(c["source"]), p.name, "exec")

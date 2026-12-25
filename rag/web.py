@@ -48,6 +48,12 @@ Security: every response carries CSP + hardening headers (see
 bodies are size-capped, errors are generic JSON (no stack traces,
 no key echo), and CORS is same-origin only (no
 ``Access-Control-Allow-Origin`` is ever emitted; OPTIONS -> 405).
+- ``GET  /api/tools``            166-tool backend catalog
+- ``POST /api/tools/route``      prompt -> selected backend tool
+- ``POST /api/tools/run``        run one backend tool (files as base64)
+- ``POST /api/task/files``       attach files to a pending chat task
+- ``POST /api/task/confirm``     confirm/cancel a pending chat task
+- ``POST /api/image-edit``       Image Studio pixel edits (Pillow)
 - ``POST /api/upload``           {session_id, filename, content_base64 | text}
 - ``DELETE /api/session``        ?session_id=... clears uploads
 - ``POST /api/session/clear``    {session_id}
@@ -118,7 +124,9 @@ from .db import (
 from .imagegen import (
     ImageGenError,
     generate_image,
+    generate_images,
     image_generation_configured,
+    image_options,
     image_status,
 )
 from .features import (
@@ -142,6 +150,12 @@ from .languages import (
 )
 from .verify import detect_correction
 from .doc_tools import analyze_table, compare_documents, extract_fields
+from .tools import ToolError, route_prompt, run_tool, tool_catalog
+from .taskflow import (OCR_LANG_STRING, TaskStore, cancelled_message,
+                       detect_task, done_message, execute_task, is_no,
+                       is_yes, server_tesseract_langs)
+from .image_edit import ImageEditError, edit_image
+from .unicode_pdf import available as unicode_pdf_available
 from .webresearch import search_sources
 from .research import (
     RESEARCH_GENERAL_LABEL,
@@ -206,6 +220,7 @@ UPLOADS_SOURCE = "__uploads__"
 SESSION_COOKIE = "knov_session"
 CSRF_HEADER = "X-Knov-Request"
 MAX_SMALL_BODY_BYTES = 32 * 1024  # auth / chats / memory payloads
+MAX_TOOL_BODY_BYTES = 28 * 1024 * 1024  # base64 files for backend tools
 MAX_MEMORY_CHARS = 1000
 MAX_TITLE_CHARS = 120
 
@@ -246,7 +261,7 @@ SECURITY_HEADERS = {
 }
 
 # Per-IP fixed-window rate limits (requests per minute).
-DEFAULT_RATE_LIMITS = {"ask": 30, "upload": 10, "general": 120, "auth": 10}
+DEFAULT_RATE_LIMITS = {"ask": 30, "upload": 10, "general": 120, "auth": 10, "tools": 20}
 
 
 class RateLimiter:
@@ -468,6 +483,9 @@ class RagWebApp:
         # the client address is known). Tests may tighten
         # ``app.rate_limiter.limits`` or call ``.reset()``.
         self.rate_limiter = RateLimiter()
+        # v15.4 server-side task orchestration (ask -> files ->
+        # confirm -> backend pipeline -> download in chat).
+        self.tasks = TaskStore()
 
     @classmethod
     def from_directories(
@@ -579,6 +597,13 @@ class RagWebApp:
                 "language_options": public_languages(),
                 "agent_team": True,
                 "compare_agents": True,
+                "backend_tools": True,
+                "backend_tools_count": tool_catalog()["count"],
+                "backend_tools_categories": tool_catalog()["categories"],
+                "task_orchestration": True,
+                "ocr_languages": OCR_LANG_STRING,
+                "server_ocr_languages": server_tesseract_langs(),
+                "unicode_pdf": unicode_pdf_available(),
                 "trust_panel": True,
                 "export_answer": ["markdown", "pdf", "share_card"],
                 "personalization": True,
@@ -1907,6 +1932,342 @@ class RagWebApp:
         return None, None, (400, {
             "error": "Provide 'text' or 'document_id'."})
 
+
+    # -- v15.2: 166-tool backend registry -------------------------
+    def tools_catalog(self):
+        return 200, tool_catalog()
+
+    def tools_route(self, user, payload):
+        if not isinstance(payload, dict):
+            return 400, {"error": "Request body must be a JSON object."}
+        prompt = payload.get("prompt") or payload.get("question")
+        if not isinstance(prompt, str) or not prompt.strip():
+            return 400, {"error": "Field 'prompt' is required."}
+        filenames = payload.get("filenames") or []
+        if not isinstance(filenames, list):
+            return 400, {"error": "Field 'filenames' must be a list."}
+        route = route_prompt(prompt, [str(x)[:200] for x in filenames[:10]])
+        return 200, {"route": route, "tool": route}
+
+    def tools_run(self, user, payload):
+        if not isinstance(payload, dict):
+            return 400, {"error": "Request body must be a JSON object."}
+        try:
+            result = run_tool(payload)
+        except ToolError as exc:
+            return exc.status, {"error": str(exc), "code": exc.code}
+        return 200, {"result": result}
+
+    def image_edit(self, user, payload):
+        """Image Studio pixel edits: resize aspect, erase,
+        plain-background removal, rotate, flip (rag/image_edit.py).
+        Deterministic Pillow work, labelled edited, never generated.
+        """
+        if not isinstance(payload, dict):
+            return 400, {"error": "Request body must be a JSON object."}
+        try:
+            return 200, edit_image(payload)
+        except ImageEditError as exc:
+            return exc.status, {"error": str(exc)}
+
+    # -- v15.4 server-side task orchestration ----------------------
+    def _task_session_key(self, prep_or_user, payload=None):
+        user = prep_or_user.get("user") if isinstance(
+            prep_or_user, dict) else prep_or_user
+        if user is not None:
+            return f"user:{user['id']}"
+        session_id = None
+        if isinstance(prep_or_user, dict):
+            session_id = prep_or_user.get("session_id")
+        if not session_id and isinstance(payload, dict):
+            session_id = payload.get("session_id")
+        if session_id and valid_session_id(session_id):
+            return f"session:{session_id}"
+        return None
+
+    def _task_body(self, prep, task, text, result=None):
+        answer = Answer(
+            question=prep["question"], text=text, confidence=0.95,
+            abstained=False, mode="task",
+            route=prep["route"].to_dict(),
+            label="Knov task — server-side, with your confirmation")
+        body = self._body_from_answer(prep, answer, [])
+        body["task"] = task.public()
+        body["tool_route"] = task.route
+        if result is not None:
+            body["tool_result"] = result
+            body["download"] = result.get("file")
+        body["suggestions"] = []
+        return body
+
+    @staticmethod
+    def _clean_task_files(files):
+        cleaned = []
+        if not isinstance(files, list):
+            return cleaned
+        for item in files[:10]:
+            if not isinstance(item, dict):
+                continue
+            name = safe_filename(str(item.get("filename") or "file"))
+            data = item.get("content_base64") or ""
+            if isinstance(data, str) and data:
+                cleaned.append({"filename": name,
+                                "content_base64": data})
+        return cleaned
+
+    def _attach_to_task(self, task, payload):
+        files = self._clean_task_files(
+            payload.get("tool_files") or payload.get("files") or [])
+        if files:
+            task.files = (task.files + files)[:10]
+        ocr_text = payload.get("ocr_text")
+        if isinstance(ocr_text, str) and ocr_text.strip():
+            task.ocr_text = (task.ocr_text + "\n\n" + ocr_text)[:500_000]
+        text = payload.get("tool_text") or payload.get("text")
+        if isinstance(text, str) and text.strip():
+            task.text = text[:500_000]
+        if isinstance(payload.get("tool_params"), dict):
+            task.params.update(payload["tool_params"])
+        if task.ready():
+            task.state = "awaiting_confirmation"
+        return task
+
+    def _run_confirmed_task(self, prep, task):
+        try:
+            result = execute_task(task)
+        except ToolError as exc:
+            self.tasks.finish(task, "failed")
+            return self._task_body(
+                prep, task,
+                f"I could not finish that: {exc} "
+                "Please check the file and ask again — nothing "
+                "was faked.",
+                {"ok": False, "error": str(exc), "code": exc.code,
+                 "file": None, "tool": {"id": task.tool_id}})
+        self.tasks.finish(task, "done")
+        text = done_message(task, result)
+        if result.get("text") and task.tool_id == "ocr_extract":
+            text += "\n\n" + result["text"]
+        elif result.get("text"):
+            text += "\n\n" + result["text"]
+        if result.get("file"):
+            text += (f"\n\nDownload ready: "
+                     f"{result['file']['filename']} "
+                     f"({result['file']['size']} bytes).")
+        if result.get("warnings"):
+            text += "\n\nWarnings: " + "; ".join(result["warnings"])
+        return self._task_body(prep, task, text, result)
+
+    def _task_body_for_ask(self, prep, payload):
+        """Friendly ask -> files -> confirm -> execute, in chat.
+
+        Returns a complete ask body, or None when the prompt is
+        not a file/output task (ordinary chat / instant tools).
+        An explicit tool_id (Tools panel) bypasses orchestration:
+        the user already chose the tool and inputs there.
+        """
+        if payload.get("tool_id"):
+            return None
+        question = prep["question"]
+        session_key = self._task_session_key(prep, payload)
+        if session_key is None:
+            return None
+        task = self.tasks.active(session_key)
+        if task is not None:
+            if is_no(question):
+                self.tasks.finish(task, "cancelled")
+                return self._task_body(prep, task,
+                                       cancelled_message(task))
+            if task.state == "awaiting_confirmation" and is_yes(question):
+                return self._run_confirmed_task(prep, task)
+            # Files/text arriving with this message attach to the
+            # pending task instead of starting a new chat answer.
+            had_input = bool(
+                payload.get("tool_files") or payload.get("files")
+                or payload.get("ocr_text") or payload.get("tool_text"))
+            if had_input:
+                self._attach_to_task(task, payload)
+                if task.ready():
+                    return self._task_body(
+                        prep, task, task.confirm_message())
+                return self._task_body(prep, task, task.ask_message())
+            if task.state == "awaiting_files" and task.needs_text():
+                task.text = question[:500_000]
+                task.state = "awaiting_confirmation"
+                return self._task_body(prep, task,
+                                       task.confirm_message())
+            if task.state == "awaiting_files" and not detect_task(question):
+                # A caption/title for the pending task (any language).
+                task.text = (task.text + "\n" + question).strip()[:500_000]
+                return self._task_body(prep, task, task.ask_message())
+            # A brand-new task prompt replaces the pending one.
+            if detect_task(question):
+                self.tasks.finish(task, "cancelled")
+                task = None
+            else:
+                return self._task_body(
+                    prep, task,
+                    task.confirm_message()
+                    if task.state == "awaiting_confirmation"
+                    else task.ask_message())
+        route = detect_task(question)
+        if route is None:
+            return None
+        # Text after a colon is the input for text tools.
+        language = prep.get("reply_language") or None
+        task = self.tasks.create(session_key, route, question,
+                                 language=language)
+        if task.needs_text() and ":" in question:
+            task.text = question.split(":", 1)[1].strip()
+        self._attach_to_task(task, payload)
+        if task.ready():
+            task.state = "awaiting_confirmation"
+            return self._task_body(prep, task, task.confirm_message())
+        task.state = "awaiting_files"
+        return self._task_body(prep, task, task.ask_message())
+
+    def task_files(self, user, payload):
+        """Attach files/OCR text to a pending task -> confirm ask."""
+        if not isinstance(payload, dict):
+            return 400, {"error": "Request body must be a JSON object."}
+        session_key = self._task_session_key(user, payload)
+        if session_key is None:
+            return 400, {"error": "Field 'session_id' is required."}
+        task = self.tasks.get(str(payload.get("task_id") or ""),
+                              session_key) \
+            or self.tasks.active(session_key)
+        if task is None or task.state not in (
+                "awaiting_files", "awaiting_confirmation"):
+            return 404, {"error": "No pending task. Ask in chat "
+                                  "first, then send the files.",
+                         "code": "task_not_found"}
+        self._attach_to_task(task, payload)
+        if task.ready():
+            task.state = "awaiting_confirmation"
+            answer = task.confirm_message()
+        else:
+            answer = task.ask_message()
+        return 200, {"answer": answer, "task": task.public(),
+                     "mode": "task", "download": None,
+                     "suggestions": []}
+
+    def task_confirm(self, user, payload):
+        """Confirm (execute on server) or cancel a pending task."""
+        if not isinstance(payload, dict):
+            return 400, {"error": "Request body must be a JSON object."}
+        session_key = self._task_session_key(user, payload)
+        if session_key is None:
+            return 400, {"error": "Field 'session_id' is required."}
+        task = self.tasks.get(str(payload.get("task_id") or ""),
+                              session_key) \
+            or self.tasks.active(session_key)
+        if task is None or task.state not in (
+                "awaiting_files", "awaiting_confirmation"):
+            return 404, {"error": "No pending task to confirm.",
+                         "code": "task_not_found"}
+        if payload.get("confirm") is False or payload.get(
+                "action") == "cancel":
+            self.tasks.finish(task, "cancelled")
+            return 200, {"answer": cancelled_message(task),
+                         "task": task.public(), "mode": "task",
+                         "download": None, "suggestions": []}
+        if not task.ready():
+            return 200, {"answer": task.ask_message(),
+                         "task": task.public(), "mode": "task",
+                         "download": None, "suggestions": []}
+        # Minimal prep for the shared answer-body builder.
+        from .router import classify
+        prep = {"question": task.prompt, "route": classify(task.prompt),
+                "reply_language": task.language, "uploads": [],
+                "active_agent": "Knov-1B", "agent_mode": "auto",
+                "auto_switched": False, "auto_routed": False,
+                "user": user, "chat_id": None,
+                "session_id": payload.get("session_id")}
+        body = self._run_confirmed_task(prep, task)
+        return 200, body
+
+    def _tool_body_for_ask(self, prep, payload):
+        """Run an explicit backend-tool prompt inside chat.
+
+        File/output tasks go through the friendly server-side
+        task flow (ask for files, confirm, execute, download).
+        Instant tools (calculator family) and explicit Tools-panel
+        runs execute immediately.  Returns None for ordinary chat.
+        """
+        if not isinstance(payload, dict):
+            return None
+        task_body = self._task_body_for_ask(prep, payload)
+        if task_body is not None:
+            return task_body
+        question = prep["question"]
+        files = payload.get("tool_files") or payload.get("files") or []
+        filenames = []
+        if isinstance(files, list):
+            filenames = [str(f.get("filename") or "")[:200]
+                         for f in files if isinstance(f, dict)]
+        if not filenames:
+            filenames = [str(d.get("source") or "")
+                         for d in prep.get("uploads") or []]
+        explicit = payload.get("tool_id")
+        route = None
+        if isinstance(explicit, str) and explicit:
+            route = {"tool_id": explicit, "params": {},
+                     "confidence": 1.0, "reason": "explicit tool_id"}
+        else:
+            route = route_prompt(question, filenames)
+        if not route:
+            return None
+        params = dict(route.get("params") or {})
+        if isinstance(payload.get("tool_params"), dict):
+            params.update(payload["tool_params"])
+        text = payload.get("tool_text") or payload.get("text") or ""
+        if not text and ":" in question:
+            text = question.split(":", 1)[1].strip()
+        if not text and prep.get("uploads"):
+            text = "\n\n".join(str(d.get("text") or "")
+                                 for d in prep["uploads"])[:200_000]
+        tool_payload = {
+            "tool_id": route["tool_id"], "prompt": question,
+            "text": text if isinstance(text, str) else "",
+            "secondary_text": payload.get("secondary_text") or "",
+            "files": files if isinstance(files, list) else [],
+            "params": params,
+        }
+        try:
+            result = run_tool(tool_payload)
+            answer_text = result.get("text") or "Tool completed."
+            if result.get("file"):
+                answer_text += (
+                    f"\n\nDownload ready: {result['file']['filename']} "
+                    f"({result['file']['size']} bytes). Use the "
+                    "download button below.")
+            if result.get("warnings"):
+                answer_text += "\n\nWarnings: " + "; ".join(
+                    result["warnings"])
+        except ToolError as exc:
+            result = {"ok": False, "error": str(exc),
+                      "code": exc.code, "file": None,
+                      "tool": {"id": route["tool_id"]}}
+            answer_text = (
+                f"I selected the {route.get('tool_name') or route['tool_id']} "
+                f"backend tool, but it needs more input: {exc} "
+                "Open Tools, choose that tool, add the file or text, "
+                "then run it. I have not created a fake result.")
+        answer = Answer(
+            question=question, text=answer_text,
+            confidence=float(route.get("confidence") or 0.9),
+            abstained=False, mode="tool",
+            route=prep["route"].to_dict(),
+            label="Backend tool — deterministic result")
+        body = self._body_from_answer(prep, answer, [])
+        body["tool_route"] = route
+        body["tool_result"] = result
+        body["download"] = result.get("file")
+        body["suggestions"] = [
+            "Open Tools", "Run another tool",
+            "Explain this result"]
+        return body
+
     def xray(self, user, payload):
         title, text, error = self._resolve_doc_text(user, payload)
         if error:
@@ -1979,6 +2340,64 @@ class RagWebApp:
             src["number"] = i
         return 200, {"sources": sources,
                      "method": "Wikipedia API citations; empty means lookup found nothing, never invented"}
+
+    def image_generate(self, user, payload):
+        """Image Studio: style/size/count generation, honest fallback.
+
+        POST /api/image-generate {prompt, style, size, count, seed,
+        mode: create|variation|edit, edit_instruction}. Generated
+        images carry provider/model; on any provider failure the
+        response is retrieved pictures labelled generated:False —
+        never presented as AI-generated.
+        """
+        if not isinstance(payload, dict):
+            return 400, {"error": "Request body must be a JSON object."}
+        prompt = payload.get("prompt")
+        prompt = prompt.strip() if isinstance(prompt, str) else ""
+        if not prompt:
+            return 400, {"error": "Provide a 'prompt' describing the image."}
+        if len(prompt) > 1000:
+            return 400, {"error": "Prompt is too long (max 1000 characters)."}
+        try:
+            count = int(payload.get("count") or 1)
+            seed = int(payload.get("seed") or 0)
+        except (TypeError, ValueError):
+            return 400, {"error": "'count' and 'seed' must be numbers."}
+        options = {
+            "style": str(payload.get("style") or "natural"),
+            "size_id": str(payload.get("size") or "square"),
+            "seed": seed,
+            "mode": str(payload.get("mode") or "create"),
+            "edit_instruction": str(
+                payload.get("edit_instruction") or "")[:300],
+        }
+        try:
+            result = generate_images(prompt, count=count, **options)
+        except ImageGenError as exc:
+            try:
+                retrieved = search_images(prompt, limit=4, timeout=2.5)
+            except Exception:
+                retrieved = []
+            retrieved = [{**img, "generated": False, "retrieved": True}
+                         for img in retrieved]
+            return 200, {
+                "images": retrieved, "generated": False,
+                "retrieved": bool(retrieved),
+                "error_category": exc.category,
+                "status": image_status(),
+                "options": image_options(),
+                "message": (
+                    "Image generation is not configured on this server "
+                    "yet. Showing retrieved pictures instead — existing "
+                    "photos, not AI-generated."
+                    if exc.category == "not_configured" else
+                    "Generation failed (" +
+                    exc.category.replace("_", " ") +
+                    "). Showing retrieved pictures instead — existing "
+                    "photos, not AI-generated."),
+            }
+        return 200, {**result, "status": image_status(),
+                     "options": image_options()}
 
     def poster(self, user, payload):
         """Agent Team: Knov-1B copy -> VisionMind-1B image."""
@@ -2541,6 +2960,10 @@ class RagWebApp:
         # personal or non-deterministic: never cached.  Guest
         # chat/extractive/general-ai answers cache for 10 minutes
         # (v11: general-ai included, for speed).
+        tool_body = self._tool_body_for_ask(prep, payload)
+        if tool_body is not None:
+            self._persist_chat(prep, tool_body["answer"])
+            return 200, tool_body
         cacheable = self._cacheable(prep)
         cache_key = self._cache_key(prep)
         if cacheable:
@@ -2642,6 +3065,19 @@ class RagWebApp:
             "chat_id": prep.get("chat_id"),
             "reply_language": prep.get("reply_language"),
         }}
+
+        tool_body = self._tool_body_for_ask(prep, payload)
+        if tool_body is not None:
+            yield {"event": "progress", "data": {
+                "stage": "tool", "label": "Running backend tool",
+                "percent": 90}}
+            yield {"event": "delta",
+                   "data": {"text": tool_body["answer"]}}
+            yield {"event": "progress", "data": {
+                "stage": "done", "label": "Done", "percent": 100}}
+            self._persist_chat(prep, tool_body["answer"])
+            yield {"event": "done", "data": tool_body}
+            return
 
         def _progress(stage: str, label: str, percent: int) -> dict:
             return {"event": "progress", "data": {
@@ -3201,6 +3637,10 @@ def make_handler(app: RagWebApp):
             if path == "/api/health":
                 self._send_json(200, app.health())
                 return
+            if path == "/api/tools":
+                status, body = app.tools_catalog()
+                self._send_json(status, body)
+                return
             user, db_down = self._current_user()
             if path == "/api/sources":
                 session_id = parse_qs(parsed.query).get("session_id", [None])[0]
@@ -3330,11 +3770,16 @@ def make_handler(app: RagWebApp):
             bucket = (
                 "ask" if path in ("/api/ask", "/api/ask/stream",
                                   "/api/team", "/api/compare",
-                                  "/api/poster", "/api/xray",
+                                  "/api/poster", "/api/image-generate", "/api/xray",
                                   "/api/cv-match", "/api/exam", "/api/doc-compare",
                                   "/api/extract-fields", "/api/table-analyze",
                                   "/api/research-sources",
                                   "/api/export")
+                else "tools" if path in ("/api/tools/run",
+                                         "/api/tools/route",
+                                         "/api/task/files",
+                                         "/api/task/confirm",
+                                         "/api/image-edit")
                 else "upload" if path == "/api/upload"
                 else "auth" if path in ("/api/auth/signup",
                                         "/api/auth/login")
@@ -3479,12 +3924,30 @@ def make_handler(app: RagWebApp):
                                           lambda payload: app.research_sources(user, payload)),
                 "/api/poster": (MAX_ASK_BODY_BYTES,
                                 lambda payload: app.poster(user, payload)),
+                "/api/image-generate": (
+                    MAX_ASK_BODY_BYTES,
+                    lambda payload: app.image_generate(user, payload)),
                 "/api/team": (MAX_ASK_BODY_BYTES,
                               lambda payload: app.team(user, payload)),
                 "/api/compare": (MAX_ASK_BODY_BYTES,
                                  lambda payload: app.compare(user, payload)),
                 "/api/export": (MAX_ASK_BODY_BYTES,
                                 lambda payload: app.export(user, payload)),
+                "/api/tools/route": (
+                    MAX_SMALL_BODY_BYTES,
+                    lambda payload: app.tools_route(user, payload)),
+                "/api/tools/run": (
+                    MAX_TOOL_BODY_BYTES,
+                    lambda payload: app.tools_run(user, payload)),
+                "/api/image-edit": (
+                    MAX_TOOL_BODY_BYTES,
+                    lambda payload: app.image_edit(user, payload)),
+                "/api/task/files": (
+                    MAX_TOOL_BODY_BYTES,
+                    lambda payload: app.task_files(user, payload)),
+                "/api/task/confirm": (
+                    MAX_SMALL_BODY_BYTES,
+                    lambda payload: app.task_confirm(user, payload)),
                 "/api/feedback": (MAX_ASK_BODY_BYTES,
                                   lambda payload: app.feedback(user, payload)),
                 "/api/preference": (MAX_ASK_BODY_BYTES,

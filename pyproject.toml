@@ -5,15 +5,18 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "knov-ai"
 version = "1.1.0"
-description = "Bilingual hybrid BM25 + TF-IDF RAG assistant with citations, abstention and evaluation. Standard library only."
+description = "Bilingual hybrid BM25 + TF-IDF RAG assistant with citations, abstention, evaluation and 166 backend tools. Chat/RAG core is standard library; tools use pypdf, Pillow, segno and uharfbuzz."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [{ name = "Lokesh Chamakuri" }]
-dependencies = []
+dependencies = ["pypdf>=5,<8", "Pillow>=10,<13", "segno>=1.6,<2", "uharfbuzz>=0.50,<1"]
 
 [project.scripts]
 knov-ai = "rag.cli:main"
 
 [tool.setuptools]
 packages = ["rag"]
+
+[tool.setuptools.package-data]
+rag = ["fonts/*.ttf", "fonts/NOTICE.txt"]
