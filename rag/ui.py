@@ -626,12 +626,14 @@ body.agent-researchmind .model-pill{background:rgba(56,189,248,.14);border-color
 /* v9 Trust Panel, personalization, Agent Team, Compare, doc actions */
 .trust-panel{margin-top:8px;border:1px solid var(--line);border-radius:11px;padding:8px 11px;background:rgba(255,255,255,.03)}
 .trust-panel .trust-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;font-weight:700}
-.trust-panel .trust-metrics{display:grid;gap:2px;margin-top:6px;font-size:12px}.trust-metric{display:flex;gap:6px;align-items:baseline}.tm-mark{width:14px;text-align:center}.tm-pass{color:#7ee2a8}.tm-fail{color:#ff9c9c}.tm-unknown{color:#9aa3b2}.tm-label{min-width:150px;font-weight:600}.tm-detail{opacity:.85}.trust-how{margin-top:6px;font-size:12px;opacity:.9}
+.trust-panel .trust-metrics{display:grid;gap:2px;margin-top:6px;font-size:12px}.trust-metric{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}.tm-mark{flex:0 0 auto;min-width:56px;white-space:nowrap;text-align:left}.tm-pass{color:#7ee2a8}.tm-fail{color:#ff9c9c}.tm-unknown{color:#9aa3b2}.tm-label{min-width:120px;font-weight:600}.tm-detail{opacity:.85}.trust-how{margin-top:6px;font-size:12px;opacity:.9}
 .trust-verdict{color:var(--muted);font-size:12px;margin-top:3px;line-height:1.45}
 .trust-panel.level-high{border-color:rgba(46,160,67,.45)}
 .trust-panel.level-medium{border-color:rgba(255,180,0,.4)}
 .trust-panel.level-low{border-color:rgba(248,81,73,.45)}
 .trust-panel.level-honest{border-color:rgba(56,189,248,.45)}
+.msg.bot .bot-name{display:none}
+.reply-more{margin-top:6px;font-size:12.5px;color:var(--muted)}.reply-more>summary{cursor:pointer;list-style:none;display:inline-flex;padding:4px 8px;border-radius:8px}.reply-more>summary::-webkit-details-marker{display:none}.reply-more>summary:hover{background:rgba(255,255,255,.06);color:var(--ink)}.reply-more[open]>summary{margin-bottom:4px}
 .personal-banner{margin-top:8px;font-size:12px;color:#c4b5fd;border:1px solid rgba(167,139,250,.35);border-radius:999px;padding:4px 11px;display:inline-block}
 .team-steps{display:grid;gap:9px;margin-top:10px}
 .team-step{border:1px solid var(--line);border-radius:11px;padding:10px 12px}
@@ -3163,8 +3165,11 @@ function renderTurns() {
       chatInner.appendChild(shell.box);
       if (turn.generated_images && turn.generated_images.length)
         addGallery(shell.col, turn.generated_images, "generated");
-      if (turn.images && turn.images.length)
-        addGallery(shell.col, turn.images, "retrieved");
+      if (turn.images && turn.images.length) {
+        const more = replyMore();
+        addGallery(more, turn.images, "retrieved");
+        shell.col.appendChild(more);
+      }
     }
   });
   scrollChat();
@@ -3749,6 +3754,11 @@ function addGallery(col, images, kind) {
 const TTS_LOCALES = {en:"en-US",de:"de-DE",hi:"hi-IN",te:"te-IN",
   ta:"ta-IN",kn:"kn-IN",ml:"ml-IN",mr:"mr-IN",bn:"bn-IN",
   gu:"gu-IN",pa:"pa-IN",or:"or-IN",as:"as-IN",ur:"ur-PK",sa:"sa-IN"};
+function replyMore() {
+  const d = el("details", "reply-more");
+  d.appendChild(el("summary", "", "More"));
+  return d;
+}
 function trustPanelEl(panel) {
   if (!panel) return null;
   const box = el("div", "trust-panel level-" + (panel.level || "general"));
@@ -3958,18 +3968,18 @@ function finalizeBot(shell, data, question, sourceOverride) {
   if (data.privacy_mode)
     meta.appendChild(el("span", "route-chip privacy-on",
       "Privacy Mode — not saved"));
-  col.appendChild(meta);
+  const more = replyMore();
+  more.appendChild(meta);
   if (data.personalization && data.personalization.banner)
-    col.appendChild(el("div", "personal-banner",
+    more.appendChild(el("div", "personal-banner",
       data.personalization.banner));
   const panelEl = trustPanelEl(data.trust_panel);
-  if (panelEl) col.appendChild(panelEl);
+  if (panelEl) more.appendChild(panelEl);
   addGallery(col, data.generated_images, "generated");
-  addGallery(col, data.images, "retrieved");
+  addGallery(more, data.images, "retrieved");
   if (data.citations && data.citations.length) {
     const det = el("details", "cites");
-    det.open = true;
-    det.appendChild(el("summary", "", "Sources (" + data.citations.length + ") — click to collapse"));
+    det.appendChild(el("summary", "", "Sources (" + data.citations.length + ")"));
     const cards = el("div", "source-cards");
     data.citations.forEach((c, i) => {
       const card = el("div", "source-card");
@@ -3991,7 +4001,7 @@ function finalizeBot(shell, data, question, sourceOverride) {
       cards.appendChild(card);
     });
     det.appendChild(cards);
-    col.appendChild(det);
+    more.appendChild(det);
     /* Citation Graph: answer node -> source nodes (SVG). */
     const graphBtn = el("button", "chip", "Citation Graph");
     graphBtn.type = "button";
@@ -4003,8 +4013,8 @@ function finalizeBot(shell, data, question, sourceOverride) {
       if (!graphBox.hidden && !graphBox.firstChild)
         graphBox.appendChild(citationGraph(data.citations, det));
     });
-    col.appendChild(graphBtn);
-    col.appendChild(graphBox);
+    more.appendChild(graphBtn);
+    more.appendChild(graphBox);
   }
   if ($("debug").checked && data.chunks && data.chunks.length) {
     const det = el("details", "cites");
@@ -4016,7 +4026,7 @@ function finalizeBot(shell, data, question, sourceOverride) {
       d.appendChild(el("div", "", c.text));
       det.appendChild(d);
     });
-    col.appendChild(det);
+    more.appendChild(det);
   }
   const iconActions = el("div", "answer-actions");
   const feedbackKey = "knov_feedback";
@@ -4100,7 +4110,8 @@ function finalizeBot(shell, data, question, sourceOverride) {
     actions.appendChild(dl);
   }
   col.appendChild(actions);
-  if (data.mode !== "error") {
+  if (more.childElementCount > 1) col.appendChild(more);
+  if (false && data.mode !== "error") {
     const follow = el("div", "followups");
     follow.setAttribute("aria-label", "Suggested follow-ups");
     const followUps = (data.suggestions && data.suggestions.length)
@@ -4158,7 +4169,8 @@ async function askTeamOrCompare(question) {
       const team = data.team;
       renderMarkdown(shell.bodyEl, team.final_answer || "");
       const panelEl = trustPanelEl(team.trust_panel);
-      if (panelEl) shell.col.appendChild(panelEl);
+      if (panelEl) { const m = replyMore(); m.appendChild(panelEl);
+        shell.col.appendChild(m); }
       const steps = el("div", "team-steps");
       steps.setAttribute("aria-label", "Agent Team steps");
       team.steps.forEach(step => {
@@ -4170,7 +4182,8 @@ async function askTeamOrCompare(question) {
         renderMarkdown(body, step.answer || "");
         card.appendChild(body);
         const p = trustPanelEl(step.trust_panel);
-        if (p) card.appendChild(p);
+        if (p) { const m = replyMore(); m.appendChild(p);
+          card.appendChild(m); }
         steps.appendChild(card);
       });
       shell.col.appendChild(steps);
@@ -4193,7 +4206,8 @@ async function askTeamOrCompare(question) {
         renderMarkdown(body, result.answer || "");
         card.appendChild(body);
         const p = trustPanelEl(result.trust_panel);
-        if (p) card.appendChild(p);
+        if (p) { const m = replyMore(); m.appendChild(p);
+          card.appendChild(m); }
         grid.appendChild(card);
       });
       shell.col.appendChild(grid);

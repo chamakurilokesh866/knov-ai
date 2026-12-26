@@ -1252,26 +1252,10 @@ def ai_suggestions(question: str, answer_text: str, *,
 
 
 _CHAT_TEXTS = {
-    ("greeting", "en"): (
-        "Hi! I'm Knov-1B — I answer questions from all over "
-        "the world, especially India, in simple words and with "
-        "sources when I use them. Ask me about science, money, "
-        "studies, technology, cricket, careers, or everyday life "
-        "— in English, Hindi, Telugu and more Indian languages. "
-        "I can also write code, research current topics online "
-        "and generate images."
-    ),
-    ("greeting", "de"): (
-        "Hallo! Ich bin Knov-1B — ich beantworte Fragen aus "
-        "aller Welt, besonders aus Indien, einfach erklärt und "
-        "mit Quellen. Frag mich zu Wissenschaft, Geld, Studium, "
-        "Technik, Cricket, Beruf oder Alltag — auf Deutsch, "
-        "Englisch oder in indischen Sprachen. Ich kann auch Code "
-        "schreiben, aktuelle Themen online recherchieren und "
-        "Bilder generieren."
-    ),
+    ("greeting", "en"): ("Hi there! 😊 I'm Knov-1B — how can I help you today?"),
+    ("greeting", "de"): ("Hallo! 😊 Ich bin Knov-1B — wie kann ich dir heute helfen?"),
     ("thanks", "en"): (
-        "You're welcome! Anything else you'd like to know, "
+        "You're welcome! 😊 Anything else you'd like to know, "
         "learn or make?"
     ),
     ("thanks", "de"): (
