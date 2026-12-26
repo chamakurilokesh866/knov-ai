@@ -3138,7 +3138,8 @@ class RagWebApp:
                 and (prep.get("direct_answer") is not None
                      or route.intent in ("greeting", "thanks", "help",
                                          "coding", "conversation",
-                                         "creative")
+                                         "creative", "math", "writing",
+                                         "clarify", "follow_up")
                      or prep["agent_mode"] == CODEMIND_ID):
             yield _progress("writing", "Writing answer", 40)
         if prep.get("direct_answer") is not None:
@@ -3185,7 +3186,9 @@ class RagWebApp:
                 context=prep.get("context"))
             yield {"event": "delta", "data": {
                 "text": answer.text.split("\n\nSources:")[0].strip()}}
-        elif route.intent in ("coding", "conversation", "creative") or \
+        elif route.intent in ("coding", "conversation", "creative",
+                              "math", "writing", "clarify",
+                              "follow_up") or \
                 prep["agent_mode"] == CODEMIND_ID:
             # v5: coding/chat/creative generate via server AI with a
             # tailored prompt (CodeMind-1B when active); manual
@@ -3198,10 +3201,13 @@ class RagWebApp:
             streamed = ""
             ai_error = None
             ai_error_detail = None
-            if config is not None and not manual_redirect:
+            if config is not None and not manual_redirect \
+                    and route.intent != "clarify":
                 prompt_intent = (
                     "codemind"
                     if prep["active_agent"] == CODEMIND_NAME
+                    else "general" if route.intent in (
+                        "follow_up", "clarify", "correction")
                     else route.intent
                 )
                 try:
@@ -3227,7 +3233,7 @@ class RagWebApp:
                     label=(
                         "CodeMind-1B coding answer — not from documents"
                         if prep["active_agent"] == CODEMIND_NAME
-                        else AI_LABELS[route.intent]
+                        else AI_LABELS.get(route.intent, GENERAL_LABEL)
                     ),
                 )
             else:

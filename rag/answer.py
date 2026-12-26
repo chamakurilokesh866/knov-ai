@@ -26,6 +26,7 @@ from .ingest import split_sentences
 from .languages import (apology_text, has_apology, language_name,
     suggestions_for, template, script_ok, script_instruction,
     transliterate_name, mentioned_language)
+from .instructions import extract_instructions
 from .model import calibrated_threshold
 from .retrieval import HybridRetriever, SearchResult
 from .router import (
@@ -234,13 +235,16 @@ DEPTH_INSTRUCTION = (
 
 def wants_short_answer(question: str) -> bool:
     """True only when the user explicitly asked for brevity."""
-    return bool(_SHORT_RE.search(question or ""))
+    return extract_instructions(question).length == "short"
 
 
 def depth_instruction(question: str) -> str:
-    if wants_short_answer(question):
-        return ("The user asked for a short answer: be brief and "
-                "direct, no extra sections, but still answer every "
+    ins = extract_instructions(question)
+    if ins.length == "short" or ins.only or ins.format in (
+            "json", "code_only"):
+        return ("The user gave an explicit format/length "
+                "instruction: be brief and follow it exactly (see "
+                "block), no extra sections, but still answer every "
                 "part asked and check any number before giving it.")
     return DEPTH_INSTRUCTION
 
@@ -1183,6 +1187,7 @@ def general_messages(
             f"their own document/CV.")
     if context:
         system += "\n\n" + context
+    system += extract_instructions(question).prompt_block()
     messages = [{"role": "system", "content": system}]
     for turn in (history or [])[-10:]:
         if turn.get("role") in ("user", "assistant") and turn.get("content"):
@@ -1392,6 +1397,82 @@ _JOKES = {
 }
 
 
+
+def _offline_math_answer(question: str) -> str | None:
+    """Deterministic arithmetic/%/equation answer with steps."""
+    import ast as _ast
+    q = (question or "").replace("×", "*").replace("÷", "/")
+    m = re.search(r"(\d+(?:\.\d+)?)\s*%\s*of\s*(\d+(?:\.\d+)?)", q, re.I)
+    if m:
+        pct, whole = float(m.group(1)), float(m.group(2))
+        val = pct / 100 * whole
+        return (f"**Formula:** {pct:g}% of {whole:g} = "
+                f"({pct:g} / 100) × {whole:g}\n"
+                f"**Calculation:** {pct/100:g} × {whole:g} = {val:g}\n"
+                f"**Check:** {val:g} / {whole:g} = {val/whole:g} = {pct:g}% ✓\n"
+                f"**Final answer:** {val:g}")
+    m = re.search(r"square root of\s*(\d+(?:\.\d+)?)", q, re.I)
+    if m:
+        n = float(m.group(1)); r = n ** 0.5
+        return (f"**Formula:** √{n:g}\n**Calculation:** {r:g} × {r:g} = {n:g}\n"
+                f"**Check:** {r:g}² = {n:g} ✓\n**Final answer:** {r:g}")
+    m = re.search(r"\bx\s*([+-])\s*(\d+(?:\.\d+)?)\s*=\s*(\d+(?:\.\d+)?)", q, re.I)
+    if m:
+        sign, a, b = m.group(1), float(m.group(2)), float(m.group(3))
+        x = b - a if sign == "+" else b + a
+        return (f"**Formula:** x {sign} {a:g} = {b:g}\n"
+                f"**Substitution:** move {a:g} to the other side\n"
+                f"**Calculation:** x = {b:g} {'-' if sign=='+' else '+'} {a:g} = {x:g}\n"
+                f"**Check:** {x:g} {sign} {a:g} = {b:g} ✓\n"
+                f"**Final answer:** x = {x:g}")
+    m = re.search(r"[-+*/().\d\s%]{3,}", q)
+    if m and re.search(r"\d\s*[-+*/]\s*\d", m.group(0)):
+        expr = m.group(0).strip(" ?.")
+        try:
+            tree = _ast.parse(expr, mode="eval")
+            def ev(node):
+                if isinstance(node, _ast.Expression): return ev(node.body)
+                if isinstance(node, _ast.Constant) and isinstance(node.value, (int, float)): return node.value
+                if isinstance(node, _ast.BinOp):
+                    l, r = ev(node.left), ev(node.right)
+                    return {_ast.Add: l+r, _ast.Sub: l-r, _ast.Mult: l*r,
+                            _ast.Div: l/r if r else float("nan")}[type(node.op)]
+                if isinstance(node, _ast.UnaryOp) and isinstance(node.op, _ast.USub):
+                    return -ev(node.operand)
+                raise ValueError
+            val = ev(tree)
+            return (f"**Calculation:** {expr} = {val:g}\n"
+                    f"**Final answer:** {val:g}")
+        except Exception:
+            return None
+    return None
+
+
+def _offline_writing_answer(question: str) -> str:
+    """Ready-to-use writing template when server AI is off."""
+    low = question.lower()
+    if "leave" in low:
+        return ("Here is a ready leave application 😊\n\n"
+                "Subject: Request for leave\n\n"
+                "Respected Sir/Madam,\n\n"
+                "I request leave for tomorrow due to personal "
+                "reasons. I will complete my pending work before "
+                "leaving and catch up on anything I miss. Kindly "
+                "grant me leave for one day.\n\n"
+                "Thank you.\n\nYours sincerely,\n[Your Name]")
+    if "email" in low or "mail" in low:
+        return ("Here is a draft you can use 😊\n\n"
+                "Subject: [Your subject]\n\nDear [Name],\n\n"
+                "I hope you are well. I am writing regarding "
+                "[topic]. Please let me know a convenient time to "
+                "discuss this further.\n\nThank you for your time."
+                "\n\nBest regards,\n[Your Name]")
+    return ("I can draft that for you 😊 Tell me who it is for, "
+            "the main points, and the tone (formal/friendly), and "
+            "I will write the full text. (Free-form writing is "
+            "best with server AI configured.)")
+
+
 def _offline_chat_fallback(question: str, route: Route) -> Answer:
     """Honest no-AI fallback for conversation/creative (v5).
 
@@ -1401,6 +1482,36 @@ def _offline_chat_fallback(question: str, route: Route) -> Answer:
     """
     lang = route.language if route.language in ("en", "de") else "en"
     lowered = question.lower()
+    # v15.6: ambiguous request — ask one friendly clarifying
+    # question instead of guessing / document-searching "it".
+    if route.intent == "clarify":
+        return Answer(
+            question=question,
+            text=("Sure, I can help with that 😊 Just to be sure — "
+                  "what exactly would you like me to work on? "
+                  "Paste the text/code or tell me the topic, and "
+                  "I'll do it right away."),
+            confidence=1.0, abstained=False, mode="chat",
+            route=route.to_dict(), sources_used=[],
+            suggestions=_suggestions(route.language))
+    # v15.6: maths offline — safe arithmetic with shown working.
+    if route.intent == "math":
+        text = _offline_math_answer(question)
+        if text:
+            return Answer(
+                question=question, text=text, confidence=1.0,
+                abstained=False, mode="general-ai",
+                route=route.to_dict(), sources_used=[],
+                label=AI_LABELS.get("math", GENERAL_LABEL),
+                suggestions=_suggestions(route.language))
+    # v15.6: writing offline — ready-to-use template, not abstain.
+    if route.intent == "writing":
+        return Answer(
+            question=question, text=_offline_writing_answer(question),
+            confidence=0.8, abstained=False, mode="general-ai",
+            route=route.to_dict(), sources_used=[],
+            label=AI_LABELS.get("writing", GENERAL_LABEL),
+            suggestions=_suggestions(route.language))
     if route.intent == "creative":
         text = (
             "Here's a short original piece for you:\n\n"
@@ -1645,6 +1756,8 @@ def _ai_chat_answer(
             prompt_intent = (
                 "codemind" if active_agent == CODEMIND_NAME
                 else "research_general" if route.intent == "research"
+                else "general" if route.intent in (
+                    "follow_up", "clarify", "correction")
                 else route.intent
             )
             text = call_ai(
@@ -2004,7 +2117,8 @@ def _answer_question_routed(
             active_agent=RESEARCHMIND_NAME, context=context,
         ))
     if route.intent in ("coding", "conversation", "creative",
-                        "language"):
+                        "language", "math", "writing", "clarify",
+                        "follow_up"):
         return _stamp(_ai_chat_answer(
             retriever, question, route, history, use_llm=use_llm,
             active_agent=active_agent, context=context,
@@ -2109,6 +2223,7 @@ def _grounded_prompt(
         "contradicts its citation. Show only concise checkable "
         "justification, never private reasoning.\n\n"
         + "\n\n".join(context_blocks)
+        + extract_instructions(question).prompt_block()
         + f"\n\nQuestion: {question}"
     )
     return prompt, citations

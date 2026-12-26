@@ -3243,7 +3243,7 @@ def _register_tools() -> None:
          "title, author, subject, keywords", "edit", "pypdf")
     _add("pdf_compress", "Compress PDF", "PDF & Documents",
          "Recompress streams and remove duplicate objects.", pdf_compress,
-         ("compress pdf", "reduce pdf size", "shrink pdf"), pdf, pdf_req,
+         ("compress pdf", "compress this pdf", "reduce pdf size", "shrink pdf", "pdf compress"), pdf, pdf_req,
          "", "download", "pypdf")
     _add("pdf_extract_text", "PDF to Text", "PDF & Documents",
          "Extract embedded text page by page.", pdf_extract_text,
@@ -3349,7 +3349,7 @@ def _register_tools() -> None:
         ("image_info", "Image Info & EXIF", "Format, size, mode and EXIF.",
          image_info, ("image info", "exif"), ""),
         ("image_convert", "Convert Image", "PNG/JPG/WebP/BMP/GIF/TIFF conversion.",
-         image_convert, ("convert image", "png to jpg", "jpg to png"),
+         image_convert, ("convert image", "convert this image", "image to jpg", "image to png", "png to jpg", "jpg to png"),
          "format: png/jpg/webp"),
         ("image_resize", "Resize Image", "Resize with optional aspect ratio.",
          image_resize, ("resize image",), "width, height"),

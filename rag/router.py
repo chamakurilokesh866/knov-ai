@@ -48,6 +48,7 @@ from dataclasses import dataclass, field
 from .languages import detect_language as _detect_language
 from .languages import mentioned_language as _mentioned_language
 from .verify import analyze_language
+from .instructions import extract_instructions
 from .text import normalize, tokenize
 
 # Friendly labels for the "Used: ..." chip in the UI.
@@ -236,8 +237,25 @@ GENERAL_SYSTEM_PROMPT = PERSONA_SYSTEM_PROMPT + (
     "and assumptions."
 )
 
+MATH_SYSTEM_PROMPT = PERSONA_SYSTEM_PROMPT + (
+    " The user wants maths/finance calculation. Always show: "
+    "formula, substitution with the given numbers, step-by-step "
+    "calculation, a quick check, then the final answer with units. "
+    "Copy given numbers exactly; state assumptions (rate period, "
+    "rounding) when needed. Friendly tone, emoji only outside "
+    "the working, at most one."
+)
+WRITING_SYSTEM_PROMPT = PERSONA_SYSTEM_PROMPT + (
+    " The user wants writing help (email, letter, application, "
+    "essay, message). Deliver the ready-to-use text itself first, "
+    "in the requested tone/language/length, with placeholders like "
+    "[Your Name] only where personal details are truly needed. "
+    "Keep any intro to one short friendly line."
+)
 _SYSTEM_PROMPTS = {
     "coding": CODING_SYSTEM_PROMPT,
+    "math": MATH_SYSTEM_PROMPT,
+    "writing": WRITING_SYSTEM_PROMPT,
     "conversation": CONVERSATION_SYSTEM_PROMPT,
     "creative": CREATIVE_SYSTEM_PROMPT,
     "general": GENERAL_SYSTEM_PROMPT,
@@ -371,6 +389,8 @@ AI_LABELS = {
     "general": "AI general answer — not from documents",
     "image_generate": "VisionMind-1B generated image — not from documents",
     "research": "ResearchMind-1B research report — evidence checked",
+    "math": "AI maths answer — working shown",
+    "writing": "AI writing help — not from documents",
 }
 
 # Topic -> corpus sources searched first for that topic. Order is
@@ -677,11 +697,31 @@ _RESEARCH_WORDS = frozenset({
 
 
 def is_research_request(text: str) -> bool:
-    """True for latest/compare/investigate-style questions."""
+    """True for latest/compare/investigate-style questions.
+
+    v15.6: bare "current/today/compare" no longer hijack ordinary
+    questions ("electric current", "compare 3/4 and 5/8") — they
+    need a research context (news, latest, options, market...).
+    """
     lowered = f" {(text or '').strip().lower()} "
-    if any(phrase in lowered for phrase in _RESEARCH_PHRASES):
+    strong = ("research", "investigate", "deep dive", "latest",
+              "news", "recent", "recherchiere", "neueste",
+              "nachrichten", "fact check", "is it true that",
+              "state of the art", "benchmark", "ranking",
+              "pros and cons", "advantages and disadvantages",
+              "which is better", "best option", "vor- und nachteile",
+              "welches ist besser", "welche ist besser")
+    if any(phrase in lowered for phrase in strong):
         return True
-    return bool(set(tokenize(text)) & _RESEARCH_WORDS)
+    if re.search(r"\b(compare|comparison|versus|vs|vergleiche|vergleich)\b",
+                 lowered) and not re.search(r"\d\s*/\s*\d|\d+\s*(and|vs|versus)\s*\d+", lowered):
+        return True
+    if re.search(r"\b(current|currently|today|this week|this month|"
+                 r"this year|aktuell|heute)\b", lowered) and re.search(
+            r"\b(news|price|rate|version|update|happening|happened|"
+            r"market|trend|statistics|nachrichten|preis|stand)\b", lowered):
+        return True
+    return False
 
 
 # Explicit "answer from documents only" requests: these must abstain
@@ -733,6 +773,7 @@ class Route:
     requested_language: str | None = None
     requested_script: str | None = None
     language_subject: str = ""
+    instructions: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         # v8 privacy of implementation: users see that sources were
@@ -755,6 +796,7 @@ class Route:
             "input_language": self.input_language,
             "requested_language": self.requested_language,
             "requested_script": self.requested_script,
+            "instructions": self.instructions,
         }
 
 
@@ -859,6 +901,47 @@ def topic_sources(text: str) -> list[str]:
     return picked[:8]
 
 
+
+# --- v15.6 prompt understanding ---------------------------------------
+_MATH_RE = re.compile(
+    r"(\d\s*[-+*/x×]\s*\d|\d+\s*%\s*of\s*\d|square root|"
+    r"\bsolve\b.*=|\bemi\b|\bsip\b|compound interest|simple interest|"
+    r"\bprofit\b|\bloss\b.*\d|speed.*\d.*(km|hour)|"
+    r"\d+\s*(km|metres?|meters?)\s+in\s+\d+\s*(hours?|minutes?)|"
+    r"^(add|subtract|multiply|divide)\s+\d|how much is\s+\d|"
+    r"what is\s+[-+*/().\d\s%]+\??$|\d\s*/\s*\d.*(bigger|greater|smaller|compare))",
+    re.IGNORECASE)
+_WRITING_RE = re.compile(
+    r"\b(write|draft|compose|prepare|help me write|likho|schreib)\b.*"
+    r"\b(email|e-mail|letter|application|essay|message|cover letter|"
+    r"leave application|resignation|invitation|speech|paragraph|"
+    r"bewerbung|anschreiben|brief)\b", re.IGNORECASE)
+_AMBIGUOUS = frozenset({
+    "make it better", "do that", "fix it", "change it", "explain",
+    "more", "and then", "what about that one", "that one", "do it",
+    "make it", "improve it", "continue it", "finish it", "help with it",
+})
+_CORRECTION_START_RE = re.compile(
+    r"^(no[, ]|nope|wrong|that'?s wrong|that is wrong|not that|"
+    r"i meant|actually[, ])", re.IGNORECASE)
+_FOLLOWUP_INSTRUCTION_RE = re.compile(
+    r"^(make it|now |add |remove |change |explain|give |tell me more|"
+    r"in \w+|shorter|longer|simpler|why\??$|how so|example|"
+    r"what about|and )", re.IGNORECASE)
+
+
+def _is_math_request(raw: str, lowered: str) -> bool:
+    if _MATH_RE.search(raw):
+        return True
+    # Word problem: numbers + a quantity question.
+    return bool(re.search(r"\d", raw)) and bool(re.search(
+        r"\b(how many|how much|total|each|per|rupees?|rs\.?|₹|"
+        r"lakh|crore|percent|%)\b", lowered)) and bool(re.search(
+        r"\b(buys?|sells?|costs?|price|loan|interest|discount|"
+        r"travels?|speed|distance|pens?|items?|students?|people)\b",
+        lowered))
+
+
 def _classify_impl(
     text: str,
     *,
@@ -873,6 +956,7 @@ def _classify_impl(
     language = detect_language(raw)
 
     route = Route(intent="document", language=language)
+    route.instructions = extract_instructions(raw).to_dict()
     _analysis = analyze_language(raw)
     route.language_task = _analysis.task
     route.input_language = _analysis.input_language
@@ -917,7 +1001,11 @@ def _classify_impl(
         and not (word_set & {"what", "how", "why", "when", "where",
                              "was", "wie", "warum", "wann", "wo"})
     )
-    if greeting_only or (is_greeting_phrase and len(words) <= 6):
+    _request_words = {"what", "how", "why", "when", "where", "who",
+                      "write", "explain", "tell", "give", "capital",
+                      "was", "wie", "warum", "schreib", "erklär"}
+    if greeting_only or (is_greeting_phrase and len(words) <= 5
+                         and not (word_set & _request_words)):
         route.intent = "greeting"
         route.sources, route.source_labels = [], []
         return route
@@ -927,8 +1015,10 @@ def _classify_impl(
         route.intent = "thanks"
         route.sources, route.source_labels = [], []
         return route
-    if any(lowered == p or lowered.startswith(p + " ")
-           for p in _HELP_PHRASES) and len(words) <= 8:
+    if any(lowered == p for p in _HELP_PHRASES) or (
+            any(lowered.startswith(p + " ") for p in _HELP_PHRASES
+                if p not in ("help me", "help", "hilfe"))
+            and len(words) <= 8):
         route.intent = "help"
         route.sources, route.source_labels = [], []
         return route
@@ -945,11 +1035,38 @@ def _classify_impl(
         route.sources, route.source_labels = [], []
         return route
 
+    # --- v15.6: correction / ambiguous / pasted-text ------------------
+    if has_history and _CORRECTION_START_RE.search(raw) and len(words) <= 16:
+        route.intent = "correction"
+        route.sources, route.source_labels = [], []
+        return route
+    if not has_history and lowered in _AMBIGUOUS:
+        route.intent = "clarify"
+        route.sources, route.source_labels = [], []
+        return route
+    pasted_text = bool(re.search(
+        r"\b(summarise|summarize|rewrite|correct|translate)\b[^:]{0,30}:\s*\S+.*\S+",
+        raw, re.IGNORECASE | re.DOTALL)) and len(raw) > 60
+    if pasted_text and route.language_task not in ("translation",):
+        route.intent = "writing"
+        route.document_only = False
+        route.sources, route.source_labels = [], []
+        return route
+
     # --- v5: coding / creative / conversation -------------------------
     # Coding wins over document search: "write a Python function..."
     # must generate code, not quote the programming doc. Document-only
     # phrasing ("in my document...") still wins over all three.
     if not route.document_only:
+        if _is_math_request(raw, lowered) and not re.search(
+                r"\b(pdf|image|photo|csv|docx|file)\b", lowered):
+            route.intent = "math"
+            route.sources, route.source_labels = [], []
+            return route
+        if _WRITING_RE.search(raw):
+            route.intent = "writing"
+            route.sources, route.source_labels = [], []
+            return route
         coding = (
             any(p in lowered for p in _CODING_PHRASES)
             or bool(_CODING_ERROR_RE.search(raw))
@@ -967,7 +1084,19 @@ def _classify_impl(
                     "abfrage", "algorithmus",
                 })
             )
+            or bool(re.search(
+                r"\bhow (to|do i)\b.*\b(in|using|with)\s+"
+                r"(python|javascript|java|sql|typescript|c\+\+)\b", lowered))
+            or bool(re.search(
+                r"\b(python|javascript|java|sql|typescript)\s+"
+                r"(program|script|function|code)\b", lowered))
+            or bool(re.search(r"\bregex (for|to)\b", lowered))
+            or bool(re.search(
+                r"\bconvert\b.*\bto\s+(python|javascript|java|sql)\b",
+                lowered))
         )
+        if "qr code" in lowered or "barcode" in lowered:
+            coding = False
         if coding:
             route.intent = "coding"
             if not route.sources:
@@ -1030,10 +1159,17 @@ def _classify_impl(
     # --- follow-up ------------------------------------------------------
     follow_markers = {"it", "that", "this", "them", "more", "davon",
                       "dazu", "und", "einfach", "simply"}
+    _substantive_q = bool(re.search(
+        r"\b(how many|how much|what is|what are|when|where|which)\b",
+        lowered)) and len(raw.split()) >= 5
     if (route.intent == "document" and has_history
-            and (len(words) <= 6 or word_set & follow_markers)
-            and not route.sources):
+            and not _substantive_q
+            and (len(words) <= 8 or word_set & follow_markers
+                 or _FOLLOWUP_INSTRUCTION_RE.search(raw))
+            and (not route.sources or len(words) <= 8
+                 or _FOLLOWUP_INSTRUCTION_RE.search(raw))):
         route.intent = "follow_up"
+        route.sources, route.source_labels = [], []
 
     return route
 
@@ -1045,7 +1181,8 @@ def classify(text: str, *, has_uploads: bool = False,
                            has_history=has_history)
     if route.intent in ("greeting", "thanks", "help", "coding",
                         "conversation", "creative", "language",
-                        "image_generate"):
+                        "image_generate", "math", "writing",
+                        "clarify", "correction", "follow_up"):
         route.knowledge_mode = "general"
     elif route.document_only or route.needs_upload or (
             route.intent == "cv" and route.use_uploads):
