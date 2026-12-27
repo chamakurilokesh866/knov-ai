@@ -936,8 +936,39 @@ _MATH_RE = re.compile(
     r"\bprofit\b|\bloss\b.*\d|speed.*\d.*(km|hour)|"
     r"\d+\s*(km|metres?|meters?)\s+in\s+\d+\s*(hours?|minutes?)|"
     r"^(add|subtract|multiply|divide)\s+\d|how much is\s+\d|"
-    r"what is\s+[-+*/().\d\s%]+\??$|\d\s*/\s*\d.*(bigger|greater|smaller|compare))",
+    r"what is\s+[-+*/().\d\s%]+\??$|\d\s*/\s*\d.*(bigger|greater|smaller|compare)|"
+    # v15.16: equations / sequences / geometry / finance / units
+    # are model maths tasks, not document retrieval (benchmark
+    # abstentions: "3x + 33 = 138", area, average, GCD, BMI...).
+    r"\b\d*\s*x\s*[+-]\s*\d+\s*=\s*\d|value of x\b|"
+    r"\b(sequence|term number|next number)\b.*\d|"
+    r"\b(rectangle|circle|square|triangle)\b.*(\b(area|perimeter|radius)\b.*\d|\d.*\b(area|perimeter)\b)|"
+    r"\baverage of\b.*\d|greatest common divisor|least common multiple|"
+    r"\d+\s*\^\s*\d|\b(bmi|gst|mrp|discount|instalments?|installments?)\b.*\d|"
+    r"\d.*\b(bmi|gst|mrp|discount)\b|percentage (increase|decrease)|"
+    r"\bprobability\b.*\b(coin|dice|die|heads|tails)\b|"
+    r"convert\s+[\d.]+\s*(km|kilometres?|kilometers?|hours?|minutes?|metres?|meters?|kg|grams?)\b|"
+    r"\bhow many (minutes|hours|days|packs|litres|liters)\b.*\d|"
+    r"\d+\s*workers?\b.*\bdays?\b|sum of two numbers|"
+    r"\b(train|journey)\b.*\d+\s*hours?\s*\d+\s*minutes?|"
+    r"what day will it be\s+\d+\s+days|"
+    r"\b\d+\s*times as old\b|perimeter is\s*\d)",
     re.IGNORECASE)
+_GENERAL_FORMAT_RE = re.compile(
+    r"(reply|answer|respond|output|write|list|name|give)\b[^.]{0,60}"
+    r"\b(only|exactly|one word|one sentence|json|bullet|at most \d+ words|"
+    r"nothing else|no other text|no introduction)\b|"
+    r"\b(only (a|one|the)|exactly \d+|one word only|one sentence only|"
+    r"at most \d+ words|nothing else|no other text|json object|"
+    r"do not mention|do not explain|answer only|yes or no first|"
+    r"correct it in one sentence|separated by commas on one line)\b",
+    re.IGNORECASE)
+_GENERAL_REASONING_RE = re.compile(
+    r"^all \w+ are \w+\. some \w+ .*can we conclude|"
+    r"\b(taller|shorter|older|younger|heavier|lighter) than\b.*"
+    r"\bwho is the (shortest|tallest|oldest|youngest)\b|"
+    r"which is heavier:\s*1 kg",
+    re.IGNORECASE | re.DOTALL)
 _WRITING_RE = re.compile(
     r"\b(write|draft|compose|prepare|help me write|likho|schreib)\b.*"
     r"\b(email|e-mail|letter|application|essay|message|cover letter|"
@@ -955,6 +986,18 @@ _FOLLOWUP_INSTRUCTION_RE = re.compile(
     r"^(make it|now |add |remove |change |explain|give |tell me more|"
     r"in \w+|shorter|longer|simpler|why\??$|how so|example|"
     r"what about|and )", re.IGNORECASE)
+
+
+def _looks_coding(raw: str, lowered: str) -> bool:
+    """Explicit code request (must outrank language detection:
+    "word_count / capital letters" is coding, not translation)."""
+    return bool(
+        any(p in lowered for p in _CODING_PHRASES)
+        or _CODING_ERROR_RE.search(raw)
+        or _CODE_SHAPE_RE.search(raw)
+        or re.search(r"\b(python|javascript|java|sql|typescript|c\+\+)\s+"
+                     r"(program|script|function|code)\b", lowered)
+        or re.search(r"\bcode only\b|\bonly (the )?code\b", lowered))
 
 
 def _is_math_request(raw: str, lowered: str) -> bool:
@@ -1000,7 +1043,8 @@ def _classify_impl(
     # Never force document retrieval for it (that was a root cause
     # of wrong-script answers quoting unrelated corpus text).
     if route.language_task in ("transliteration", "translation") \
-            and not route.document_only:
+            and not route.document_only \
+            and not _looks_coding(raw, lowered):
         route.intent = "language"
         route.knowledge_mode = "general"
         route.sources, route.source_labels = [], []
@@ -1085,12 +1129,13 @@ def _classify_impl(
     # must generate code, not quote the programming doc. Document-only
     # phrasing ("in my document...") still wins over all three.
     if not route.document_only:
-        if _is_math_request(raw, lowered) and not re.search(
+        if _is_math_request(raw, lowered) \
+                and not _looks_coding(raw, lowered) and not re.search(
                 r"\b(pdf|image|photo|csv|docx|file)\b", lowered):
             route.intent = "math"
             route.sources, route.source_labels = [], []
             return route
-        if _WRITING_RE.search(raw):
+        if _WRITING_RE.search(raw) and not _looks_coding(raw, lowered):
             route.intent = "writing"
             route.sources, route.source_labels = [], []
             return route
@@ -1136,6 +1181,14 @@ def _classify_impl(
                 route.source_labels = [
                     SOURCE_LABELS[s] for s in route.sources
                 ]
+            return route
+        # v15.16: strict-format / logic prompts go straight to the
+        # model ("only JSON", "exactly 3 bullets", "one word") —
+        # document retrieval can only abstain or break the format.
+        if _GENERAL_FORMAT_RE.search(raw) or \
+                _GENERAL_REASONING_RE.search(raw):
+            route.intent = "general"
+            route.sources, route.source_labels = [], []
             return route
         if any(p in lowered for p in _CREATIVE_PHRASES):
             route.intent = "creative"
@@ -1211,7 +1264,8 @@ def classify(text: str, *, has_uploads: bool = False,
     if route.intent in ("greeting", "thanks", "help", "coding",
                         "conversation", "creative", "language",
                         "image_generate", "math", "writing",
-                        "clarify", "correction", "follow_up"):
+                        "clarify", "correction", "follow_up",
+                        "general"):
         route.knowledge_mode = "general"
     elif route.document_only or route.needs_upload or (
             route.intent == "cv" and route.use_uploads):

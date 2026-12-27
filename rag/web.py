@@ -3334,7 +3334,7 @@ class RagWebApp:
 
     def _cache_put(self, cache_key: str, body: dict) -> None:
         if body.get("mode") not in self._CACHE_MODES \
-                or body.get("ai_error"):
+                or body.get("ai_error") or body.get("abstained"):
             return
         with self._cache_lock:
             if len(self._cache) > 128:
@@ -3595,7 +3595,7 @@ class RagWebApp:
                 "text": answer.text.split("\n\nSources:")[0].strip()}}
         elif route.intent in ("coding", "conversation", "creative",
                               "math", "writing", "clarify",
-                              "follow_up") or \
+                              "follow_up", "general") or \
                 prep["agent_mode"] == CODEMIND_ID:
             # v5: coding/chat/creative generate via server AI with a
             # tailored prompt (CodeMind-1B when active); manual
