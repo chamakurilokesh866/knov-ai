@@ -781,6 +781,7 @@ class Route:
     # image_generate|cv|document|follow_up
     intent: str
     language: str = "en"  # en/de + Indian language codes
+    language_script: str | None = None  # "Latn" = romanized reply
     sources: list[str] = field(default_factory=list)  # auto-picked
     source_labels: list[str] = field(default_factory=list)
     wants_images: bool = False
@@ -807,6 +808,7 @@ class Route:
         return {
             "intent": self.intent,
             "language": self.language,
+            "language_script": self.language_script,
             "sources": [],
             "source_labels": (
                 ["Your documents"] if "__uploads__" in self.sources

@@ -334,12 +334,23 @@ def resolve_reply_language(text: str, picker: str | None = None) -> str:
     it is set to a language (not "auto"); otherwise script /
     transliteration detection of the prompt; English by default.
     """
+    return resolve_reply_language_detail(text, picker)[0]
+
+
+def resolve_reply_language_detail(
+        text: str, picker: str | None = None) -> tuple[str, str | None]:
+    """(code, script): explicit mention > picker > optional indic
+    LID pre-router (romanized Indic only, fallback-safe, see
+    rag.lid) > deterministic detection.  Script "Latn" means reply
+    in romanized form of the language."""
     mentioned = mentioned_language(text)
     if mentioned:
-        return mentioned
+        return mentioned, None
     if picker and picker != "auto" and picker in LANGUAGES:
-        return picker
-    return detect_language(text) or "en"
+        return picker, None
+    from .lid import route_language
+    result = route_language(text, detect_language)
+    return result.code or "en", result.script
 
 
 # ------------------------------------------------------------------
@@ -607,8 +618,12 @@ def script_ok(text: str, code: str) -> bool:
         return bool(_ARABIC.search(text))
     return detected == code
 
-def script_instruction(code: str) -> str:
+def script_instruction(code: str, script: str | None = None) -> str:
     name = language_name(code)
+    if script == "Latn" and code not in ("en", "de"):
+        return (f"Write in romanized {name} using the Latin "
+                f"alphabet, matching how the user typed. Do not "
+                f"use {SCRIPT_BY_CODE.get(code, name)} script.")
     script = SCRIPT_BY_CODE.get(code, name)
     return (f"Write ONLY in {name} using {script} script. "
             f"Never use Devanagari/Hindi script unless {name} uses it. "

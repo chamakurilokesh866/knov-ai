@@ -23,7 +23,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 
-from .languages import language_name
+from .languages import language_name, script_instruction
 
 RESEARCHMIND_NAME = "ResearchMind-1B"
 RESEARCHMIND_ID = "researchmind-1b"
@@ -255,6 +255,7 @@ def call_perplexity(
     *,
     context: str | None = None,
     language: str | None = None,
+    language_script: str | None = None,
     timeout: float = 25.0,
     config: PerplexityConfig | None = None,
 ) -> dict:
@@ -271,7 +272,9 @@ def call_perplexity(
     if language:
         system += (
             f"\n\nReply language: answer in "
-            f"{language_name(language)}, in simple plain words "
+            f"{language_name(language)}. "
+            + script_instruction(language, language_script)
+            + " Simple plain words "
             f"(short answer first, bullets, everyday example).")
     if context:
         system += "\n\n" + context

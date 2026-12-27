@@ -146,7 +146,7 @@ from .languages import (
     INDIAN_LANGUAGE_CODES,
     LANGUAGE_CODES,
     public_languages,
-    resolve_reply_language,
+    resolve_reply_language_detail,
 )
 from .verify import detect_correction
 from .doc_tools import analyze_table, compare_documents, extract_fields
@@ -158,6 +158,7 @@ from .image_edit import ImageEditError, edit_image
 from .unicode_pdf import available as unicode_pdf_available
 from .webresearch import search_sources
 from .scope import prune_answer
+from .lid import lid_status
 from .research_relevance import (filter_sources, synthesize,
                                  understand_query)
 from .research import (
@@ -666,6 +667,7 @@ class RagWebApp:
                 "india_first": True,
                 "simple_mode": True,
                 "auto_language": True,
+                **lid_status(),
                 "image_progress": True,
                 "online_sources": perplexity_config() is not None,
                 # v12 studio workspace (honest availability).
@@ -1411,8 +1413,8 @@ class RagWebApp:
         # v11 auto-language: explicit mention in the prompt wins,
         # then the picker (unless "auto"), then script/translit
         # detection, else English.
-        route.language = resolve_reply_language(
-            question, reply_language)
+        route.language, route.language_script = \
+            resolve_reply_language_detail(question, reply_language)
         # v14: corrections outrank every other intent/agent.  They
         # re-answer the original request; never research/image/
         # memory-recall the correction words themselves.
@@ -1661,6 +1663,7 @@ class RagWebApp:
             "direct_answer": direct_answer,
             "privacy_mode": privacy_mode,
             "reply_language": route.language,
+            "reply_language_script": route.language_script,
             "decision_confidence": decision_confidence,
             "decision_source": decision_source,
             "research_sources": [],
@@ -2857,7 +2860,8 @@ class RagWebApp:
                 result = call_perplexity(
                     question, prep["history"],
                     context=prep.get("context"),
-                    language=prep.get("reply_language"))
+                    language=prep.get("reply_language"),
+                    language_script=prep.get("reply_language_script"))
                 _info = understand_query(question)
                 _kept = filter_sources(
                     _info, result["citations"], limit=8)
@@ -2956,12 +2960,14 @@ class RagWebApp:
                 text = call_ai(config, general_messages(
                     question, prep["history"], intent,
                     context or None,
-                    language=prep.get("reply_language")))
+                    language=prep.get("reply_language"),
+                    language_script=prep.get("reply_language_script")))
                 if looks_like_research_abstention(text):
                     text = call_ai(config, general_messages(
                         question, prep["history"],
                         "research_general", prep.get("context"),
-                        language=prep.get("reply_language")))
+                        language=prep.get("reply_language"),
+                    language_script=prep.get("reply_language_script")))
                     strong = False
             except AIError as exc:
                 ai_error = exc
@@ -2971,7 +2977,8 @@ class RagWebApp:
                     text = call_ai(config, general_messages(
                         question, prep["history"],
                         "research_general", prep.get("context"),
-                        language=prep.get("reply_language")))
+                        language=prep.get("reply_language"),
+                    language_script=prep.get("reply_language_script")))
                     strong = False
                     ai_error = None
                 except AIError:
@@ -3347,6 +3354,8 @@ class RagWebApp:
                             prep["question"], prep["history"],
                             prompt_intent, prep.get("context"),
                             language=prep.get("reply_language"),
+                            language_script=prep.get(
+                                "reply_language_script"),
                         ),
                     ):
                         streamed += piece
@@ -3434,7 +3443,8 @@ class RagWebApp:
                             general_messages(
                                 prep["question"], prep["history"],
                                 context=prep.get("context"),
-                                language=prep.get("reply_language")),
+                                language=prep.get("reply_language"),
+                    language_script=prep.get("reply_language_script")),
                         ):
                             streamed += piece
                             yield {"event": "delta", "data": {"text": piece}}
@@ -3490,7 +3500,8 @@ class RagWebApp:
                     from .answer import SYSTEM_PROMPT, _grounded_prompt
                     prompt, _cites = _grounded_prompt(
                         prep["question"], results, prep.get("context"),
-                        language=prep.get("reply_language"))
+                        language=prep.get("reply_language"),
+                    language_script=prep.get("reply_language_script"))
                     try:
                         for piece in stream_chat_text(config, [
                             {"role": "system", "content": SYSTEM_PROMPT},

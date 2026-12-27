@@ -1,0 +1,189 @@
+"""Optional indic-chat-lid-small pre-router (third-party, Apache-2.0).
+
+Romanized Indic chat ("meeru ela unnaru") is where the deterministic
+detector in rag.languages is weakest.  When KNOV_LID_URL points at a
+llama-server sidecar serving altslate/indic-chat-lid-small-GGUF Q8_0
+(--embedding --pooling mean), this module asks it for an embedding,
+runs the small classifier head locally (rag/lid_head.bin, pure
+stdlib, no numpy needed) and returns a language + script.
+
+Fallback-safe by design, per workspace/knov-lid-eval/REPORT.md:
+explicit user choice and native Indic script never reach the model,
+Latin-script input needs >= 2 words, hi-Latn+ur-Latn merge to Hindi,
+only confidence >= KNOV_LID_MIN_CONF (0.55) for a Knov-supported
+code is accepted (sd/si fall back), hard timeout
+KNOV_LID_TIMEOUT_MS (250 ms), and ANY error returns the existing
+detector's answer.  No sidecar configured = behaviour unchanged.
+This is a third-party model, not a Knov model; see
+THIRD_PARTY_NOTICES.md.  No sidecar is deployed yet.
+"""
+
+from __future__ import annotations
+
+import array
+import json
+import math
+import os
+import re
+import struct
+import urllib.request
+from dataclasses import dataclass
+
+LABELS = (
+    "bn", "gu", "hi", "kn", "ml", "mr", "pa", "sd", "si", "ta",
+    "te", "ur", "bn-Latn", "gu-Latn", "hi-Latn", "kn-Latn",
+    "ml-Latn", "mr-Latn", "pa-Latn", "sd-Latn", "si-Latn",
+    "ta-Latn", "te-Latn", "ur-Latn", "en", "other",
+)
+# Knov reply languages the model can name.  sd/si detected but no
+# Knov reply templates -> fallback.  de/or/as/sa have no label and
+# stay with the deterministic detector via other/low-confidence.
+SUPPORTED = frozenset(
+    {"en", "hi", "te", "ta", "kn", "ml", "mr", "bn", "gu", "pa", "ur"})
+_DIM = 384
+_NATIVE_INDIC = re.compile(
+    "[ऀ-ॿঀ-৿਀-੿઀-૿଀-୿஀-௿ఀ-౿ಀ-೿"
+    "ഀ-ൿ؀-ۿ]")
+_WORDS = re.compile(r"[^\W\d_]+", re.UNICODE)
+
+
+@dataclass(frozen=True)
+class LidResult:
+    code: str
+    script: str | None = None      # "Latn" | "native" | None
+    source: str = "fallback"       # explicit|indic-lid|fallback-*
+    confidence: float | None = None
+
+
+def _env_float(name: str, default: float) -> float:
+    try:
+        return float(os.environ.get(name, "") or default)
+    except ValueError:
+        return default
+
+
+def lid_configured() -> bool:
+    return bool(os.environ.get("KNOV_LID_URL", "").strip())
+
+
+def lid_status() -> dict:
+    """Health disclosure: configured or not, never the URL."""
+    return {"indic_lid_configured": lid_configured(),
+            "indic_lid_model": "indic-chat-lid-small (third-party)"}
+
+
+class _Head:
+    """Classifier head from lid_head.bin (float32: dense, norm,
+    weight, bias).  Pure stdlib; ~15 ms for the 384x384 matvec."""
+
+    def __init__(self, path: str):
+        with open(path, "rb") as fh:
+            raw = fh.read()
+        n = _DIM * _DIM + _DIM + len(LABELS) * _DIM + len(LABELS)
+        if len(raw) != 4 * n:
+            raise ValueError("bad lid head size")
+        vals = array.array("f")
+        vals.frombytes(raw)
+        if struct.pack("=f", 1.0) != struct.pack("<f", 1.0):
+            vals.byteswap()
+        d = _DIM * _DIM
+        self.dense = vals[:d]
+        self.norm = vals[d:d + _DIM]
+        w = d + _DIM
+        self.weight = vals[w:w + len(LABELS) * _DIM]
+        self.bias = vals[w + len(LABELS) * _DIM:]
+
+    def scores(self, emb: list[float]) -> dict[str, float]:
+        if len(emb) != _DIM or not all(math.isfinite(v) for v in emb):
+            raise ValueError("bad embedding")
+        dense, dim = self.dense, _DIM
+        x = []
+        for i in range(dim):
+            row = dense[i * dim:(i + 1) * dim]
+            v = sum(a * b for a, b in zip(row, emb))
+            x.append(0.5 * v * (1.0 + math.erf(v / math.sqrt(2.0))))
+        mean = sum(x) / dim
+        var = sum((v - mean) ** 2 for v in x) / dim
+        scale = 1.0 / math.sqrt(var + 1e-5)
+        x = [(v - mean) * scale * n for v, n in zip(x, self.norm)]
+        logits = []
+        for j in range(len(LABELS)):
+            row = self.weight[j * dim:(j + 1) * dim]
+            logits.append(
+                sum(a * b for a, b in zip(row, x)) + self.bias[j])
+        top = max(logits)
+        exps = [math.exp(v - top) for v in logits]
+        total = sum(exps)
+        return {label: e / total for label, e in zip(LABELS, exps)}
+
+
+_head: _Head | None = None
+_head_failed = False
+
+
+def _get_head() -> _Head:
+    global _head, _head_failed
+    if _head is None:
+        if _head_failed:
+            raise RuntimeError("lid head unavailable")
+        path = os.environ.get("KNOV_LID_HEAD") or os.path.join(
+            os.path.dirname(__file__), "lid_head.bin")
+        try:
+            _head = _Head(path)
+        except Exception:
+            _head_failed = True
+            raise
+    return _head
+
+
+def _model_scores(text: str) -> dict[str, float]:
+    url = os.environ["KNOV_LID_URL"].strip().rstrip("/")
+    timeout = _env_float("KNOV_LID_TIMEOUT_MS", 250.0) / 1000.0
+    body = json.dumps(
+        {"content": text[:500], "embd_normalize": -1}).encode()
+    req = urllib.request.Request(
+        url + "/embedding", body,
+        {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data = json.load(resp)
+    entry = data[0] if isinstance(data, list) else data
+    emb = [float(v) for v in entry["embedding"]]
+    return _get_head().scores(emb)
+
+
+def route_language(text: str, fallback, explicit: str | None = None,
+                   scores_fn=None) -> LidResult:
+    """Language + script for ``text``.  Never raises.
+
+    ``fallback`` is the deterministic detector (rag.languages.
+    detect_language).  ``scores_fn`` is injectable for tests.
+    """
+    if explicit and explicit != "auto":
+        return LidResult(explicit, None, "explicit", 1.0)
+    raw = text or ""
+    if len(_WORDS.findall(raw)) < 2 or not any(
+            c.isalpha() for c in raw):
+        return LidResult(fallback(raw), None, "fallback-short")
+    if _NATIVE_INDIC.search(raw):
+        return LidResult(fallback(raw), "native", "fallback-script")
+    if scores_fn is None and not lid_configured():
+        return LidResult(fallback(raw), None, "fallback-no-model")
+    try:
+        scores = dict((scores_fn or _model_scores)(raw))
+    except Exception:
+        return LidResult(fallback(raw), None, "fallback-error")
+    # Romanized Hindi/Urdu text is often identical: merge, reply hi.
+    scores["hi-Latn"] = (scores.get("hi-Latn", 0.0)
+                         + scores.get("ur-Latn", 0.0))
+    scores.pop("ur-Latn", None)
+    if not scores:
+        return LidResult(fallback(raw), None, "fallback-error")
+    label, prob = max(scores.items(), key=lambda kv: kv[1])
+    code, _, script = label.partition("-")
+    if prob < _env_float("KNOV_LID_MIN_CONF", 0.55) \
+            or code not in SUPPORTED:
+        return LidResult(fallback(raw), None, "fallback-lowconf",
+                         round(prob, 3))
+    return LidResult(
+        code, "Latn" if script or code == "en" else "native",
+        "indic-lid", round(prob, 3))
