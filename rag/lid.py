@@ -15,7 +15,8 @@ code is accepted (sd/si fall back), hard timeout
 KNOV_LID_TIMEOUT_MS (250 ms), and ANY error returns the existing
 detector's answer.  No sidecar configured = behaviour unchanged.
 This is a third-party model, not a Knov model; see
-THIRD_PARTY_NOTICES.md.  No sidecar is deployed yet.
+THIRD_PARTY_NOTICES.md.  The container can bundle the sidecar on
+localhost (docs/LID_SIDECAR.md); KNOV_LID_ENABLED=0 disables it.
 """
 
 from __future__ import annotations
@@ -147,7 +148,13 @@ def _model_scores(text: str) -> dict[str, float]:
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = json.load(resp)
     entry = data[0] if isinstance(data, list) else data
-    emb = [float(v) for v in entry["embedding"]]
+    raw = entry["embedding"]
+    # llama-server returns [[...384 floats...]] for pooled
+    # embeddings in recent builds, [...] in others; accept both
+    # (the upstream detect.py likewise reshapes flat).
+    if raw and isinstance(raw[0], list):
+        raw = raw[0]
+    emb = [float(v) for v in raw]
     return _get_head().scores(emb)
 
 

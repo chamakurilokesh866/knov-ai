@@ -1,0 +1,19 @@
+# Keep the build context small: training data/notebooks and local
+# artifacts never belong in the Knov container image.
+.git
+.github
+training
+flutter_app
+assets
+tests
+docs
+supabase
+streamlit_app.py
+*.zip
+__pycache__
+**/__pycache__
+*.pyc
+.env
+.env.*
+data/*.db
+data/*.db-*

@@ -119,6 +119,26 @@ class HeadTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             head.scores([0.0] * 10)
 
+    def test_model_scores_accepts_nested_embedding(self):
+        # Real llama-server (b13731) returns [[...384...]]; a flat
+        # parser silently fell back on every call (found 2026-12-27
+        # in sidecar end-to-end testing).
+        import io
+        import json
+        import rag.lid as lid
+        payload = json.dumps(
+            [{"index": 0, "embedding": [[0.01] * 384]}]).encode()
+        fake = io.BytesIO(payload)
+        fake.__enter__ = lambda s: s
+        fake.__exit__ = lambda s, *a: False
+        with mock.patch.dict(
+                os.environ, {"KNOV_LID_URL": "http://127.0.0.1:9"}), \
+                mock.patch.object(lid.urllib.request, "urlopen",
+                                  return_value=fake):
+            probs = lid._model_scores("meeru ela unnaru")
+        self.assertEqual(len(probs), 26)
+        self.assertAlmostEqual(sum(probs.values()), 1.0, places=5)
+
     def test_status_hides_url(self):
         with mock.patch.dict(
                 os.environ, {"KNOV_LID_URL": "http://127.0.0.1:9"}):

@@ -1,12 +1,26 @@
 services:
   - type: web
     name: knov-ai
-    runtime: python
+    # Docker runtime so the Indic LID llama-server sidecar runs in
+    # the same container (deploy/start.sh; docs/LID_SIDECAR.md).
+    # NOTE: switching an existing python-runtime service to docker
+    # may need a one-time change in the Render dashboard; the
+    # blueprint alone may not convert it. RAM: free/starter = 512 MB
+    # total for app + sidecar (~360 MB idle measured) — tight, see
+    # docs/LID_SIDECAR.md before publishing on the free plan.
+    runtime: docker
+    dockerfilePath: ./Dockerfile
     plan: free
-    buildCommand: "pip install -r requirements.txt && python -m rag eval > /dev/null"
-    startCommand: "python -m rag serve --host 0.0.0.0 --port $PORT"
     healthCheckPath: /api/health
     envVars:
+      # Indic LID sidecar (localhost only, in-container). Set
+      # KNOV_LID_ENABLED=0 in the dashboard to disable instantly
+      # without a rebuild; language detection then falls back to
+      # the deterministic detector.
+      - key: KNOV_LID_ENABLED
+        value: "1"
+      - key: KNOV_LID_URL
+        value: http://127.0.0.1:18080
       # AI key: set by the owner in the Render dashboard only.
       # It is never asked for in the browser. sync: false means
       # Render prompts for the value and never stores it in git.
