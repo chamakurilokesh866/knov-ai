@@ -6628,3 +6628,9 @@ from .voice_ui import VOICE_UI_SNIPPET as _VOICE_UI_SNIPPET
 
 INDEX_HTML = (_VOICE_UI_SNIPPET + "</body>").join(
     INDEX_HTML.rsplit("</body>", 1))
+
+# Knov Advanced dashboard (rag/advanced_ui.py).
+from .advanced_ui import ADVANCED_UI_SNIPPET as _ADVANCED_UI_SNIPPET
+
+INDEX_HTML = (_ADVANCED_UI_SNIPPET + "</body>").join(
+    INDEX_HTML.rsplit("</body>", 1))
