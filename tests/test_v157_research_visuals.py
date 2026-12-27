@@ -45,10 +45,10 @@ class ResearchVisuals(unittest.TestCase):
         for stage in ("searching", "reading", "comparing", "writing"):
             self.assertIn(stage, stages)
         reading = [r for r in research if r["stage"] == "reading"][0]
-        self.assertEqual(reading["count"], 9)
-        self.assertEqual(len(reading["sources"]), 9)
+        self.assertEqual(reading["count"], 8)  # v15.8 relevance cap
+        self.assertEqual(len(reading["sources"]), 8)
         done = [e["data"] for e in events if e["event"] == "done"][0]
-        self.assertEqual(done["research_source_count"], 9)
+        self.assertEqual(done["research_source_count"], 8)
         self.assertTrue(done["research_plan"])
         self.assertIn("[1]", done["answer"])
 

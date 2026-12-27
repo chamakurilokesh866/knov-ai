@@ -55,6 +55,7 @@ from .features import cv_job_match, document_xray, exam_cards, export_pdf
 from .languages import detect_language
 from .uploads import extract_docx_text, extract_pdf_text, safe_filename
 from .webresearch import search_sources
+from .research_relevance import filter_sources, understand_query
 
 MAX_TOOL_FILES = 10
 MAX_TOOL_FILE_BYTES = 10 * 1024 * 1024
@@ -2710,8 +2711,13 @@ def web_research_sources(ctx):
     query = str(ctx.p("query") or ctx.text or ctx.prompt).strip()
     if not query:
         raise ToolError("Provide a research query.")
-    sources = search_sources(query[:300], limit=6, timeout=8.0,
-                             language=str(ctx.p("language", "en")))
+    info = understand_query(query)
+    candidates = []
+    for sub in info.subqueries:
+        candidates.extend(search_sources(
+            sub[:300], limit=8, timeout=8.0,
+            language=str(ctx.p("language", "en"))))
+    sources = filter_sources(info, candidates, limit=6)
     return _result(json.dumps(sources, indent=2, ensure_ascii=False),
                    data={"sources": sources},
                    method="Wikipedia API citations; empty means no result, "

@@ -3728,7 +3728,9 @@ function researchChip(src) {
     });
     a.appendChild(img);
   } else a.appendChild(el("span", "rc-fallback", domain.charAt(0).toUpperCase()));
-  a.appendChild(el("span", "", domain));
+  const label = (src.title && src.title !== domain)
+    ? src.title : domain;
+  a.appendChild(el("span", "", label));
   return a;
 }
 function ensureResearchCard(shell, plan) {

@@ -157,6 +157,8 @@ from .taskflow import (OCR_LANG_STRING, TaskStore, cancelled_message,
 from .image_edit import ImageEditError, edit_image
 from .unicode_pdf import available as unicode_pdf_available
 from .webresearch import search_sources
+from .research_relevance import (filter_sources, synthesize,
+                                 understand_query)
 from .research import (
     RESEARCH_GENERAL_LABEL,
     RESEARCHMIND_ID,
@@ -222,11 +224,12 @@ SESSION_COOKIE = "knov_session"
 def research_plan(question: str) -> str:
     """One friendly plan sentence shown before research starts."""
     q = " ".join(str(question or "").split()).strip(" ?")
-    topic = q[:140] + ("…" if len(q) > 140 else "")
+    topic = understand_query(q).display_topic or q
+    topic = topic[:140] + ("…" if len(topic) > 140 else "")
     low = q.lower()
     if any(w in low for w in ("compare", " vs ", "versus", "rank", "best", "alternative")):
-        return (f"I'll research {topic}, compare what the sources say, "
-                "then rank the options with citations.")
+        return (f"I'll compare {topic}, check what the relevant "
+                "sources say, then rank the options with citations.")
     return (f"I'll research {topic}, check what reliable sources say, "
             "then summarise it for you with citations.")
 
@@ -249,6 +252,7 @@ def normalize_research_sources(items) -> list[dict]:
             "source": domain or item.get("source") or "Web source",
             "snippet": str(item.get("snippet") or "")[:500],
             "favicon": f"https://{domain}/favicon.ico" if domain else "",
+            "relevance": item.get("relevance"),
         })
     return out
 CSRF_HEADER = "X-Knov-Request"
@@ -2877,11 +2881,17 @@ class RagWebApp:
                 perplexity_error = exc
         # Fallback: real Wikipedia sources + retrieval + server AI.
         wiki = []
+        info = understand_query(question)
         try:
             lang = prep.get("reply_language") or route.language or "en"
-            wiki = search_sources(question, limit=12,
-                                  language=lang if lang in
-                                  ("en", "hi", "te", "de") else "en")
+            lang = lang if lang in ("en", "hi", "te", "de") else "en"
+            candidates = []
+            for sub in info.subqueries:
+                candidates.extend(search_sources(
+                    sub, limit=8, language=lang))
+            # Only sources actually about the question survive;
+            # unrelated search hits never reach answer or UI.
+            wiki = filter_sources(info, candidates, limit=8)
         except Exception:
             wiki = []
         if wiki:
@@ -2917,7 +2927,12 @@ class RagWebApp:
             if evidence:
                 context = (context + "\n\nEvidence checked "
                            "(cite as [n], never name backend "
-                           "datasets):\n" + evidence).strip()
+                           "datasets). Synthesise, do not dump "
+                           "snippets: direct answer first, then a "
+                           "comparison/ranking table when the user "
+                           "asked to compare, rank or find "
+                           "alternatives, using only this evidence "
+                           "for factual claims:\n" + evidence).strip()
             _emit("comparing", "Comparing sources")
             _emit("writing", "Writing your answer")
             intent = "research" if strong else "research_general"
@@ -2979,15 +2994,12 @@ class RagWebApp:
         if wiki:
             _emit("comparing", "Comparing sources")
             _emit("writing", "Writing your answer")
-            lines = [f"Based on {len(wiki)} websites I checked:", ""]
-            for i, w in enumerate(wiki, start=1):
-                if w.get("snippet"):
-                    lines.append(f"- {w['snippet']} [{i}]")
             prep["research_engine"] = "wikipedia"
             return Answer(
                 question=question,
-                text=ensure_research_sections("\n".join(lines)),
-                confidence=0.7, abstained=False, mode="research",
+                text=synthesize(info, wiki),
+                confidence=0.7 if len(wiki) >= 2 else 0.4,
+                abstained=len(wiki) < 2, mode="research",
                 route=route.to_dict(), label=AI_LABELS["research"],
                 sources_used=["Online sources"])
         prep["research_engine"] = "retrieval-only"
