@@ -26,6 +26,11 @@ services:
       # Render prompts for the value and never stores it in git.
       - key: NVIDIA_API_KEY
         sync: false
+      # Knov Voice (real-time voice mode): third-party voice
+      # provider key, server only. The browser receives only a
+      # short-lived ephemeral token minted by /api/voice/session.
+      - key: VOICE_API_KEY
+        sync: false
       - key: NVIDIA_BASE_URL
         value: https://integrate.api.nvidia.com/v1
       - key: NVIDIA_MODEL

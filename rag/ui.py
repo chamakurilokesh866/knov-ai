@@ -6592,6 +6592,7 @@ renderRecent();
 updateStatsUI();
 syncModelRadios();
 syncImagesState();
+window.__knovInitialHash = location.hash || "";
 const initialHashView = (location.hash || "").replace("#", "");
 showView("chat"); /* v15: open straight into chat */
 initAuth();
@@ -6620,4 +6621,10 @@ INDEX_HTML = (_IMAGE_UI_SNIPPET + "</body>").join(
 from .task_ui import TASK_UI_SNIPPET as _TASK_UI_SNIPPET
 
 INDEX_HTML = (_TASK_UI_SNIPPET + "</body>").join(
+    INDEX_HTML.rsplit("</body>", 1))
+
+# Knov Voice: full-screen conversational voice mode (rag/voice_ui.py).
+from .voice_ui import VOICE_UI_SNIPPET as _VOICE_UI_SNIPPET
+
+INDEX_HTML = (_VOICE_UI_SNIPPET + "</body>").join(
     INDEX_HTML.rsplit("</body>", 1))

@@ -160,6 +160,8 @@ from .unicode_pdf import available as unicode_pdf_available
 from .webresearch import search_sources
 from .scope import prune_answer
 from .lid import lid_status
+from .voice_live import (voice_connect_src, voice_session,
+                         voice_status)
 from .research_relevance import (filter_sources, synthesize,
                                  understand_query)
 from .research import (
@@ -277,11 +279,12 @@ MAX_TITLE_CHARS = 120
 # and restricting to a host list would break legitimate thumbnails.
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; "
-    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; "
+    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; "
     "style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data: blob: https:; "
     "font-src 'self' data:; "
-    "connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; "
+    "connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com "
+    + voice_connect_src() + "; "
     "worker-src 'self' blob: https://cdn.jsdelivr.net; "
     "media-src 'self' blob:; "
     "object-src 'none'; "
@@ -295,13 +298,13 @@ SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+    "Permissions-Policy": "camera=(), microphone=(self), geolocation=(), payment=()",
     "Cross-Origin-Opener-Policy": "same-origin",
     "Cross-Origin-Resource-Policy": "same-origin",
 }
 
 # Per-IP fixed-window rate limits (requests per minute).
-DEFAULT_RATE_LIMITS = {"ask": 30, "upload": 10, "general": 120, "auth": 10, "tools": 20}
+DEFAULT_RATE_LIMITS = {"ask": 30, "upload": 10, "general": 120, "auth": 10, "tools": 20, "voice": 10}
 
 
 class RateLimiter:
@@ -669,6 +672,7 @@ class RagWebApp:
                 "simple_mode": True,
                 "auto_language": True,
                 **lid_status(),
+                **voice_status(),
                 "image_progress": True,
                 "online_sources": perplexity_config() is not None,
                 # v12 studio workspace (honest availability).
@@ -2382,6 +2386,15 @@ class RagWebApp:
         return 200, {"sources": sources,
                      "method": "Wikipedia API citations; empty means lookup found nothing, never invented"}
 
+    def voice_session(self, user, payload):
+        """POST /api/voice/session: mint ephemeral voice token.
+
+        The provider API key stays server-side (VOICE_API_KEY);
+        the browser receives only a short-lived token plus an
+        encoded WebSocket URL/setup. Rate-limited per IP.
+        """
+        return voice_session(user, payload)
+
     def image_generate(self, user, payload):
         """Image Studio: style/size/count generation, honest fallback.
 
@@ -3941,6 +3954,7 @@ def make_handler(app: RagWebApp):
                                          "/api/task/files",
                                          "/api/task/confirm",
                                          "/api/image-edit")
+                else "voice" if path == "/api/voice/session"
                 else "upload" if path == "/api/upload"
                 else "auth" if path in ("/api/auth/signup",
                                         "/api/auth/login")
@@ -4088,6 +4102,9 @@ def make_handler(app: RagWebApp):
                 "/api/image-generate": (
                     MAX_ASK_BODY_BYTES,
                     lambda payload: app.image_generate(user, payload)),
+                "/api/voice/session": (
+                    MAX_SMALL_BODY_BYTES,
+                    lambda payload: app.voice_session(user, payload)),
                 "/api/team": (MAX_ASK_BODY_BYTES,
                               lambda payload: app.team(user, payload)),
                 "/api/compare": (MAX_ASK_BODY_BYTES,

@@ -17,3 +17,14 @@ model. The container image can bundle that sidecar on localhost
   that project under the same licence.
 - Training data attribution (per the model card): Dakshina,
   Wikipedia, COMI-LINGUA and PHINC (CC BY 4.0 / CC BY-SA 4.0).
+
+## Real-time voice provider (Knov Voice)
+
+Knov Voice conversational speech-to-speech runs on an external
+third-party real-time voice API, configured by the operator via
+the `VOICE_API_KEY` server environment variable. It is a
+third-party service, not a Knov model; Knov text answers are
+unaffected. The browser receives only a short-lived ephemeral
+token minted server-side. Voice audio is streamed to that
+provider for the duration of a call, subject to the provider's
+terms and privacy policy.
