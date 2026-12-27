@@ -40,15 +40,18 @@ class TestAnswerDepth(unittest.TestCase):
         self.assertTrue(wants_short_answer("short answer please"))
         self.assertFalse(wants_short_answer("Explain UPI"))
         self.assertIn("brief", depth_instruction("in one line"))
-        self.assertIn("Detailed by default",
+        # v15.9 accuracy-only: depth matches complexity, no extra
+        self.assertIn("Accuracy only",
                       depth_instruction("Explain UPI"))
 
     def test_ai_prompts_instruct_depth(self):
-        self.assertIn("Detailed by default", SYSTEM_PROMPT)
-        self.assertIn("Detailed by default", SIMPLE_STYLE_PROMPT)
+        self.assertIn("Accuracy only", SYSTEM_PROMPT)
+        self.assertIn("Depth matches the question",
+                      SIMPLE_STYLE_PROMPT)
         msgs = general_messages("Explain UPI", language="en")
-        self.assertIn("Detailed by default", msgs[0]["content"])
-        self.assertIn("one-line definition", DEPTH_INSTRUCTION)
+        self.assertIn("Accuracy and scope rules",
+                      msgs[0]["content"])
+        self.assertIn("no extra info", DEPTH_INSTRUCTION)
 
     def test_verification_quantity_aspect(self):
         bad = verify_answer(

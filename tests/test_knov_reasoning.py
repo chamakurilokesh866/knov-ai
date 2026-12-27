@@ -64,8 +64,8 @@ class ReasoningScaffoldPrompts(unittest.TestCase):
 
     def test_depth_instruction_demands_completeness(self):
         self.assertIn("in the order asked", DEPTH_INSTRUCTION)
-        self.assertIn("exactly that count/format", DEPTH_INSTRUCTION)
-        self.assertIn("both sides", DEPTH_INSTRUCTION)
+        self.assertIn("deliver exactly that", DEPTH_INSTRUCTION)
+        self.assertIn("nothing else", DEPTH_INSTRUCTION)
 
     def test_grounded_prompt_checks_evidence(self):
         self.assertIn("Copy numbers", SYSTEM_PROMPT)

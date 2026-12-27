@@ -59,6 +59,7 @@ from .research import (
     perplexity_config,
 )
 from .text import SYNONYM_GROUPS, expand_query, is_fuzzy_match, normalize, tokenize
+from .scope import is_simple_question, prune_answer
 from .verify import (analyze_language, detect_correction,
                      regen_instruction, verify_answer)
 
@@ -221,16 +222,17 @@ _SHORT_RE = re.compile(
     re.IGNORECASE)
 
 DEPTH_INSTRUCTION = (
-    "Detailed by default: direct answer first, then a clear "
-    "explanation, a concrete example, key points (a small table "
-    "when comparing or listing values), caveats/limits, and "
-    "practical next steps. Never answer an information question "
-    "with only a one-line definition; answer every aspect asked, "
-    "in the order asked (for hours/amounts/dates give the actual "
-    "number/date). If a count or format is requested (for "
-    "example 5 tips, a table, step-by-step steps, pros and "
-    "cons), deliver exactly that count/format and both sides. "
-    "Simple plain words, but complete content.")
+    "Accuracy only, no extra info: direct answer first, then "
+    "only the explanation the exact question needs. Depth "
+    "matches complexity — short for simple factual questions, "
+    "detailed for complex/multi-part or explicitly detailed "
+    "requests. No unsolicited example, caveats, key-points or "
+    "next-steps sections. Answer every aspect asked, in the "
+    "order asked, and nothing else (for hours/amounts/dates "
+    "give the actual number/date). If a count or format is "
+    "requested (5 tips, a table, step-by-step, pros and cons), "
+    "deliver exactly that. If unsure, say so instead of "
+    "padding. Simple plain words.")
 
 
 def wants_short_answer(question: str) -> bool:
@@ -467,8 +469,12 @@ def extractive_answer(
                 cleaned = cleaned[len(prefix):]
         text = cleaned if cleaned.endswith((".", "!", "?")) else cleaned + "."
         parts.append(f"{text} [{by_chunk[chunk.chunk_id]}]")
-    if wants_short_answer(question) or len(parts) <= 1:
-        answer_text = " ".join(parts)
+    if wants_short_answer(question) or len(parts) <= 1 \
+            or is_simple_question(question):
+        # v15.9 accuracy only: simple factual question gets the
+        # direct cited sentence(s), no explanation/key-points/
+        # next-steps template padding.
+        answer_text = " ".join(parts[:2])
     else:
         # Detailed structure from the same grounded sentences:
         # direct answer (numeric/aspect sentence first), explanation
@@ -502,14 +508,12 @@ def extractive_answer(
             if len(detail) > 140:
                 detail = detail[:137].rsplit(" ", 1)[0] + "…"
             lines.append(f"| From sources | {detail} |")
-        lines += ["",
-                  "**Good to know:** Exact rules can depend on your "
-                  "contract, university and current regulations — "
-                  "check those before deciding.",
-                  "",
-                  "**Next steps:** Confirm the details that apply "
-                  "to you, then ask me to compare options or draft "
-                  "the next message/document."]
+        if re.search(r"\b(werkstudent|contract|visa|permit|"
+                     r"regulation|rules?)\b", question, re.I):
+            lines += ["",
+                      "**Good to know:** Exact rules can depend on "
+                      "your contract, university and current "
+                      "regulations — check those before deciding."]
         answer_text = "\n".join(lines)
     answer_text += "\n\n" + format_citations(citations)
     return Answer(
@@ -2213,10 +2217,10 @@ def _grounded_prompt(
         + (f"Answer in {language_name(language)}. " if language
            else "Answer in the language of the question. ")
         + "Simple mode: plain easy words, never shallow. "
-        + depth_instruction(question) + " Use several evidence "
-        "passages, not one sentence; synthesise all sources "
-        "together instead of "
-        "quoting them one by one. Before answering, silently "
+        + depth_instruction(question) + " Use only evidence "
+        "passages that answer this exact question; ignore "
+        "unrelated passages and add no info beyond the evidence. "
+        "Before answering, silently "
         "plan-check-answer: list every part of the question, "
         "match each part to its evidence, recompute any derived "
         "number, and confirm no part is missing and no claim "
@@ -2538,9 +2542,16 @@ def answer_question(
         has_uploads=has_uploads, history=history, agent=agent,
         context=context)
     answer.language_analysis = analysis.to_dict()
+    if not answer.abstained:
+        # v15.9: strip safely-removable extra info before the
+        # verification gate (filler, unsolicited sections,
+        # instruction-format excess).
+        answer.text = prune_answer(question, answer.text,
+                                   route.intent)
     verification = verify_answer(
         question=question, answer=answer.text,
         language=route.language, mode=answer.mode,
+        intent=route.intent,
         citations=answer.citations, abstained=answer.abstained,
         analysis=analysis)
     if not verification.passed and not answer.abstained:
@@ -2573,9 +2584,11 @@ def answer_question(
                 except AIError:
                     fixed = None
         if fixed:
+            fixed = prune_answer(question, fixed, route.intent)
             retry = verify_answer(
                 question=question, answer=fixed,
                 language=route.language, mode=answer.mode,
+                intent=route.intent,
                 citations=answer.citations, analysis=analysis)
             if retry.passed or len(retry.failures) < \
                     len(verification.failures):

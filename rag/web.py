@@ -157,6 +157,7 @@ from .taskflow import (OCR_LANG_STRING, TaskStore, cancelled_message,
 from .image_edit import ImageEditError, edit_image
 from .unicode_pdf import available as unicode_pdf_available
 from .webresearch import search_sources
+from .scope import prune_answer
 from .research_relevance import (filter_sources, synthesize,
                                  understand_query)
 from .research import (
@@ -1485,11 +1486,7 @@ class RagWebApp:
         # toggle is off — the user just asked to *see* something);
         # otherwise the toggle / visual-subject heuristic decides.
         want_images = payload.get("images")
-        if route.intent == "research" and want_images is not False:
-            # Research reports include credited visual evidence when
-            # available; an explicit images:false still wins.
-            want_images = True
-        elif route.intent == "image_generate":
+        if route.intent == "image_generate":
             # Generation first; retrieved pictures only as a labelled
             # fallback when generation is unavailable (see ask).
             want_images = False
@@ -1649,6 +1646,8 @@ class RagWebApp:
             "threshold": threshold,
             "retrieval_query": retrieval_query,
             "want_images": want_images,
+            "speed": ("instant" if payload.get("speed") == "instant"
+                      else "auto"),
             "route": route,
             "auto_routed": auto_routed,
             "image_query": route.image_query or question,
@@ -1761,13 +1760,9 @@ class RagWebApp:
         # AI/research answer was already generated, else contextual
         # templates.  Document-only/abstain paths never make a
         # surprise extra AI call.
+        # v15.9 speed: no extra AI call for follow-up chips;
+        # deterministic contextual suggestions only.
         suggestions = None
-        if data["mode"] in ("general-ai", "research") \
-                and not route.document_only:
-            suggestions = ai_suggestions(
-                prep["question"], body, intent=route.intent,
-                language=prep.get("reply_language") or route.language,
-                active_agent=prep["active_agent"])
         if not suggestions:
             suggestions = smart_suggestions(
                 prep["question"], body, intent=route.intent,
@@ -2863,6 +2858,15 @@ class RagWebApp:
                     question, prep["history"],
                     context=prep.get("context"),
                     language=prep.get("reply_language"))
+                _info = understand_query(question)
+                _kept = filter_sources(
+                    _info, result["citations"], limit=8)
+                # Keep provider citations only if they pass the
+                # same relevance gate; never show unrelated ones.
+                result = {**result, "citations": _kept,
+                          "text": prune_answer(
+                              question, result["text"], "research",
+                              max_citation=len(_kept) or None)}
                 prep["research_sources"] = result["citations"]
                 _emit("reading", f"Reading {len(normalize_research_sources(result['citations']))} websites")
                 _emit("comparing", "Comparing sources")
@@ -2886,9 +2890,20 @@ class RagWebApp:
             lang = prep.get("reply_language") or route.language or "en"
             lang = lang if lang in ("en", "hi", "te", "de") else "en"
             candidates = []
-            for sub in info.subqueries:
-                candidates.extend(search_sources(
-                    sub, limit=8, language=lang))
+            # Parallel subqueries with a tight timeout: research
+            # latency is the slowest query, not the sum.
+            _subs = info.subqueries[:3] \
+                if prep.get("speed") == "instant" \
+                else info.subqueries
+            _timeout = 2.5 if prep.get("speed") == "instant" else 3.5
+            with ThreadPoolExecutor(
+                    max_workers=min(6, len(_subs))) as pool:
+                for found in pool.map(
+                        lambda sub: search_sources(
+                            sub, limit=6, timeout=_timeout,
+                            language=lang),
+                        _subs):
+                    candidates.extend(found)
             # Only sources actually about the question survive;
             # unrelated search hits never reach answer or UI.
             wiki = filter_sources(info, candidates, limit=8)
@@ -2976,7 +2991,10 @@ class RagWebApp:
                 return Answer(
                     question=question,
                     text=ensure_research_sections(
-                        text, general=not strong),
+                        prune_answer(
+                            question, text, "research",
+                            max_citation=len(wiki) or None),
+                        general=not strong),
                     confidence=max(confidence, 0.55),
                     abstained=False, citations=citations,
                     results=results if strong else [],
@@ -3533,6 +3551,9 @@ class RagWebApp:
             except Exception:
                 images = []
         executor.shutdown(wait=False)
+        if answer is not None and not answer.abstained:
+            answer.text = prune_answer(
+                prep["question"], answer.text, route.intent)
         answer.active_agent = prep["active_agent"]
         answer.agent_mode = prep["agent_mode"]
         answer.auto_switched = prep["auto_switched"]

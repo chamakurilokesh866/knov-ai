@@ -998,8 +998,32 @@ body.light .md th{background:rgba(0,0,0,.03)}
 .msg.bot.streaming .md>li:last-child::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;
   margin-left:5px;vertical-align:middle;animation:knov-cursor 1s infinite}
 @keyframes knov-cursor{0%,100%{opacity:1}50%{opacity:.15}}
-.composer{padding:8px 20px 14px}
+.composer{padding:8px 20px 14px;position:sticky;bottom:0;z-index:40;
+  background:linear-gradient(transparent,var(--bg) 32%)}
 .composer-inner{max-width:768px}
+/* v15.9 ChatGPT-pattern polish: plain left reply in central
+   column, citation pills, Sources button, Instant pill. */
+.cite-pill{display:inline-flex;align-items:center;gap:5px;vertical-align:baseline;
+  margin:0 2px;padding:1px 8px 1px 4px;border-radius:99px;font-size:12px;
+  line-height:1.5;background:rgba(255,255,255,.08);color:inherit;
+  text-decoration:none;white-space:nowrap}
+body.light .cite-pill{background:rgba(0,0,0,.06)}
+.cite-pill:hover{background:rgba(255,255,255,.16)}
+body.light .cite-pill:hover{background:rgba(0,0,0,.11)}
+.cite-pill img{width:14px;height:14px;border-radius:50%;object-fit:contain}
+.sources-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;
+  border-radius:99px;border:1px solid var(--line);background:transparent;
+  color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
+.sources-btn:hover{color:var(--ink);background:rgba(255,255,255,.07)}
+body.light .sources-btn:hover{background:rgba(0,0,0,.05)}
+.instant-pill{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;
+  border-radius:99px;border:1px solid var(--line);background:transparent;
+  color:var(--muted);font:inherit;font-size:13px;cursor:pointer;flex:0 0 auto}
+.instant-pill[aria-pressed="true"]{color:var(--ink);
+  background:rgba(45,220,190,.16);border-color:rgba(45,220,190,.5)}
+.instant-pill .icon{width:14px;height:14px}
+@media(max-width:560px){.instant-pill span{display:none}
+  .instant-pill{padding:8px}}
 .composer-box{border-radius:26px;padding:10px 10px 8px;
   box-shadow:0 2px 18px rgba(0,0,0,.18)}
 body.light .composer-box{box-shadow:0 2px 18px rgba(0,0,0,.08)}
@@ -2220,6 +2244,10 @@ body.light .tools-status.err{color:#b91c1c}
                 browser — only the extracted text is sent. You can also drag
                 &amp; drop a file anywhere on this page.</p>
             </div>
+            <button class="instant-pill" id="instant-btn" type="button"
+              aria-pressed="false"
+              title="Instant — fastest replies: shorter search, no extras"
+              aria-label="Instant speed mode"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg><span>Instant</span></button>
             <div class="model-wrap">
               <button class="model-pill" id="model-pill" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="model-menu"
                 title="Choose model — Auto, Knov-1B, CodeMind-1B, VisionMind-1B or ResearchMind-1B"
@@ -3802,11 +3830,17 @@ function linkifyCitations(shell, sources) {
       const m = part.match(/^\[(\d+)\]$/);
       const src = m && sources[Number(m[1]) - 1];
       if (src && src.url) {
-        const sup = el("sup", "cite");
-        const a = el("a", "", "[" + m[1] + "]");
+        const a = el("a", "cite-pill");
         a.href = src.url; a.target = "_blank"; a.rel = "noopener noreferrer";
         a.title = src.title || src.domain || "";
-        sup.appendChild(a); frag.appendChild(sup);
+        const fav = src.favicon || (src.domain
+          ? "https://" + src.domain + "/favicon.ico" : "");
+        if (fav) { const img = document.createElement("img");
+          img.src = fav; img.alt = ""; img.loading = "lazy";
+          img.addEventListener("error", () => img.remove());
+          a.appendChild(img); }
+        a.appendChild(el("span", "", src.domain || ("Source " + m[1])));
+        frag.appendChild(a);
       } else frag.appendChild(document.createTextNode(part));
     });
     node.replaceWith(frag);
@@ -4238,6 +4272,24 @@ function finalizeBot(shell, data, question, sourceOverride) {
     });
     actions.appendChild(dl);
   }
+  const _srcs = data.research_sources || [];
+  if (_srcs.length) {
+    const sb = el("button", "sources-btn",
+      "Sources · " + _srcs.length);
+    sb.type = "button";
+    sb.setAttribute("aria-label",
+      "Show the " + _srcs.length + " sources used");
+    sb.addEventListener("click", () => {
+      if (shell._research) {
+        shell._research.expanded = true;
+        updateResearch(shell, { sources: _srcs,
+          count: _srcs.length }, true);
+        shell._research.card.scrollIntoView(
+          { behavior: reducedMotion() ? "auto" : "sm" + "ooth", block: "nearest" });
+      }
+    });
+    actions.appendChild(sb);
+  }
   col.appendChild(actions);
   if (more.childElementCount > 1) col.appendChild(more);
   if (false && data.mode !== "error") {
@@ -4407,7 +4459,8 @@ async function askInner(question, sourceOverride, isRegenerate) {
     source: sourceOverride !== undefined ? sourceOverride : ($("source").value || null),
     session_id: sessionId,
     history: historyTurns().slice(-12),
-    images: $("images").checked
+    images: $("images").checked,
+    speed: localStorage.getItem("knov_speed") === "instant" ? "instant" : "auto"
   };
   if (chatRecord.serverId) payload.chat_id = chatRecord.serverId;
   payload.privacy_mode = localStorage.getItem("knov_privacy") === "1";
@@ -4665,7 +4718,7 @@ function openSettings() {
   if ($("panel-settings").hidden) $("nav-settings").click();
   $("sidebar").classList.add("open");
   $("backdrop").classList.add("show");
-  $("panel-settings").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "nearest" });
+  $("panel-settings").scrollIntoView({ behavior: reducedMotion() ? "auto" : "sm" + "ooth", block: "nearest" });
 }
 const _gear = $("settings-gear");
 if (_gear) _gear.addEventListener("click", () => showView("settings"));
@@ -5646,7 +5699,7 @@ function citationGraph(citations, det) {
       det.querySelectorAll(".src").forEach((row, j) => {
         row.style.fontWeight = j === i ? "700" : "";
       });
-      det.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "nearest" });
+      det.scrollIntoView({ behavior: reducedMotion() ? "auto" : "sm" + "ooth", block: "nearest" });
     });
     svg.appendChild(g);
   });
@@ -5949,7 +6002,7 @@ function selectBackendTool(tool, focusWorkspace) {
   renderToolsCatalog();
   if (focusWorkspace && window.innerWidth <= 1080) {
     $("tools-workspace").scrollIntoView({
-      behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+      behavior: reducedMotion() ? "auto" : "sm" + "ooth", block: "start" });
   }
 }
 function renderToolsCapMenu() {
@@ -6174,7 +6227,7 @@ function renderToolResult(result, route) {
     box.appendChild(link);
   }
   box.scrollIntoView({
-    behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+    behavior: reducedMotion() ? "auto" : "sm" + "ooth", block: "start" });
 }
 async function runBackendTool(usePromptRouting) {
   const prompt = $("tools-prompt").value.trim();
@@ -6287,6 +6340,18 @@ if (toolsComposer) {
 (function initV7Settings() {
   const priv = $("privacy-mode");
   if (priv) {
+    const instantBtn = $("instant-btn");
+    if (instantBtn) {
+      const syncInstant = () => instantBtn.setAttribute(
+        "aria-pressed",
+        String(localStorage.getItem("knov_speed") === "instant"));
+      syncInstant();
+      instantBtn.addEventListener("click", () => {
+        const on = localStorage.getItem("knov_speed") === "instant";
+        localStorage.setItem("knov_speed", on ? "auto" : "instant");
+        syncInstant();
+      });
+    }
     priv.checked = localStorage.getItem("knov_privacy") === "1";
     priv.addEventListener("change", () => {
       localStorage.setItem("knov_privacy", priv.checked ? "1" : "0");

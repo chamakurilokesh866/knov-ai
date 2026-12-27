@@ -28,6 +28,8 @@ import json
 import math
 import re
 import urllib.parse
+import threading
+import time
 import urllib.request
 
 __all__ = [
@@ -52,6 +54,10 @@ USER_AGENT = (
     "KnovAI/1.0 (+https://github.com/chamakurilokesh866/knov-ai) "
     "Python-urllib"
 )
+
+_CACHE: dict = {}
+_CACHE_LOCK = threading.Lock()
+_CACHE_TTL = 900.0  # 15 min: repeat research is instant
 
 _TAG_RE = re.compile(r"<[^>]+>")
 _SPACE_RE = re.compile(r"\s+")
@@ -311,6 +317,12 @@ def search_sources(
     text = _SPACE_RE.sub(" ", query).strip()[:MAX_QUERY_CHARS].strip()
     if not text:
         return []
+    cache_key = (text.lower(), capped_limit, code)
+    if opener is None:
+        with _CACHE_LOCK:
+            hit = _CACHE.get(cache_key)
+            if hit and time.time() - hit[0] < _CACHE_TTL:
+                return [dict(c) for c in hit[1]]
 
     request = _build_request(text, capped_limit, code)
     open_fn = urllib.request.urlopen if opener is None else opener
@@ -328,4 +340,11 @@ def search_sources(
         return []
     if payload is None:
         return []
-    return _citations_from_payload(payload, code, capped_limit)
+    result = _citations_from_payload(payload, code, capped_limit)
+    if opener is None and result:
+        with _CACHE_LOCK:
+            if len(_CACHE) > 256:
+                _CACHE.clear()
+            _CACHE[cache_key] = (time.time(),
+                                 [dict(c) for c in result])
+    return result

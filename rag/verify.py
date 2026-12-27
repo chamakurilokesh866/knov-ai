@@ -41,6 +41,7 @@ from .languages import (
     has_apology, language_name, mentioned_language, script_ok,
     transliterate_name,
 )
+from .scope import scope_issues
 from .text import tokenize
 
 # Language name (lowercase) -> code, for "that is Hindi" style text.
@@ -888,7 +889,8 @@ def completeness_issues(question: str, answer: str) -> list[str]:
 
 
 def verify_answer(*, question: str, answer: str, language: str = "en",
-                  mode: str = "general-ai", citations: list | None = None,
+                  mode: str = "general-ai", intent: str = "general",
+                  citations: list | None = None,
                   abstained: bool = False,
                   correction: Correction | None = None,
                   analysis: LanguageAnalysis | None = None,
@@ -939,8 +941,16 @@ def verify_answer(*, question: str, answer: str, language: str = "en",
     elif _aspect_missing(question, text):
         record("relevance", "fail", _aspect_missing(question, text))
     elif q_words & a_words:
-        record("relevance", "pass",
-               "Answer addresses the question's topic")
+        coverage = len(q_words & a_words) / max(len(q_words), 1)
+        if coverage < 0.25 and len(q_words) >= 4 \
+                and len(text.split()) > 80:
+            record("relevance", "fail",
+                   "Answer covers only "
+                   f"{coverage:.0%} of the question's topic terms "
+                   "— mostly unrelated content")
+        else:
+            record("relevance", "pass",
+                   "Answer addresses the question's topic")
     elif len(text) < 40:
         record("relevance", "fail", "Answer too short to address "
                                     "the question")
@@ -1030,6 +1040,18 @@ def verify_answer(*, question: str, answer: str, language: str = "en",
             record("completeness", "pass",
                    "No missing requested part or format detected")
 
+    # Scope (v15.9): accuracy only, no unrelated extra info.
+    if abstained or not text or task in ("transliteration",
+                                         "translation"):
+        record("scope", "unknown", "No substantive answer to check")
+    else:
+        extra = scope_issues(question, text, intent)
+        if extra:
+            record("scope", "fail", "; ".join(extra))
+        else:
+            record("scope", "pass",
+                   "No unrelated extra info detected")
+
     # Reasoning: private chain-of-thought must never be visible;
     # concise checkable justification is fine and not flagged.
     leakage = reasoning_leakage_issues(text)
@@ -1077,9 +1099,9 @@ def regen_instruction(question: str, verification: Verification,
         "private reasoning, chain-of-thought, scratch work or "
         "<think> content; show only concise checkable "
         "justification (key steps, formula, evidence). "
-        "Answer it again correctly and in detail: direct answer "
-            "first, explanation, example, key points, caveats and "
-            "next steps, with the actual number/date when asked. "
+        "Answer it again correctly and only what was asked: "
+            "direct answer first, no unrelated extra info or "
+            "unsolicited sections, actual number/date when asked. "
             "Begin exactly "
         "with this natural apology, then the corrected answer: "
         + repr(apology_text(

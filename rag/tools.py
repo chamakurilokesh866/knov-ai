@@ -3892,6 +3892,10 @@ def route_prompt(prompt: str, filenames: list[str] | None = None) -> dict | None
                            "whole": numbers[1]})
         else:
             params.update({"part": numbers[0], "whole": numbers[1]})
+    elif tool.id == "calc_calculator":
+        expr = re.sub(r"^calculate\s+", "", text).strip(" ?=")
+        if re.fullmatch(r"[-+*/().\d\s%]+", expr):
+            params.setdefault("expression", expr)
     elif tool.id in {"calc_gst", "calc_discount"} and numbers:
         params.setdefault("amount" if tool.id == "calc_gst" else "price",
                           numbers[0])
