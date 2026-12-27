@@ -218,6 +218,39 @@ MAX_UPLOAD_BODY_BYTES = int(MAX_UPLOAD_BYTES * 1.4) + 64 * 1024
 MAX_QUESTION_CHARS = 8000  # room for pasted code (v5)
 UPLOADS_SOURCE = "__uploads__"
 SESSION_COOKIE = "knov_session"
+
+def research_plan(question: str) -> str:
+    """One friendly plan sentence shown before research starts."""
+    q = " ".join(str(question or "").split()).strip(" ?")
+    topic = q[:140] + ("…" if len(q) > 140 else "")
+    low = q.lower()
+    if any(w in low for w in ("compare", " vs ", "versus", "rank", "best", "alternative")):
+        return (f"I'll research {topic}, compare what the sources say, "
+                "then rank the options with citations.")
+    return (f"I'll research {topic}, check what reliable sources say, "
+            "then summarise it for you with citations.")
+
+def normalize_research_sources(items) -> list[dict]:
+    """Real sources only: dedupe by URL, derive domain + favicon."""
+    import urllib.parse as _up
+    out, seen = [], set()
+    for item in items or []:
+        if not isinstance(item, dict):
+            continue
+        url = str(item.get("url") or "").strip()
+        if not url.startswith(("http://", "https://")) or url in seen:
+            continue
+        seen.add(url)
+        domain = _up.urlparse(url).hostname or str(item.get("source") or "")
+        out.append({
+            "number": len(out) + 1,
+            "title": str(item.get("title") or domain or "Web source")[:200],
+            "url": url, "domain": domain,
+            "source": domain or item.get("source") or "Web source",
+            "snippet": str(item.get("snippet") or "")[:500],
+            "favicon": f"https://{domain}/favicon.ico" if domain else "",
+        })
+    return out
 CSRF_HEADER = "X-Knov-Request"
 MAX_SMALL_BODY_BYTES = 32 * 1024  # auth / chats / memory payloads
 MAX_TOOL_BODY_BYTES = 28 * 1024 * 1024  # base64 files for backend tools
@@ -1862,8 +1895,11 @@ class RagWebApp:
             # engine/sources are user-relevant, backend datasets not.
             "decision_confidence": decision_confidence,
             "abstain_recommended": abstain_recommended,
-            "research_sources": research_sources,
-            "online_sources": research_sources,
+            "research_sources": normalize_research_sources(research_sources),
+            "online_sources": normalize_research_sources(research_sources),
+            "research_source_count": len(normalize_research_sources(research_sources)),
+            "research_plan": research_plan(prep["question"])
+                if data["mode"] == "research" or research_sources else None,
             "research_engine": prep.get("research_engine"),
             # v9: combined Trust Panel + personalization banner.
             "trust_panel": panel,
@@ -2795,7 +2831,7 @@ class RagWebApp:
             route=route.to_dict(), label=AI_LABELS["image_generate"],
         ), []
 
-    def _research_answer(self, prep: dict) -> Answer:
+    def _research_answer(self, prep: dict, emit=None) -> Answer:
         """ResearchMind-1B report.
 
         Engine order: Perplexity Sonar (separate paid API, only when
@@ -2808,6 +2844,15 @@ class RagWebApp:
         route = prep["route"]
         question = prep["question"]
         perplexity_error = None
+        def _emit(stage, label, sources=None):
+            if emit:
+                src = normalize_research_sources(
+                    sources if sources is not None
+                    else prep.get("research_sources") or [])
+                emit({"stage": stage, "label": label,
+                      "plan": research_plan(question),
+                      "sources": src, "count": len(src)})
+        _emit("searching", "Searching websites…", [])
         if perplexity_config() is not None:
             try:
                 result = call_perplexity(
@@ -2815,6 +2860,9 @@ class RagWebApp:
                     context=prep.get("context"),
                     language=prep.get("reply_language"))
                 prep["research_sources"] = result["citations"]
+                _emit("reading", f"Reading {len(normalize_research_sources(result['citations']))} websites")
+                _emit("comparing", "Comparing sources")
+                _emit("writing", "Writing your answer")
                 prep["research_engine"] = \
                     f"perplexity:{result['model']}"
                 return Answer(
@@ -2827,7 +2875,20 @@ class RagWebApp:
                 )
             except ResearchError as exc:
                 perplexity_error = exc
-        # Fallback: retrieval evidence + server AI research persona.
+        # Fallback: real Wikipedia sources + retrieval + server AI.
+        wiki = []
+        try:
+            lang = prep.get("reply_language") or route.language or "en"
+            wiki = search_sources(question, limit=12,
+                                  language=lang if lang in
+                                  ("en", "hi", "te", "de") else "en")
+        except Exception:
+            wiki = []
+        if wiki:
+            prep["research_sources"] = wiki
+            _emit("reading", f"Reading {len(wiki)} websites")
+        else:
+            _emit("reading", "Reading sources")
         self._widen_if_needed(prep)
         results = prep["retriever"].search(
             prep["retrieval_query"], top_k=max(prep["top_k"], 5),
@@ -2846,11 +2907,19 @@ class RagWebApp:
                 f"[{i}] {r.chunk.text[:700]}"
                 for i, r in enumerate(results[:5], start=1)
                 if r.score > 0) if strong else ""
+            if wiki:
+                wiki_ev = "\n\n".join(
+                    f"[{i}] {w['title']} ({w['source']}): {w.get('snippet','')}"
+                    for i, w in enumerate(wiki, start=1))
+                evidence = (evidence + "\n\n" + wiki_ev).strip()
+                strong = True
             context = prep.get("context") or ""
             if evidence:
                 context = (context + "\n\nEvidence checked "
                            "(cite as [n], never name backend "
                            "datasets):\n" + evidence).strip()
+            _emit("comparing", "Comparing sources")
+            _emit("writing", "Writing your answer")
             intent = "research" if strong else "research_general"
             ai_error = None
             try:
@@ -2900,12 +2969,27 @@ class RagWebApp:
                     route=route.to_dict(),
                     label=AI_LABELS["research"] if strong
                     else RESEARCH_GENERAL_LABEL,
-                    sources_used=["Sources checked"] if citations else [],
+                    sources_used=(["Online sources"] if wiki else
+                                  ["Sources checked"] if citations else []),
                     ai_error=perplexity_error.category
                     if perplexity_error else None,
                     ai_error_detail=perplexity_error.detail
                     if perplexity_error else None,
                 )
+        if wiki:
+            _emit("comparing", "Comparing sources")
+            _emit("writing", "Writing your answer")
+            lines = [f"Based on {len(wiki)} websites I checked:", ""]
+            for i, w in enumerate(wiki, start=1):
+                if w.get("snippet"):
+                    lines.append(f"- {w['snippet']} [{i}]")
+            prep["research_engine"] = "wikipedia"
+            return Answer(
+                question=question,
+                text=ensure_research_sections("\n".join(lines)),
+                confidence=0.7, abstained=False, mode="research",
+                route=route.to_dict(), label=AI_LABELS["research"],
+                sources_used=["Online sources"])
         prep["research_engine"] = "retrieval-only"
         answer = answer_question(
             prep["retriever"], question, top_k=prep["top_k"],
@@ -3157,13 +3241,29 @@ class RagWebApp:
             yield {"event": "delta", "data": {"text": answer.text}}
         elif route.intent == "research" and prep["agent_mode"] \
                 not in (CODEMIND_ID, VISIONMIND_ID):
-            answer = yield from _run_with_progress(
-                lambda: self._research_answer(prep),
-                [("searching", "Searching sources", 20),
-                 ("reading", "Reading sources", 45),
-                 ("reading", "Reading sources", 65),
-                 ("writing", "Writing answer", 85),
-                 ("writing", "Writing answer", 90)])
+            import queue as _queue
+            _q = _queue.Queue()
+            _perc = {"searching": 20, "reading": 45,
+                     "comparing": 65, "writing": 85}
+            def _emit_research(ev):
+                _q.put(ev)
+            _pool = ThreadPoolExecutor(max_workers=1)
+            _fut = _pool.submit(self._research_answer, prep,
+                                _emit_research)
+            yield {"event": "research", "data": {
+                "stage": "planning", "label": "Planning research",
+                "plan": research_plan(prep["question"]),
+                "sources": [], "count": 0}}
+            while not _fut.done() or not _q.empty():
+                try:
+                    ev = _q.get(timeout=0.2)
+                except _queue.Empty:
+                    continue
+                yield {"event": "research", "data": ev}
+                yield _progress(ev["stage"], ev["label"],
+                                _perc.get(ev["stage"], 50))
+            _pool.shutdown(wait=False)
+            answer = _fut.result()
             yield {"event": "delta", "data": {
                 "text": answer.text.split("\n\nSources:")[0].strip()}}
         elif route.intent in ("greeting", "thanks", "help") and \

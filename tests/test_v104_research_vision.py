@@ -50,7 +50,8 @@ class TestResearchGeneral(Base):
                     "bulges; Earth's rotation moves coasts through "
                     "them, giving roughly two high tides a day.")
 
-        with mock.patch("rag.web.call_ai", fake_ai):
+        with mock.patch("rag.web.call_ai", fake_ai), \
+                mock.patch("rag.web.search_sources", return_value=[]):
             _, body = self.app.ask({
                 "question": "Research why ocean tides happen",
                 "model": "researchmind-1b", "images": False})

@@ -745,6 +745,28 @@ body.light .menu-btn{background:rgba(30,20,60,.06)}
 #more-tools-card .toolbar{flex-wrap:wrap;margin:10px 0 4px}
 #more-tools-card .composer-chips{flex-wrap:wrap;overflow:visible;justify-content:flex-start;margin-top:12px}
 #more-tools-card .auto-toggle{margin-top:6px}
+
+/* v15.7 research visuals */
+.research-card{margin:2px 0 14px}
+.research-plan{font-size:16px;line-height:1.55;margin:0 0 14px}
+.research-stage{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:14.5px;margin:0 0 10px}
+.research-spinner{width:17px;height:17px;border-radius:50%;border:2px solid rgba(125,211,252,.25);border-top-color:#7dd3fc;animation:research-spin .8s linear infinite;flex:0 0 auto}
+@keyframes research-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.research-spinner{animation:none}}
+.research-chips{display:flex;flex-wrap:wrap;gap:7px;border-left:2px solid rgba(255,255,255,.14);padding-left:14px;margin-left:7px}
+body.light .research-chips{border-left-color:rgba(0,0,0,.14)}
+.research-chip{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.07);color:inherit;text-decoration:none;font-size:13.5px}
+body.light .research-chip{background:rgba(0,0,0,.06)}
+.research-chip:hover{background:rgba(255,255,255,.13)}
+.research-chip img{width:16px;height:16px;border-radius:50%;object-fit:contain;flex:0 0 auto}
+.research-chip .rc-fallback{width:16px;height:16px;border-radius:50%;background:var(--blue,#2563eb);color:#fff;font-size:10px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.research-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.research-chip{border:0;cursor:pointer;font:inherit}
+.research-stages{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12.5px;margin-top:10px}
+.research-stages .active{color:#7dd3fc;font-weight:600}
+.research-stages .done{opacity:.75}
+sup.cite a{color:#7dd3fc;text-decoration:none}
+
 .bot-status{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin:2px 0 8px}
 .bot-status::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--purple);flex:0 0 auto;animation:blink 1.1s infinite}
 .image-placeholder{max-width:520px;border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:4px 0 10px;background:rgba(255,255,255,.03)}
@@ -3690,6 +3712,105 @@ function handleProgressEvent(shell, data, question) {
   shellStatus(shell, pct !== null ? base + " " + Math.round(pct) + "%" : base);
   scrollChat();
 }
+
+/* ---------- v15.7 research visuals ---------- */
+function researchChip(src) {
+  const a = el("a", "research-chip");
+  a.href = src.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+  a.title = src.title || src.domain || "";
+  const domain = src.domain || src.source || "website";
+  if (src.favicon) {
+    const img = document.createElement("img");
+    img.src = src.favicon; img.alt = ""; img.loading = "lazy";
+    img.addEventListener("error", () => {
+      const f = el("span", "rc-fallback", domain.charAt(0).toUpperCase());
+      img.replaceWith(f);
+    });
+    a.appendChild(img);
+  } else a.appendChild(el("span", "rc-fallback", domain.charAt(0).toUpperCase()));
+  a.appendChild(el("span", "", domain));
+  return a;
+}
+function ensureResearchCard(shell, plan) {
+  if (shell._research) return shell._research;
+  const card = el("div", "research-card");
+  card.setAttribute("aria-live", "polite");
+  const planEl = el("p", "research-plan", plan || "");
+  const stageEl = el("div", "research-stage");
+  const chipsEl = el("div", "research-chips");
+  const stagesEl = el("div", "research-stages");
+  ["Searching", "Reading", "Comparing", "Writing"].forEach(name => {
+    const st = el("span", "", name); st.dataset.stage = name.toLowerCase();
+    stagesEl.appendChild(st);
+  });
+  card.append(planEl, stageEl, chipsEl, stagesEl);
+  shell.col.insertBefore(card, shell.bodyEl);
+  shell._research = { card, planEl, stageEl, chipsEl, stagesEl, expanded: false };
+  return shell._research;
+}
+function updateResearch(shell, data, done) {
+  const r = ensureResearchCard(shell, data.plan);
+  if (data.plan) r.planEl.textContent = data.plan;
+  const sources = data.sources || data.research_sources || [];
+  const count = typeof data.count === "number" ? data.count
+    : (data.research_source_count || sources.length);
+  const stage = String(data.stage || (done ? "done" : "searching"));
+  r.stageEl.replaceChildren();
+  if (!done) r.stageEl.appendChild(el("span", "research-spinner"));
+  let label = data.label || "";
+  if (done) label = count ? "Searched " + count + (count === 1 ? " website" : " websites")
+    : "No websites found — answered from general knowledge";
+  else if (stage === "searching" && count)
+    label = "Searching " + count + " websites";
+  r.stageEl.appendChild(el("span", "", label));
+  const order = ["searching", "reading", "comparing", "writing"];
+  const idx = done ? 4 : order.indexOf(stage);
+  r.stagesEl.querySelectorAll("span").forEach((st, i) => {
+    st.className = i < idx ? "done" : i === idx ? "active" : "";
+  });
+  if (done) r.stagesEl.remove();
+  r.chipsEl.replaceChildren();
+  const visible = r.expanded ? sources : sources.slice(0, 6);
+  visible.forEach(src => r.chipsEl.appendChild(researchChip(src)));
+  if (sources.length > 6) {
+    const more = el("button", "research-chip",
+      r.expanded ? "Show less" : "+" + (sources.length - 6) + " more");
+    more.type = "button";
+    more.setAttribute("aria-expanded", String(r.expanded));
+    more.addEventListener("click", () => {
+      r.expanded = !r.expanded; updateResearch(shell, data, done);
+    });
+    r.chipsEl.appendChild(more);
+  }
+  r.chipsEl.style.display = sources.length ? "" : "none";
+  scrollChat();
+}
+function linkifyCitations(shell, sources) {
+  if (!sources || !sources.length) return;
+  const walker = document.createTreeWalker(shell.bodyEl, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) {
+    if (!walker.currentNode.parentElement.closest("pre,code,a"))
+      nodes.push(walker.currentNode);
+  }
+  nodes.forEach(node => {
+    if (!/\[\d+\]/.test(node.textContent)) return;
+    const frag = document.createDocumentFragment();
+    node.textContent.split(/(\[\d+\])/).forEach(part => {
+      const m = part.match(/^\[(\d+)\]$/);
+      const src = m && sources[Number(m[1]) - 1];
+      if (src && src.url) {
+        const sup = el("sup", "cite");
+        const a = el("a", "", "[" + m[1] + "]");
+        a.href = src.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+        a.title = src.title || src.domain || "";
+        sup.appendChild(a); frag.appendChild(sup);
+      } else frag.appendChild(document.createTextNode(part));
+    });
+    node.replaceWith(frag);
+  });
+}
+
 function modeLabel(data) {
   if (data.abstained) return ["abstained", "Abstained — not in the documents"];
   if (data.mode === "ai" || data.mode === "llm") return ["ai", "AI answer · documents"];
@@ -3903,6 +4024,12 @@ function finalizeBot(shell, data, question, sourceOverride) {
   clearShellStatus(shell);
   const col = shell.col;
   renderMarkdown(shell.bodyEl, data.answer);
+  if (data.research_plan || (data.research_sources && data.research_sources.length)
+      || shell._research)
+    updateResearch(shell, { plan: data.research_plan,
+      sources: data.research_sources || [],
+      count: data.research_source_count }, true);
+  linkifyCitations(shell, data.research_sources || []);
   if (data.llm_error) col.appendChild(el("div", "notice", data.llm_error));
   const meta = el("div", "meta");
   const nameEl = col.querySelector(".bot-name");
@@ -4331,8 +4458,12 @@ async function askInner(question, sourceOverride, isRegenerate) {
             document.body.classList.toggle("agent-researchmind",
               data.active_agent === "ResearchMind-1B");
           }
+        } else if (event === "research") {
+          const typing = shell.bodyEl.querySelector(".typing");
+          if (typing) typing.remove();
+          updateResearch(shell, data, false);
         } else if (event === "progress") {
-          handleProgressEvent(shell, data, question);
+          if (!shell._research) handleProgressEvent(shell, data, question);
         } else if (event === "delta") {
           clearShellStatus(shell);
           streamedText += data.text || "";
