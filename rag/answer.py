@@ -23,7 +23,8 @@ import urllib.request
 from dataclasses import dataclass, field
 
 from .ingest import split_sentences
-from .languages import (apology_text, has_apology, language_name,
+from .languages import (abstain_message, apology_text,
+    has_apology, language_name, research_abstention,
     suggestions_for, template, script_ok, script_instruction,
     transliterate_name, mentioned_language)
 from .instructions import extract_instructions
@@ -434,13 +435,14 @@ def format_citations(citations: list[Citation]) -> str:
 
 
 def extractive_answer(
-    question: str, results: list[SearchResult], confidence: float
+    question: str, results: list[SearchResult], confidence: float,
+    language: str = "en", language_script: str | None = None,
 ) -> Answer:
     sentences = _select_sentences(question, results)
     if not sentences:
         return Answer(
             question=question,
-            text=ABSTAIN_MESSAGE,
+            text=abstain_message(language, language_script),
             confidence=confidence,
             abstained=True,
             results=results,
@@ -1319,10 +1321,11 @@ _SUGGESTIONS = {
 }
 
 
-def _suggestions(language: str) -> list[str]:
+def _suggestions(language: str,
+                 script: str | None = None) -> list[str]:
     if language in _SUGGESTIONS:
         return list(_SUGGESTIONS[language])
-    return suggestions_for(language)
+    return suggestions_for(language, script)
 
 
 def chat_answer(question: str, route: Route) -> Answer:
@@ -1330,7 +1333,8 @@ def chat_answer(question: str, route: Route) -> Answer:
     if route.language not in ("en", "de"):
         text = template(route.language, route.intent
                         if route.intent in ("greeting", "thanks", "help")
-                        else "greeting")
+                        else "greeting",
+                        script=route.language_script)
     else:
         text = _CHAT_TEXTS.get(
             (route.intent, route.language),
@@ -1343,7 +1347,7 @@ def chat_answer(question: str, route: Route) -> Answer:
         mode="chat",
         route=route.to_dict(),
         sources_used=[],
-        suggestions=_suggestions(route.language),
+        suggestions=_suggestions(route.language, route.language_script),
     )
 
 
@@ -1498,7 +1502,7 @@ def _offline_chat_fallback(question: str, route: Route) -> Answer:
                   "I'll do it right away."),
             confidence=1.0, abstained=False, mode="chat",
             route=route.to_dict(), sources_used=[],
-            suggestions=_suggestions(route.language))
+            suggestions=_suggestions(route.language, route.language_script))
     # v15.6: maths offline — safe arithmetic with shown working.
     if route.intent == "math":
         text = _offline_math_answer(question)
@@ -1508,7 +1512,7 @@ def _offline_chat_fallback(question: str, route: Route) -> Answer:
                 abstained=False, mode="general-ai",
                 route=route.to_dict(), sources_used=[],
                 label=AI_LABELS.get("math", GENERAL_LABEL),
-                suggestions=_suggestions(route.language))
+                suggestions=_suggestions(route.language, route.language_script))
     # v15.6: writing offline — ready-to-use template, not abstain.
     if route.intent == "writing":
         return Answer(
@@ -1516,7 +1520,7 @@ def _offline_chat_fallback(question: str, route: Route) -> Answer:
             confidence=0.8, abstained=False, mode="general-ai",
             route=route.to_dict(), sources_used=[],
             label=AI_LABELS.get("writing", GENERAL_LABEL),
-            suggestions=_suggestions(route.language))
+            suggestions=_suggestions(route.language, route.language_script))
     if route.intent == "creative":
         text = (
             "Here's a short original piece for you:\n\n"
@@ -1584,7 +1588,7 @@ def _offline_chat_fallback(question: str, route: Route) -> Answer:
     return Answer(
         question=question, text=text, confidence=1.0, abstained=False,
         mode="chat", route=route.to_dict(), sources_used=[],
-        suggestions=_suggestions(route.language),
+        suggestions=_suggestions(route.language, route.language_script),
     )
 
 
@@ -1667,7 +1671,7 @@ def _offline_coding_fallback(
                 + (sep + tail if sep else "")
         answer.route = route.to_dict()
         answer.sources_used = _sources_used(results, answer.citations)
-        answer.suggestions = _suggestions(route.language)
+        answer.suggestions = _suggestions(route.language, route.language_script)
         if ai_error:
             answer.ai_error = ai_error
             answer.ai_error_detail = ai_error_detail
@@ -1677,7 +1681,7 @@ def _offline_coding_fallback(
     return Answer(
         question=question, text=note + template, confidence=0.5,
         abstained=False, mode="chat", route=route.to_dict(),
-        sources_used=[], suggestions=_suggestions(route.language),
+        sources_used=[], suggestions=_suggestions(route.language, route.language_script),
         ai_error=ai_error, ai_error_detail=ai_error_detail,
         llm_error=_ai_unavailable_note(ai_error) if ai_error else None,
     )
@@ -1694,7 +1698,9 @@ def _offline_research_fallback(
     # answers — a weak match (e.g. "current Bitcoin price" vs a
     # general economics doc) must abstain, not report.
     if results and confidence >= CONFIDENCE_THRESHOLD:
-        grounded = extractive_answer(question, results, confidence)
+        grounded = extractive_answer(
+            question, results, confidence, route.language,
+            route.language_script)
         body = grounded.text.split("\n\nSources:")[0].strip()
         text = (
             "**Answer**\n" + body + "\n\n"
@@ -1714,15 +1720,9 @@ def _offline_research_fallback(
         return grounded
     return Answer(
         question=question,
-        text=(
-            "**Answer**\nI could not find reliable evidence for "
-            "that yet, so I won't guess.\n\n"
-            "**Evidence**\nNo sufficiently relevant sources checked.\n\n"
-            "**Contradictions & uncertainty**\nLive web research is "
-            "not configured on this server.\n\n"
-            "**What to verify next**\nAsk again with more detail, "
-            "or check a current primary source."
-        ),
+        text=research_abstention(
+            route.language, route.language_script,
+            question, 0),
         confidence=confidence, abstained=True, results=results,
         mode="research", route=route.to_dict(),
         label=AI_LABELS["research"], sources_used=[],
@@ -1754,7 +1754,7 @@ def _ai_chat_answer(
             return Answer(question=question, text=native, confidence=1.0,
                 abstained=False, mode="general-ai", route=route.to_dict(),
                 sources_used=[], label=GENERAL_LABEL,
-                suggestions=_suggestions(route.language))
+                suggestions=_suggestions(route.language, route.language_script))
     config = env_llm_config() if use_llm else None
     if config is not None:
         try:
@@ -1822,7 +1822,7 @@ def _ai_chat_answer(
                 if route.intent == "research"
                 else AI_LABELS.get(route.intent, GENERAL_LABEL)
             ),
-            suggestions=_suggestions(route.language),
+            suggestions=_suggestions(route.language, route.language_script),
         )
     if route.intent == "language":
         return Answer(
@@ -1835,7 +1835,7 @@ def _ai_chat_answer(
             confidence=0.0, abstained=True, mode="general-ai",
             route=route.to_dict(), sources_used=[],
             label=GENERAL_LABEL,
-            suggestions=_suggestions(route.language))
+            suggestions=_suggestions(route.language, route.language_script))
     if route.intent == "research":
         return _offline_research_fallback(retriever, question, route)
     if route.intent == "coding":
@@ -1890,7 +1890,7 @@ def online_answer(
         mode="general-ai", route=route.to_dict(),
         sources_used=["Online sources"] if citations else [],
         label=ONLINE_LABEL, online_sources=online_sources,
-        suggestions=_suggestions(route.language),
+        suggestions=_suggestions(route.language, route.language_script),
     )
 
 
@@ -1935,7 +1935,7 @@ def _answer_question_impl(
             ),
             confidence=0.0, abstained=False, mode="chat",
             route=route.to_dict(),
-            suggestions=_suggestions(route.language),
+            suggestions=_suggestions(route.language, route.language_script),
         )
     results = retriever.search(
         retrieval_query or question,
@@ -1961,10 +1961,13 @@ def _answer_question_impl(
                 text = call_ai(
                     config, general_messages(
                         question, history, context=context,
-                        language=route.language))
+                        language=route.language,
+                        language_script=route.language_script))
             except AIError as exc:
                 return Answer(
-                    question=question, text=ABSTAIN_MESSAGE,
+                    question=question,
+                    text=abstain_message(route.language,
+                                         route.language_script),
                     confidence=confidence, abstained=True, results=results,
                     mode="extractive", ai_error=exc.category,
                     ai_error_detail=exc.detail,
@@ -1978,21 +1981,26 @@ def _answer_question_impl(
                 label=GENERAL_LABEL,
             )
         return _with_context_note(Answer(
-            question=question, text=ABSTAIN_MESSAGE,
+            question=question,
+                    text=abstain_message(route.language,
+                                         route.language_script),
             confidence=confidence, abstained=True, results=results,
             route=route.to_dict(),
         ), context)
 
     if config is not None:
         prompt, citations = _grounded_prompt(
-            question, results, context, language=route.language)
+            question, results, context, language=route.language,
+            language_script=route.language_script)
         try:
             text = call_ai(config, [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": prompt},
             ])
         except AIError as exc:
-            fallback = extractive_answer(question, results, confidence)
+            fallback = extractive_answer(
+                question, results, confidence, route.language,
+                route.language_script)
             fallback.ai_error = exc.category
             fallback.ai_error_detail = exc.detail
             fallback.llm_error = _ai_unavailable_note(exc.category)
@@ -2007,7 +2015,9 @@ def _answer_question_impl(
             sources_used=_sources_used(results, citations),
         )
     answer = _with_context_note(
-        extractive_answer(question, results, confidence), context)
+        extractive_answer(question, results, confidence,
+                          route.language, route.language_script),
+        context)
     answer.route = route.to_dict()
     answer.sources_used = _sources_used(results, answer.citations)
     return answer
@@ -2570,7 +2580,8 @@ def answer_question(
             & set(verification.failures)
             else "source" if "grounding" in verification.failures
             else None)
-        apology = apology_text(route.language, fail_reason)
+        apology = apology_text(route.language, fail_reason,
+                               script=route.language_script)
         # Deterministic script fix for verified names first.
         if analysis.task == "transliteration" and analysis.subject:
             native = transliterate_name(analysis.subject,

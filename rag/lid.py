@@ -158,6 +158,24 @@ def _model_scores(text: str) -> dict[str, float]:
     return _get_head().scores(emb)
 
 
+def _fallback(raw, fallback, source, confidence=None):
+    """Deterministic fallback, keeping the script the user typed.
+
+    A Latin-script prompt the detector calls Telugu/Hindi/etc. is
+    romanized: script must be "Latn", not None, or local templates
+    and prompts switch the reply to native script.
+    """
+    code = fallback(raw)
+    if _NATIVE_INDIC.search(raw or ""):
+        script = "native"
+    elif code in SUPPORTED and code != "en" and any(
+            "a" <= c.lower() <= "z" for c in (raw or "")):
+        script = "Latn"
+    else:
+        script = None
+    return LidResult(code, script, source, confidence)
+
+
 def route_language(text: str, fallback, explicit: str | None = None,
                    scores_fn=None) -> LidResult:
     """Language + script for ``text``.  Never raises.
@@ -170,26 +188,26 @@ def route_language(text: str, fallback, explicit: str | None = None,
     raw = text or ""
     if len(_WORDS.findall(raw)) < 2 or not any(
             c.isalpha() for c in raw):
-        return LidResult(fallback(raw), None, "fallback-short")
+        return _fallback(raw, fallback, "fallback-short")
     if _NATIVE_INDIC.search(raw):
-        return LidResult(fallback(raw), "native", "fallback-script")
+        return _fallback(raw, fallback, "fallback-script")
     if scores_fn is None and not lid_configured():
-        return LidResult(fallback(raw), None, "fallback-no-model")
+        return _fallback(raw, fallback, "fallback-no-model")
     try:
         scores = dict((scores_fn or _model_scores)(raw))
     except Exception:
-        return LidResult(fallback(raw), None, "fallback-error")
+        return _fallback(raw, fallback, "fallback-error")
     # Romanized Hindi/Urdu text is often identical: merge, reply hi.
     scores["hi-Latn"] = (scores.get("hi-Latn", 0.0)
                          + scores.get("ur-Latn", 0.0))
     scores.pop("ur-Latn", None)
     if not scores:
-        return LidResult(fallback(raw), None, "fallback-error")
+        return _fallback(raw, fallback, "fallback-error")
     label, prob = max(scores.items(), key=lambda kv: kv[1])
     code, _, script = label.partition("-")
     if prob < _env_float("KNOV_LID_MIN_CONF", 0.55) \
             or code not in SUPPORTED:
-        return LidResult(fallback(raw), None, "fallback-lowconf",
+        return _fallback(raw, fallback, "fallback-lowconf",
                          round(prob, 3))
     return LidResult(
         code, "Latn" if script or code == "en" else "native",

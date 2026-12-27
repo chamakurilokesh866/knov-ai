@@ -149,3 +149,91 @@ class HeadTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RomanizedReplyScriptTests(unittest.TestCase):
+    """Local templates/abstention must not switch Latn -> native."""
+
+    def _no_native(self, text):
+        self.assertFalse(any(0x900 <= ord(c) <= 0xD7F or
+                             0x600 <= ord(c) <= 0x6FF
+                             for c in text), text)
+
+    def test_fallback_keeps_latn_script(self):
+        # No sidecar: deterministic detector says Telugu, and the
+        # Latin typing must survive as script="Latn".
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("KNOV_LID_URL", None)
+            self.assertEqual(
+                resolve_reply_language_detail("meeru ela unnaru"),
+                ("te", "Latn"))
+            self.assertEqual(
+                resolve_reply_language_detail("aap kaise hain dost"),
+                ("hi", "Latn"))
+            # Native script stays native; English unchanged.
+            self.assertEqual(
+                resolve_reply_language_detail("మీరు ఎలా ఉన్నారు"),
+                ("te", "native"))
+            self.assertEqual(
+                resolve_reply_language_detail("What is UPI?"),
+                ("en", None))
+
+    def test_lowconf_fallback_keeps_latn(self):
+        r = route_language("meeru ela unnaru bagunnara",
+                           detect_language,
+                           scores_fn=scores(**{"te-Latn": 0.4}))
+        self.assertEqual((r.code, r.script), ("te", "Latn"))
+
+    def test_greeting_templates_latn(self):
+        from rag.languages import suggestions_for, template
+        for code in ("te", "hi", "ta", "kn", "ml", "mr", "bn",
+                     "gu", "pa", "ur"):
+            for kind in ("greeting", "thanks", "help"):
+                self._no_native(template(code, kind, "Latn"))
+            for sug in suggestions_for(code, "Latn"):
+                self._no_native(sug)
+        self.assertIn("Namaskaram", template("te", "greeting", "Latn"))
+        # Native unchanged without Latn.
+        self.assertIn("నమస్కారం", template("te", "greeting"))
+
+    def test_chat_answer_romanized_telugu(self):
+        from rag.answer import chat_answer
+        from rag.router import classify
+        q = "meeru ela unnaru"
+        route = classify(q)
+        route.language, route.language_script = \
+            resolve_reply_language_detail(q)
+        ans = chat_answer(q, route)
+        self._no_native(ans.text)
+        self.assertIn("Namaskaram", ans.text)
+        for sug in ans.suggestions:
+            self._no_native(sug)
+
+    def test_abstain_and_research_abstention_latn(self):
+        from rag.languages import abstain_message, research_abstention
+        self._no_native(abstain_message("te", "Latn"))
+        self.assertIn("aadhaaraalu", abstain_message("te", "Latn"))
+        self.assertIn("ఆధారాలు", abstain_message("te"))
+        from rag.research_relevance import synthesize, understand_query
+        out = synthesize(understand_query("research UPI alternatives"),
+                         [], "te", "Latn")
+        self._no_native(out)
+        self.assertIn("Samaadhaanam", out)
+        # English abstention wording unchanged.
+        en = synthesize(understand_query("research UPI alternatives"), [])
+        self.assertIn("don't have enough relevant evidence", en)
+
+    def test_apology_latn(self):
+        from rag.languages import apology_text, has_apology
+        text = apology_text("te", "script", script="Latn")
+        self._no_native(text)
+        self.assertTrue(has_apology(text))
+
+    def test_taskflow_latn(self):
+        from rag.taskflow import TaskStore, detect_task
+        route = detect_task("naa images tho pdf cheyyi")
+        task = TaskStore().create(
+            "s", route, "naa images tho pdf cheyyi",
+            language="te", script="Latn")
+        self._no_native(task.ask_message())
+        self.assertIn("Tappakunda", task.ask_message())

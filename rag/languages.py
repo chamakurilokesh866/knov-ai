@@ -575,13 +575,221 @@ _TEMPLATES: dict[str, dict] = {
 }
 
 
-def template(code: str, kind: str) -> str:
-    """Localised greeting/thanks/help text (English fallback)."""
+# Romanized (Latin-script) local templates.  When the user types
+# "meeru ela unnaru" the reply must stay in romanized Telugu, not
+# switch to Telugu script just because a local template fired.
+_ROMANIZED_TEMPLATES: dict[str, dict] = {
+    "hi": {
+        "greeting": "Namaste! 😊 Main Knov-1B hoon — aaj main aapki kaise madad karun?",
+        "thanks": "Aapka swagat hai! Aur kuch — koi sawaal, aapka CV, ya koi document dekhen?",
+        "help": "Main sources ke saath jawaab de sakta hoon, CV/PDF padh sakta hoon, code likh aur theek kar sakta hoon, research kar sakta hoon, tasveeren bana sakta hoon aur baat-cheet kar sakta hoon — Hindi samet kai bhashaon mein.",
+        "suggestions": ["Bharat mein UPI kaise kaam karta hai?",
+                        "Mausam (monsoon) Bharat ke liye kyun zaroori hai?",
+                        "Python mein prime number ka function likho",
+                        "Suraj ugte samay Taj Mahal ki tasveer banao"]},
+    "te": {
+        "greeting": "Namaskaram! 😊 Nenu Knov-1B — eeroju meeku ela sahayam cheyagalanu?",
+        "thanks": "Swagatham! Inkemi — prashna, mee CV, leda patram chooddaama?",
+        "help": "Nenu aadhaaralatho samaadhaanam ivvagalanu, CV/PDF chadavagalanu, code raayagalanu, parishodhana cheyagalanu, chitraalu tayaru cheyagalanu, maatlaadagalanu — Telugu tho saha aneka bhaashallo.",
+        "suggestions": ["Bharatadesham lo UPI ela panichestundi?",
+                        "Rutupavanalu Bharatadeshaniki enduku mukhyam?",
+                        "Python lo prime number function raayandi",
+                        "Suryodayam vela Taj Mahal chitram tayaru cheyandi"]},
+    "ta": {
+        "greeting": "Vanakkam! 😊 Naan Knov-1B — indru ungalukku eppadi udhavalam?",
+        "thanks": "Nandri! Vera edhavadhu — kelvi, ungal CV, alladhu aavanam paarkalama?",
+        "help": "Naan aadhaarangaludan badhil alikkalam, CV/PDF padikkalam, code ezhudhalam, aaraaichi seiyalam, padangal uruvaakkalam, pesalam — Tamil udpada pala mozhigalil.",
+        "suggestions": ["Indiyavil UPI eppadi velai seigiradhu?",
+                        "Paruvamazhai Indiyavukku en mukkiyam?",
+                        "Python il prime number function ezhudhungal",
+                        "Suriya udhayathil Taj Mahal padam uruvaakkungal"]},
+    "kn": {
+        "greeting": "Namaskara! 😊 Naanu Knov-1B — indu nimage hege sahaaya maadali?",
+        "thanks": "Swagatha! Innenu — prashne, nimma CV, athava daakhale nodonave?",
+        "help": "Naanu aadhaaragalondige uttarisabahudu, CV/PDF odabahudu, code bareyabahudu, samshodhane maadabahudu, chitragalannu rachisabahudu, maathanaadabahudu — Kannada seridante halavu bhaashegalalli.",
+        "suggestions": ["Bharatadalli UPI hege kelasa maaduttade?",
+                        "Monsoon Bharatake eke mukhya?",
+                        "Python nalli prime number function bareyiri",
+                        "Suryodayadalli Taj Mahal chitra rachisi"]},
+    "ml": {
+        "greeting": "Namaskaram! 😊 Njan Knov-1B — innu ningale engane sahaayikkaam?",
+        "thanks": "Swagatham! Vere enthenkilum — chodyam, ningalude CV, allenkil rekha nokkaamo?",
+        "help": "Enikku thelivukalode utharam nalkaam, CV/PDF vaayikkaam, code ezhuthaam, gaveshanam cheyyaam, chithrangal undaakkaam, samsaarikkaam — Malayalam ulpede pala bhaashakalil.",
+        "suggestions": ["Indiayil UPI engane pravarthikkunnu?",
+                        "Monsoon Indiaykku enthukondu pradhaanam?",
+                        "Python il prime number function ezhuthu",
+                        "Suryodayathil Taj Mahal chithram undaakku"]},
+    "mr": {
+        "greeting": "Namaskar! 😊 Mi Knov aahe — aaj mi tumhala kashi madat karu?",
+        "thanks": "Swagat aahe! Aankhi kahi — prashna, tumcha CV, kinva kaagadpatra pahu ya ka?",
+        "help": "Mi puravyansah uttare deu shakto, CV/PDF vaachu shakto, code lihu shakto, sanshodhan karu shakto, chitre banvu shakto aani bolu shakto — Marathisah anek bhashanmadhye.",
+        "suggestions": ["Bharatat UPI kase kaam karte?",
+                        "Monsoon Bharatasathi ka mahatvacha aahe?",
+                        "Python madhye prime number function liha",
+                        "Suryodayala Taj Mahalche chitra banva"]},
+    "bn": {
+        "greeting": "Nomoskar! 😊 Ami Knov-1B — aaj apnake kibhabe sahajjo korte pari?",
+        "thanks": "Shagotom! Aar kichu — proshno, apnar CV, ba nothi dekhbo?",
+        "help": "Ami proman shoho uttor dite pari, CV/PDF porte pari, code likhte pari, gobeshona korte pari, chhobi banate pari ebong kotha bolte pari — Bangla shoho onek bhashay.",
+        "suggestions": ["Bharote UPI kibhabe kaaj kore?",
+                        "Borsha Bharoter jonno keno guruttopurno?",
+                        "Python-e prime number function likhun",
+                        "Surjodaye Taj Moholer chhobi banan"]},
+    "gu": {
+        "greeting": "Namaste! 😊 Hu Knov chhu — aaje hu tamne kevi rite madad kari shaku?",
+        "thanks": "Swagat chhe! Biju kai — prashna, tamaru CV, ke dastavej joie?",
+        "help": "Hu purava sathe javab aapi shaku chhu, CV/PDF vaanchi shaku chhu, code lakhi shaku chhu, sanshodhan kari shaku chhu, chitro banavi shaku chhu ane vaat kari shaku chhu — Gujarati sahit ghani bhashaoma.",
+        "suggestions": ["Bharatma UPI kevi rite kaam kare chhe?",
+                        "Chomasu Bharat mate kem mahatvanu chhe?",
+                        "Python ma prime number function lakho",
+                        "Suryodaye Taj Mahel nu chitra banavo"]},
+    "pa": {
+        "greeting": "Sat Sri Akal! 😊 Main Knov haan — ajj main tuhadi kiven madad kar sakda haan?",
+        "thanks": "Ji aayan nu! Hor kuchh — sawaal, tuhada CV, jaan dastavej vekhiye?",
+        "help": "Main sabootan naal jawaab de sakda haan, CV/PDF padh sakda haan, code likh sakda haan, khoj kar sakda haan, tasveeran bana sakda haan ate gall kar sakda haan — Punjabi samet kayi bhashavan vich.",
+        "suggestions": ["Bharat vich UPI kiven kaam karda hai?",
+                        "Monsoon Bharat layi kyun mahatvapooran hai?",
+                        "Python vich prime number function likho",
+                        "Suraj chadhan vele Taj Mahal di tasveer banao"]},
+    "ur": {
+        "greeting": "Assalam-o-Alaikum! 😊 Main Knov-1B hoon — aaj main aapki kaise madad kar sakta hoon?",
+        "thanks": "Khush aamdeed! Aur kuchh — sawaal, aapka CV, ya dastaveez dekhen?",
+        "help": "Main saboot ke saath jawaab de sakta hoon, CV/PDF padh sakta hoon, code likh sakta hoon, tehqeeq kar sakta hoon, tasveeren bana sakta hoon aur baat kar sakta hoon — Urdu samet kayi zabanon mein.",
+        "suggestions": ["Bharat mein UPI kaise kaam karta hai?",
+                        "Monsoon Bharat ke liye kyun ahem hai?",
+                        "Python mein prime number function likhen",
+                        "Tuloo-e-aftab par Taj Mahal ki tasveer banayen"]},
+    "or": {
+        "greeting": "Namaskar! 😊 Mun Knov-1B — aaji mun apananku kipari sahajya kariparibi?",
+        "thanks": "Swagata! Au kichhi — prashna, apananka CV, kimba dastabij dekhiba?",
+        "help": "Mun pramana saha uttara deipare, CV/PDF padhipare, code lekhipare, gabeshana karipare, chitra tairi karipare ebong katha heipare — Odia saha aneka bhashare.",
+        "suggestions": ["Bharatare UPI kipari kaama kare?",
+                        "Barsha Bharata pain kahinki gurutwapurna?",
+                        "Python re prime number function lekhantu",
+                        "Suryodayare Taj Mahal chitra tairi karantu"]},
+    "as": {
+        "greeting": "Nomoskar! 😊 Moi Knov-1B — aaji moi apunak kenekoi xohay korib paron?",
+        "thanks": "Swagotom! Aru kiba — prosno, apunar CV, ba nothi sam?",
+        "help": "Moi proman xoho uttor dibo paron, CV/PDF porhibo paron, code likhibo paron, gobexona koribo paron, sobi bonabo paron aru kotha patibo paron — Asomiya xoho bohu bhaxat.",
+        "suggestions": ["Bharotot UPI kenekoi kaam kore?",
+                        "Boroxun Bharotor babe kio guruttopurno?",
+                        "Python-ot prime number function likhok",
+                        "Suryodayot Taj Moholor sobi bonao"]},
+    "sa": {
+        "greeting": "Namaste! 😊 Aham Knov-1B asmi — adya aham bhavantam katham sahayyam kartum shaknomi?",
+        "thanks": "Swagatam! Anyat kim — prashnah, bhavatah CV, athava dastavejah pashyama?",
+        "help": "Aham pramanaih saha uttaram datum shaknomi, CV/PDF pathitum, code lekhitum, shodham kartum, chitrani nirmatum, vartam kartum cha shaknomi — Sanskritena saha anekasu bhashasu.",
+        "suggestions": ["Bharate UPI katham karyam karoti?",
+                        "Varshakalah Bharataya kimartham mahatvapurnah?",
+                        "Python bhashayam prime number function likhatu",
+                        "Suryodaye Tajmahalasya chitram nirmatu"]},
+}
+
+# Honest abstention in the reply language/script.  Research and
+# document fallbacks used to answer in English even when the user
+# asked in (romanized) Telugu/Hindi/etc.
+_ABSTAIN: dict[str, str] = {
+    "en": "I don't have reliable evidence for that yet, so I won't guess. Try asking in a different way, or ask ResearchMind-1B to investigate it with online sources.",
+    "de": "Dafür habe ich noch keine verlässlichen Belege, also rate ich nicht. Frag es anders, oder bitte ResearchMind-1B, es mit Online-Quellen zu recherchieren.",
+    "hi": "इसके लिए मेरे पास अभी विश्वसनीय प्रमाण नहीं है, इसलिए मैं अंदाज़ा नहीं लगाऊँगा। दूसरे तरीके से पूछकर देखें, या ResearchMind-1B से ऑनलाइन स्रोतों के साथ जाँच करवाएँ।",
+    "te": "దీనికి నా దగ్గర ఇంకా నమ్మకమైన ఆధారాలు లేవు, కాబట్టి నేను ఊహించను. వేరే విధంగా అడగండి, లేదా ఆన్‌లైన్ ఆధారాలతో పరిశోధించమని ResearchMind-1B ని అడగండి.",
+    "ta": "இதற்கு என்னிடம் இன்னும் நம்பகமான ஆதாரம் இல்லை, அதனால் நான் ஊகிக்க மாட்டேன். வேறு விதமாகக் கேளுங்கள், அல்லது ஆன்லைன் ஆதாரங்களுடன் ஆராய ResearchMind-1B ஐக் கேளுங்கள்.",
+    "kn": "ಇದಕ್ಕೆ ನನ್ನ ಬಳಿ ಇನ್ನೂ ವಿಶ್ವಾಸಾರ್ಹ ಆಧಾರವಿಲ್ಲ, ಆದ್ದರಿಂದ ನಾನು ಊಹಿಸುವುದಿಲ್ಲ. ಬೇರೆ ರೀತಿಯಲ್ಲಿ ಕೇಳಿ, ಅಥವಾ ಆನ್‌ಲೈನ್ ಮೂಲಗಳೊಂದಿಗೆ ಸಂಶೋಧಿಸಲು ResearchMind-1B ಅನ್ನು ಕೇಳಿ.",
+    "ml": "ഇതിന് എന്റെ പക്കൽ ഇതുവരെ വിശ്വസനീയമായ തെളിവില്ല, അതിനാൽ ഞാൻ ഊഹിക്കില്ല. മറ്റൊരു രീതിയിൽ ചോദിക്കൂ, അല്ലെങ്കിൽ ഓൺലൈൻ ഉറവിടങ്ങളോടെ അന്വേഷിക്കാൻ ResearchMind-1B യോട് ചോദിക്കൂ.",
+    "mr": "यासाठी माझ्याकडे अजून विश्वासार्ह पुरावा नाही, म्हणून मी अंदाज लावणार नाही. वेगळ्या प्रकारे विचारून पहा, किंवा ऑनलाइन स्रोतांसह तपासायला ResearchMind-1B ला सांगा.",
+    "bn": "এর জন্য আমার কাছে এখনো নির্ভরযোগ্য প্রমাণ নেই, তাই আমি অনুমান করব না। অন্যভাবে জিজ্ঞেস করে দেখুন, বা অনলাইন উৎস দিয়ে খতিয়ে দেখতে ResearchMind-1B-কে বলুন।",
+    "gu": "આ માટે મારી પાસે હજુ વિશ્વસનીય પુરાવો નથી, એટલે હું અંદાજ નહીં લગાવું. બીજી રીતે પૂછી જુઓ, અથવા ઓનલાઇન સ્ત્રોતો સાથે તપાસ કરવા ResearchMind-1B ને કહો.",
+    "pa": "ਇਸ ਲਈ ਮੇਰੇ ਕੋਲ ਅਜੇ ਭਰੋਸੇਯੋਗ ਸਬੂਤ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਮੈਂ ਅੰਦਾਜ਼ਾ ਨਹੀਂ ਲਗਾਵਾਂਗਾ। ਕਿਸੇ ਹੋਰ ਤਰੀਕੇ ਨਾਲ ਪੁੱਛੋ, ਜਾਂ ਆਨਲਾਈਨ ਸਰੋਤਾਂ ਨਾਲ ਜਾਂਚ ਕਰਨ ਲਈ ResearchMind-1B ਨੂੰ ਕਹੋ।",
+    "or": "ଏଥିପାଇଁ ମୋ ପାଖରେ ଏପର୍ଯ୍ୟନ୍ତ ନିର୍ଭରଯୋଗ୍ୟ ପ୍ରମାଣ ନାହିଁ, ତେଣୁ ମୁଁ ଅନୁମାନ କରିବି ନାହିଁ। ଅଲଗା ଭାବେ ପଚାରନ୍ତୁ, କିମ୍ବା ଅନଲାଇନ୍ ଉତ୍ସ ସହ ଯାଞ୍ଚ କରିବାକୁ ResearchMind-1B କୁ କୁହନ୍ତୁ।",
+    "as": "ইয়াৰ বাবে মোৰ ওচৰত এতিয়াও নিৰ্ভৰযোগ্য প্ৰমাণ নাই, সেয়েহে মই অনুমান নকৰোঁ। বেলেগ ধৰণে সুধি চাওক, বা অনলাইন উৎসৰে অনুসন্ধান কৰিবলৈ ResearchMind-1B ক কওক।",
+    "ur": "اس کے لیے میرے پاس ابھی قابلِ اعتماد ثبوت نہیں ہے، اس لیے میں اندازہ نہیں لگاؤں گا۔ کسی اور طرح پوچھ کر دیکھیں، یا آن لائن ذرائع کے ساتھ تحقیق کے لیے ResearchMind-1B سے کہیں۔",
+    "sa": "अस्य कृते मम समीपे अद्यापि विश्वसनीयं प्रमाणं नास्ति, अतः अहं न अनुमास्यामि। अन्यथा पृच्छतु, अथवा ऑनलाइन-स्रोतैः सह अन्वेष्टुं ResearchMind-1B इति वदतु।",
+}
+_ROMANIZED_ABSTAIN: dict[str, str] = {
+    "hi": "Iske liye mere paas abhi vishwasniya pramaan nahi hai, isliye main andaaza nahi lagaunga. Doosre tareeke se poochh kar dekhen, ya ResearchMind-1B se online sources ke saath jaanch karwayen.",
+    "te": "Deeniki naa daggara inkaa nammakamaina aadhaaraalu levu, kaabatti nenu oohinchanu. Vere vidhanga adagandi, leda online aadhaaraalatho parishodhinchamani ResearchMind-1B ni adagandi.",
+    "ta": "Idharku ennidam innum nambagamaana aadhaaram illai, adhanaal naan oogikka maatten. Vera vidhamaagak kelungal, alladhu online aadhaarangaludan aaraaya ResearchMind-1B ai kelungal.",
+    "kn": "Idakke nanna bali innu vishvasaarha aadhaaravilla, aaddarinda naanu oohisuvudilla. Bere reetiyalli keli, athava online moolagalondige samshodhisalu ResearchMind-1B annu keli.",
+    "ml": "Ithinu ente pakkal ithuvare vishwasaneeyamaaya thelivilla, athinaal njan oohikkilla. Mattoru reethiyil chodikkoo, allenkil online uravidangalode anveshikkaan ResearchMind-1B yodu chodikkoo.",
+    "mr": "Yasaathi majhyakade ajun vishvasaarha puraava naahi, mhanun mi andaaj laavnaar naahi. Veglya prakaare vichaarun pahaa, kinva online srotaansah tapaasayla ResearchMind-1B la sanga.",
+    "bn": "Er jonno amar kachhe ekhono nirbhorjoggo proman nei, tai ami onuman korbo na. Onnobhabe jiggesh kore dekhun, ba online utso diye khotiye dekhte ResearchMind-1B-ke bolun.",
+    "gu": "Aa mate mari pase haju vishvasniya puravo nathi, etle hu andaaj nahi lagaavu. Biji rite poochhi juo, athava online strot o sathe tapaas karva ResearchMind-1B ne kaho.",
+    "pa": "Is layi mere kol aje bharoseyog saboot nahi hai, is layi main andaaza nahi lagaavanga. Kise hor tareeke naal puchho, jaan online srotaan naal jaanch karan layi ResearchMind-1B nu kaho.",
+    "ur": "Iske liye mere paas abhi qabil-e-aitmaad saboot nahi hai, is liye main andaaza nahi lagaunga. Kisi aur tarah poochh kar dekhen, ya online zaraaye ke saath tehqeeq ke liye ResearchMind-1B se kahen.",
+    "or": "Ethipain mo paakhare eparjyanta nirbharajogya pramana naahin, tenu mun anumana karibi naahin. Alagaa bhaabe pacharantu, kimba online utsa saha jaanch karibaaku ResearchMind-1B ku kuhantu.",
+    "as": "Iyar babe mur osorot etiyao nirbhorjugyo proman nai, xehe moi onuman nokoron. Beleg dhorone xudhi saok, ba online utxore onuxondhan koriboloi ResearchMind-1B k koouk.",
+    "sa": "Asya krute mama sameepe adyaapi vishvasaneeyam pramaanam naasti, atah aham na anumaasyaami. Anyathaa prichchhatu, athavaa online-srotaih saha anveshtum ResearchMind-1B iti vadatu.",
+}
+
+
+def abstain_message(code: str = "en",
+                    script: str | None = None) -> str:
+    """Honest no-evidence message in the reply language/script."""
+    if script == "Latn" and code in _ROMANIZED_ABSTAIN:
+        return _ROMANIZED_ABSTAIN[code]
+    return _ABSTAIN.get(code or "en", _ABSTAIN["en"])
+
+
+def research_abstention(code: str = "en",
+                        script: str | None = None,
+                        topic: str = "", found: int = 0) -> str:
+    """Structured research abstention in the reply language/script.
+
+    Headings/body follow the user's language; the topic itself is
+    quoted as typed.  English output is byte-identical to the
+    previous synthesize() abstention.
+    """
+    topic = topic or "this topic"
+    if code == "en" or code not in _ABSTAIN:
+        found_text = (f" I found {found} relevant source"
+                      f"{'s' if found != 1 else ''}, which is "
+                      "not enough to compare options fairly."
+                      if found else
+                      " I could not find sources that are actually "
+                      "about this topic.")
+        return (
+            "**Answer**\n"
+            f"I don't have enough relevant evidence on "
+            f"**{topic}** to give a reliable researched answer "
+            f"yet.{found_text} I won't pad this with unrelated "
+            "pages.\n\n"
+            "**What to verify next**\n"
+            "1. Try adding the exact product/place name or a "
+            "narrower question.\n"
+            "2. Check a primary source (official site, regulator "
+            "or documentation) for this topic.")
+    body = abstain_message(code, script)
+    heading = {"te": ("Samaadhaanam", "Tarvata emi verify cheyaali")
+               if script == "Latn" else
+               ("సమాధానం", "తర్వాత ఏమి ధృవీకరించాలి"),
+               "hi": ("Jawaab", "Aage kya verify karen")
+               if script == "Latn" else
+               ("उत्तर", "आगे क्या सत्यापित करें"),
+               "de": ("Antwort", "Was als Nächstes zu prüfen ist"),
+               }.get(code, ("Answer", "What to verify next"))
+    return (f"**{heading[0]}**\n{body}\n\n"
+            f"**{heading[1]}**\n"
+            f"**{topic}**")
+
+
+def template(code: str, kind: str, script: str | None = None) -> str:
+    """Localised greeting/thanks/help text (English fallback).
+
+    ``script="Latn"`` returns the romanized form so a user who
+    typed in Latin letters is not answered in native script.
+    """
+    if script == "Latn" and code in _ROMANIZED_TEMPLATES:
+        entry = _ROMANIZED_TEMPLATES[code]
+        if entry.get(kind):
+            return entry[kind]
     entry = _TEMPLATES.get(code) or _TEMPLATES["en"]
     return entry.get(kind) or _TEMPLATES["en"][kind]
 
 
-def suggestions_for(code: str) -> list[str]:
+def suggestions_for(code: str,
+                    script: str | None = None) -> list[str]:
+    if script == "Latn" and code in _ROMANIZED_TEMPLATES:
+        return list(_ROMANIZED_TEMPLATES[code]["suggestions"])
     entry = _TEMPLATES.get(code) or _TEMPLATES["en"]
     return list(entry["suggestions"])
 
@@ -689,18 +897,50 @@ _APOLOGY_MARKERS = (
     "माफ़", "माफ", "माफी", "क्षमा", "क्षम्यताम्",
     "మన్నించండి", "క్షమించండి", "மன்னிக்கவும்", "ಕ್ಷಮಿಸಿ",
     "ക്ഷമിക്കണം", "दुःखित", "দুঃখিত", "માફ", "ਮਾਫ਼",
-    "ଦୁଃଖିତ", "معاف",
+    "ଦୁଃଖିତ", "معاف", "manninchandi", "maaf keejiye",
+    "maaf karo", "kshamisi", "mannikkavum", "dukkhito",
 )
 
 
-def apology_text(code: str, reason: str | None = None) -> str:
+_ROMANIZED_APOLOGIES: dict[str, tuple[str, str, str]] = {
+    "hi": ("Arre, maaf keejiye! Mujhse galti ho gayi — main ise theek karta hoon.",
+           "Maine galat lipi istemaal ki.", "Maine galat source istemaal kiya."),
+    "te": ("Ayyo, manninchandi! Nenu porapaatu chesaanu — daanni sarichestaanu.",
+           "Nenu tappu lipini vaadaanu.", "Nenu tappu moolaanni vaadaanu."),
+    "ta": ("Adadaa, mannikkavum! Naan thavaru seidhu vitten — adhai sari seigiren.",
+           "Naan thavaraana ezhuthumuraiyai payanpaduthinen.",
+           "Naan thavaraana moolathai payanpaduthinen."),
+    "kn": ("Ayyo, kshamisi! Naanu tappu maadide — adannu sari padisuttene.",
+           "Naanu tappu lipiyannu balasidde.", "Naanu tappu moolavannu balasidde."),
+    "ml": ("Ayyo, kshamikkanam! Enikku thettu patti — njan athu thiruthaam.",
+           "Njan thettaaya lipi upayogichu.", "Njan thettaaya uravidam upayogichu."),
+    "mr": ("Are, maaf kara! Majhi chook jhaali — mi te durust karto.",
+           "Mi chookichi lipi vaaparli.", "Mi chookicha strot vaaparla."),
+    "bn": ("Are, dukkhito! Amar bhul hoye gechhe — ami thik kore dichhi.",
+           "Ami bhul lipi byabohar korechhi.", "Ami bhul utso byabohar korechhi."),
+    "gu": ("Are, maaf karsho! Mari bhool thai gai — hu tene sudhari dau chhu.",
+           "Me khoti lipi vapri.", "Me khoto strot vapryo."),
+    "pa": ("Oh, maaf karo! Mere ton galti ho gayi — main isnu theek karda haan.",
+           "Main galat lipi varti.", "Main galat srot vartya."),
+    "ur": ("Are, maaf keejiye! Mujh se galti ho gayi — main ise durust kar deta hoon.",
+           "Maine galat rasm-ul-khat istemaal kiya.",
+           "Maine galat maakhaz istemaal kiya."),
+}
+
+
+def apology_text(code: str, reason: str | None = None,
+                 script: str | None = None) -> str:
     """Natural localised apology opening for a self-correction.
 
     ``reason`` is ``"script"`` or ``"source"`` to name what went
     wrong; anything else gives the friendly generic opening.
     """
-    base, script_clause, source_clause = _APOLOGIES.get(
-        code or "en", _APOLOGIES["en"])
+    if script == "Latn" and code in _ROMANIZED_APOLOGIES:
+        base, script_clause, source_clause = \
+            _ROMANIZED_APOLOGIES[code]
+    else:
+        base, script_clause, source_clause = _APOLOGIES.get(
+            code or "en", _APOLOGIES["en"])
     if reason == "script":
         return f"{base} {script_clause}"
     if reason == "source":

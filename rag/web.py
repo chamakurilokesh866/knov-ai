@@ -143,6 +143,7 @@ from .features import (
     truth_score,
 )
 from .languages import (
+    abstain_message,
     INDIAN_LANGUAGE_CODES,
     LANGUAGE_CODES,
     public_languages,
@@ -1770,7 +1771,8 @@ class RagWebApp:
             suggestions = smart_suggestions(
                 prep["question"], body, intent=route.intent,
                 language=prep.get("reply_language") or route.language,
-                active_agent=prep["active_agent"])
+                active_agent=prep["active_agent"],
+                language_script=prep.get("reply_language_script"))
         truth = truth_score(
             mode=data["mode"], confidence=data["confidence"],
             citations=citations, abstained=data["abstained"],
@@ -2153,8 +2155,9 @@ class RagWebApp:
             return None
         # Text after a colon is the input for text tools.
         language = prep.get("reply_language") or None
-        task = self.tasks.create(session_key, route, question,
-                                 language=language)
+        task = self.tasks.create(
+            session_key, route, question, language=language,
+            script=prep.get("reply_language_script"))
         if task.needs_text() and ":" in question:
             task.text = question.split(":", 1)[1].strip()
         self._attach_to_task(task, payload)
@@ -3022,7 +3025,10 @@ class RagWebApp:
             prep["research_engine"] = "wikipedia"
             return Answer(
                 question=question,
-                text=synthesize(info, wiki),
+                text=synthesize(
+                    info, wiki,
+                    prep.get("reply_language") or route.language,
+                    prep.get("reply_language_script")),
                 confidence=0.7 if len(wiki) >= 2 else 0.4,
                 abstained=len(wiki) < 2, mode="research",
                 route=route.to_dict(), label=AI_LABELS["research"],
@@ -3460,7 +3466,11 @@ class RagWebApp:
                         )
                     else:
                         answer = Answer(
-                            question=prep["question"], text=ABSTAIN_MESSAGE,
+                            question=prep["question"],
+                            text=abstain_message(
+                                prep.get("reply_language")
+                                or route.language,
+                                prep.get("reply_language_script")),
                             confidence=confidence, abstained=True,
                             results=results, mode="extractive",
                             ai_error=ai_error,
@@ -3534,8 +3544,9 @@ class RagWebApp:
                     )
                 else:
                     answer = extractive_answer(
-                        prep["question"], results, confidence
-                    )
+                        prep["question"], results, confidence,
+                        prep.get("reply_language") or route.language,
+                        prep.get("reply_language_script"))
                     from .answer import _with_context_note
                     answer = _with_context_note(answer, prep.get("context"))
                     answer.route = route.to_dict()

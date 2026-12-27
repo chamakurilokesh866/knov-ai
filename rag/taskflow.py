@@ -313,9 +313,43 @@ _T = {
 _T["as"] = _T["bn"]
 _T["sa"] = _T["hi"]
 
+# Romanized task templates: a Latin-script prompt ("naa images tho
+# pdf cheyyi") must not be answered in native script.
+_T_LATN = {
+    "te": {"ask_files": "Tappakunda, nenu chestaanu. Dayachesi {need} ikkada pampandi — + button nokkandi leda drag chesi veyyandi. Andina tarvata praarambhinche mundu mimmalni adugutaanu.",
+           "ask_text": "Tappakunda. Dayachesi text ikkada paste cheyyandi, tarvata praarambhinche mundu adugutaanu.",
+           "confirm": "Andindi: {files}. Server lo {tool} chestaanu. Praarambhinchanaa?",
+           "confirm_text": "Mee text andindi ({chars} aksharaalu). Server lo {tool} chestaanu. Praarambhinchanaa?",
+           "done": "Ayipoyindi. Mee file kinda siddham — Download nokkandi. Maarpu kaavaalante cheppandi.",
+           "done_text": "Ayipoyindi. Phalitam kinda undi.",
+           "cancelled": "Sare, raddhu chesaanu. Edi process kaaledu.",
+           "need_images": "chitraalu (okesari chaala pampavachu, varusalo)",
+           "need_pdf": "PDF file", "need_file": "file",
+           "need_ocr": "chitram leda scan chesina peji (e bhaasha ayina)",
+           "expired": "Ee pani gaduvu mugisindi, files tholaginchaanu. Dayachesi malli adigi pampandi.",
+           "working": "Server lo pani jarugutondi…"},
+    "hi": {"ask_files": "Zaroor, main yeh kar dunga. Kripya {need} yahan bhejiye — + button dabaiye ya drag karke daaliye. Milte hi shuru karne se pehle main aapse poochhunga.",
+           "ask_text": "Zaroor. Kripya text yahan paste keejiye, phir shuru karne se pehle main poochhunga.",
+           "confirm": "Mil gaya: {files}. Main server par {tool} karunga. Kya main shuru karun?",
+           "confirm_text": "Aapka text mil gaya ({chars} akshar). Main server par {tool} karunga. Kya main shuru karun?",
+           "done": "Ho gaya. Aapki file neeche taiyaar hai — Download dabaiye. Koi badlaav chahiye to bataiye.",
+           "done_text": "Ho gaya. Parinaam neeche hai.",
+           "cancelled": "Theek hai, radd kar diya. Kuchh bhi process nahi hua.",
+           "need_images": "tasveeren (ek saath kai bhej sakte hain, kram mein)",
+           "need_pdf": "PDF file", "need_file": "file",
+           "need_ocr": "tasveer ya scan kiya page (kisi bhi bhasha mein)",
+           "expired": "Yeh kaam samay seema se baahar ho gaya, files hata deen. Kripya phir se poochh kar bhejiye.",
+           "working": "Server par kaam chal raha hai…"},
+}
+# Other romanized Indic languages share the English task wording
+# rather than native script the user did not type in.
+for _code in ("ta", "kn", "ml", "mr", "bn", "gu", "pa", "ur"):
+    _T_LATN.setdefault(_code, _T["en"])
 
-def _t(lang: str, key: str, **kw) -> str:
-    tpl = _T.get(lang, _T["en"]).get(key) or _T["en"][key]
+
+def _t(lang: str, key: str, script: str | None = None, **kw) -> str:
+    table = _T_LATN if script == "Latn" else _T
+    tpl = table.get(lang, _T["en"]).get(key) or _T["en"][key]
     return tpl.format(**kw) if kw else tpl
 
 
@@ -383,15 +417,18 @@ def detect_task(prompt: str, filenames: list[str] | None = None):
 
 class Task:
     __slots__ = ("id", "session_key", "route", "prompt", "language",
+                 "script",
                  "state", "files", "text", "secondary_text", "params",
                  "ocr_text", "created", "result")
 
-    def __init__(self, session_key, route, prompt, language):
+    def __init__(self, session_key, route, prompt, language,
+                 script=None):
         self.id = "task-" + secrets.token_hex(8)
         self.session_key = session_key
         self.route = route
         self.prompt = prompt
         self.language = language
+        self.script = script
         self.state = "awaiting_files"
         self.files: list[dict] = []
         self.text = ""
@@ -426,13 +463,13 @@ class Task:
     def need_label(self) -> str:
         lang = self.language
         if self.tool_id == "ocr_extract":
-            return _t(lang, "need_ocr")
+            return _t(lang, "need_ocr", self.script)
         if self.tool_id == "images_to_pdf":
-            return _t(lang, "need_images")
+            return _t(lang, "need_images", self.script)
         tool = TOOLS.get(self.tool_id)
         if tool and tool.category == "PDF & Documents":
-            return _t(lang, "need_pdf")
-        return _t(lang, "need_file")
+            return _t(lang, "need_pdf", self.script)
+        return _t(lang, "need_file", self.script)
 
     def public(self) -> dict:
         return {
@@ -454,8 +491,9 @@ class Task:
 
     def ask_message(self) -> str:
         if self.needs_text():
-            return _t(self.language, "ask_text")
-        return _t(self.language, "ask_files", need=self.need_label())
+            return _t(self.language, "ask_text", self.script)
+        return _t(self.language, "ask_files", self.script,
+                      need=self.need_label())
 
     def confirm_message(self) -> str:
         if self.files:
@@ -463,12 +501,12 @@ class Task:
                 f"{f.get('filename') or 'file'} "
                 f"({_b64_size(f.get('content_base64') or '') // 1024} KB)"
                 for f in self.files)
-            return _t(self.language, "confirm", files=names,
-                      tool=self.tool_name)
+            return _t(self.language, "confirm", self.script,
+                      files=names, tool=self.tool_name)
         if self.ocr_text.strip():
-            return _t(self.language, "confirm_text",
+            return _t(self.language, "confirm_text", self.script,
                       chars=len(self.ocr_text), tool=self.tool_name)
-        return _t(self.language, "confirm_text",
+        return _t(self.language, "confirm_text", self.script,
                   chars=len(self.text), tool=self.tool_name)
 
 
@@ -504,14 +542,18 @@ class TaskStore:
         task.ocr_text = ""
 
     def create(self, session_key: str, route: dict, prompt: str,
-               language: str | None = None) -> Task:
+               language: str | None = None,
+               script: str | None = None) -> Task:
         with self._lock:
             self._prune()
             old = self._by_session.get(session_key)
             if old is not None:
                 self._drop(old)
-            task = Task(session_key, route, prompt,
-                        language or detect_language(prompt))
+            lang = language or detect_language(prompt)
+            if script is None and lang not in ("en", "de") and \
+                    not any(ord(c) > 0x250 for c in prompt):
+                script = "Latn"
+            task = Task(session_key, route, prompt, lang, script)
             self._by_session[session_key] = task
             self._by_id[task.id] = task
             return task
@@ -675,11 +717,11 @@ def _execute_ocr(task: Task) -> dict:
 
 def done_message(task: Task, result: dict) -> str:
     key = "done" if result.get("file") else "done_text"
-    return _t(task.language, key)
+    return _t(task.language, key, task.script)
 
 
 def cancelled_message(task: Task) -> str:
-    return _t(task.language, "cancelled")
+    return _t(task.language, "cancelled", task.script)
 
 
 __all__ = ["Task", "TaskStore", "detect_task", "execute_task",

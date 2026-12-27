@@ -441,7 +441,8 @@ def _suggestion_topic(question: str, answer: str = "") -> str:
 
 def smart_suggestions(question: str, answer: str = "", *,
                       intent: str = "document", language: str = "en",
-                      active_agent: str = "") -> list[str]:
+                      active_agent: str = "",
+                      language_script: str | None = None) -> list[str]:
     """3-4 contextual improvised follow-ups for one reply.
 
     Deterministic templates shaped by intent + topic; the web layer
@@ -455,7 +456,7 @@ def smart_suggestions(question: str, answer: str = "", *,
         # Localised starter follow-ups in the reply language; the
         # web layer may replace these with AI-improvised ones.
         from .languages import suggestions_for
-        return suggestions_for(language)[:4]
+        return suggestions_for(language, language_script)[:4]
     if intent == "coding" or active_agent == "CodeMind-1B":
         out = ([
             "Füge Tests für diesen Code hinzu",

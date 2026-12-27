@@ -30,6 +30,8 @@ from __future__ import annotations
 
 import re
 import urllib.parse
+
+from .languages import research_abstention
 from dataclasses import dataclass, field
 
 __all__ = [
@@ -357,26 +359,19 @@ def _evidence_sentence(info: QueryInfo, source: dict) -> str:
     return best
 
 
-def synthesize(info: QueryInfo, sources: list[dict]) -> str:
-    """Structured answer from relevant evidence only."""
+def synthesize(info: QueryInfo, sources: list[dict],
+               language: str = "en",
+               language_script: str | None = None) -> str:
+    """Structured answer from relevant evidence only.
+
+    With too little relevant evidence the abstention is written
+    in the reply language/script (romanized Telugu stays
+    romanized); evidence rows keep source titles/snippets as-is.
+    """
     topic = info.display_topic or info.topic or info.raw
     if len(sources) < 2:
-        found = (f" I found {len(sources)} relevant source"
-                 f"{'s' if len(sources) != 1 else ''}, which is "
-                 "not enough to compare options fairly."
-                 if sources else
-                 " I could not find sources that are actually "
-                 "about this topic.")
-        return (
-            "**Answer**\n"
-            f"I don't have enough relevant evidence on "
-            f"**{topic}** to give a reliable researched answer "
-            f"yet.{found} I won't pad this with unrelated pages.\n\n"
-            "**What to verify next**\n"
-            "1. Try adding the exact product/place name or a "
-            "narrower question.\n"
-            "2. Check a primary source (official site, regulator "
-            "or documentation) for this topic.")
+        return research_abstention(
+            language, language_script, topic, len(sources))
     lines = ["**Answer**"]
     if info.intent in ("compare", "alternatives", "rank"):
         lines.append(
