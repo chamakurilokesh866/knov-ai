@@ -1,0 +1,44 @@
+# Knov on-prem / self-hosted deployment.
+#   cp .env.example .env   # set secrets there, never commit .env
+#   docker compose up -d --build
+#   open http://localhost:8000  (put a TLS reverse proxy in front
+#   for anything beyond a trusted LAN)
+services:
+  knov:
+    build:
+      context: .
+      args:
+        # 1 = include the Indic language-ID sidecar (+~215 MB image,
+        # ~360 MB idle RAM); 0 = smaller image, deterministic LID.
+        KNOV_LID: "${KNOV_LID:-1}"
+    image: knov-ai:local
+    restart: unless-stopped
+    ports:
+      - "${KNOV_PORT:-8000}:8000"
+    env_file:
+      - .env
+    environment:
+      PORT: "8000"
+      KNOV_DB_PATH: /data/knov.db
+      KNOV_ENTERPRISE_DB_PATH: /data/enterprise.db
+    volumes:
+      - knov-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    # Hardening: no new privileges, drop caps, read-only rootfs
+    # (writable state only in the /data volume and /tmp).
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+
+volumes:
+  knov-data:

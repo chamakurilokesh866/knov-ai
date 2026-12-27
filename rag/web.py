@@ -162,6 +162,13 @@ from .scope import prune_answer
 from .lid import lid_status
 from .voice_live import (voice_connect_src, voice_session,
                          voice_status)
+from .enterprise import (EnterpriseStore, enterprise_status,
+                         is_admin as enterprise_is_admin)
+from .advanced import (advanced_catalog, check_computer_action,
+                       extract_memories, offline_manifest,
+                       plan_workflow, recall_memories, resolve_sync,
+                       run_eval, run_workflow, translate_chunk,
+                       whatsapp_reply)
 from .research_relevance import (filter_sources, synthesize,
                                  understand_query)
 from .research import (
@@ -529,6 +536,12 @@ class RagWebApp:
         # v15.4 server-side task orchestration (ask -> files ->
         # confirm -> backend pipeline -> download in chat).
         self.tasks = TaskStore()
+        # Enterprise: API keys / KB / webhooks / analytics (SQLite,
+        # on-prem friendly; see rag/enterprise.py, docs/ENTERPRISE.md).
+        try:
+            self.enterprise = EnterpriseStore()
+        except Exception:
+            self.enterprise = None
 
     @classmethod
     def from_directories(
@@ -673,6 +686,10 @@ class RagWebApp:
                 "auto_language": True,
                 **lid_status(),
                 **voice_status(),
+                **enterprise_status(),
+                "advanced": advanced_catalog()["count"],
+                "advanced_features": [f["id"] for f in
+                                      advanced_catalog()["features"]],
                 "image_progress": True,
                 "online_sources": perplexity_config() is not None,
                 # v12 studio workspace (honest availability).
@@ -1978,6 +1995,148 @@ class RagWebApp:
 
 
     # -- v15.2: 166-tool backend registry -------------------------
+
+    # -- enterprise ---------------------------------------------------
+    def _ent(self):
+        if self.enterprise is None:
+            return None, (503, {"error": "Enterprise store unavailable."})
+        return self.enterprise, None
+
+    def ent_create_key(self, user, payload):
+        ent, err = self._ent()
+        if err: return err
+        if user is None: return 401, {"error": "Sign in required."}
+        payload = payload if isinstance(payload, dict) else {}
+        row, error = ent.create_key(user["id"], payload.get("name"),
+                                    payload.get("scopes"))
+        return (400, {"error": error}) if error else (201, row)
+
+    def ent_list_keys(self, user):
+        ent, err = self._ent()
+        if err: return err
+        if user is None: return 401, {"error": "Sign in required."}
+        return 200, {"keys": ent.list_keys(user["id"])}
+
+    def ent_revoke_key(self, user, key_id):
+        ent, err = self._ent()
+        if err: return err
+        if user is None: return 401, {"error": "Sign in required."}
+        return ((200, {"ok": True}) if ent.revoke_key(user["id"], key_id)
+                else (404, {"error": "Key not found."}))
+
+    def ent_create_kb(self, user, payload):
+        ent, err = self._ent()
+        if err: return err
+        if user is None: return 401, {"error": "Sign in required."}
+        payload = payload if isinstance(payload, dict) else {}
+        row, error = ent.create_kb(user["id"], payload.get("name"),
+                                   payload.get("description", ""))
+        return (400, {"error": error}) if error else (201, row)
+
+    def ent_list_kbs(self, user):
+        ent, err = self._ent()
+        if err: return err
+        if user is None: return 401, {"error": "Sign in required."}
+        return 200, {"knowledge_bases": ent.list_kbs(user["id"])}
+
+    def ent_delete_kb(self, user, kb_id):
+        ent, err = self._ent()
+        if err: return err
+        if user is None: return 401, {"error": "Sign in required."}
+        return ((200, {"ok": True}) if ent.delete_kb(user["id"], kb_id)
+                else (404, {"error": "Knowledge base not found."}))
+
+    def ent_add_documents(self, user, kb_id, payload, api_key=None):
+        ent, err = self._ent()
+        if err: return err
+        owner = api_key["owner"] if api_key else (user or {}).get("id")
+        if owner is None: return 401, {"error": "Sign in required."}
+        payload = payload if isinstance(payload, dict) else {}
+        docs = payload.get("documents") or [payload]
+        if not isinstance(docs, list) or len(docs) > 100:
+            return 400, {"error": "documents must be a list of <=100."}
+        added = []
+        for doc in docs:
+            if not isinstance(doc, dict):
+                return 400, {"error": "Each document must be an object."}
+            row, error = ent.add_document(
+                owner, kb_id, doc.get("title"), doc.get("text"),
+                doc.get("source", ""))
+            if error:
+                return (404 if "not found" in error else 400), {"error": error}
+            added.append(row)
+        return 201, {"documents": added}
+
+    def ent_list_documents(self, user, kb_id):
+        ent, err = self._ent()
+        if err: return err
+        if user is None: return 401, {"error": "Sign in required."}
+        docs = ent.list_documents(user["id"], kb_id)
+        return ((404, {"error": "Knowledge base not found."})
+                if docs is None else (200, {"documents": docs}))
+
+    def ent_create_webhook(self, user, payload):
+        ent, err = self._ent()
+        if err: return err
+        if user is None: return 401, {"error": "Sign in required."}
+        payload = payload if isinstance(payload, dict) else {}
+        row, error = ent.create_webhook(user["id"], payload.get("url"),
+                                        payload.get("events"))
+        return (400, {"error": error}) if error else (201, row)
+
+    def ent_list_webhooks(self, user):
+        ent, err = self._ent()
+        if err: return err
+        if user is None: return 401, {"error": "Sign in required."}
+        return 200, {"webhooks": ent.list_webhooks(user["id"])}
+
+    def ent_delete_webhook(self, user, webhook_id):
+        ent, err = self._ent()
+        if err: return err
+        if user is None: return 401, {"error": "Sign in required."}
+        return ((200, {"ok": True})
+                if ent.delete_webhook(user["id"], webhook_id)
+                else (404, {"error": "Webhook not found."}))
+
+    def ent_analytics(self, user):
+        ent, err = self._ent()
+        if err: return err
+        if user is None: return 401, {"error": "Sign in required."}
+        return 200, ent.analytics(user["id"],
+                                  admin=enterprise_is_admin(user))
+
+    def v1(self, raw_key, scope, payload):
+        """Public API: Bearer key, scope-checked, cited answers."""
+        ent, err = self._ent()
+        if err: return err
+        started = time.time()
+        key, status = ent.authenticate(raw_key, scope)
+        if key is None:
+            return status, {"error": "Invalid API key."
+                            if status == 401 else
+                            f"API key lacks the {scope} scope."}
+        payload = payload if isinstance(payload, dict) else {}
+        kb_id = str(payload.get("kb_id") or "")
+        query = str(payload.get("question") or payload.get("query")
+                    or "")[:8000]
+        if not kb_id or not query.strip():
+            return 400, {"error": "kb_id and question are required."}
+        if scope == "search":
+            hits, error = ent.search(key["owner"], kb_id, query,
+                                     payload.get("top_k", 5))
+            body = {"results": hits}
+        else:
+            body, error = ent.ask(key["owner"], kb_id, query,
+                                  payload.get("top_k", 5))
+        latency = (time.time() - started) * 1000
+        ent.record(key["owner"], f"api.{scope}", kb_id,
+                   404 if error else 200, latency)
+        if error:
+            return 404, {"error": error}
+        ent.emit(key["owner"], f"api.{scope}",
+                 {"kb_id": kb_id, "grounded": body.get("grounded")})
+        return 200, body
+
     def tools_catalog(self):
         return 200, tool_catalog()
 
@@ -2394,6 +2553,43 @@ class RagWebApp:
         encoded WebSocket URL/setup. Rate-limited per IP.
         """
         return voice_session(user, payload)
+
+    def advanced(self, user, path, payload):
+        """POST /api/advanced/* — workflows, memory, computer-use
+        safety, live translation, offline mini, WhatsApp, eval."""
+        payload = payload if isinstance(payload, dict) else {}
+        try:
+            if path == "/api/advanced/workflow/plan":
+                return 200, plan_workflow(
+                    payload.get("goal"),
+                    parallel=bool(payload.get("parallel")))
+            if path == "/api/advanced/workflow/run":
+                return 200, run_workflow(payload)
+            if path == "/api/advanced/memory/extract":
+                return 200, extract_memories(payload.get("text"))
+            if path == "/api/advanced/memory/recall":
+                return 200, recall_memories(
+                    str(payload.get("query") or ""),
+                    payload.get("memories") or [],
+                    limit=int(payload.get("limit") or 5))
+            if path == "/api/advanced/computer-use/check":
+                return 200, check_computer_action(payload)
+            if path == "/api/advanced/translate":
+                return 200, translate_chunk(payload)
+            if path == "/api/advanced/offline/manifest":
+                return 200, offline_manifest(payload)
+            if path == "/api/advanced/offline/sync":
+                return 200, resolve_sync(payload.get("local") or [],
+                                         payload.get("remote") or [])
+            if path == "/api/advanced/whatsapp/reply":
+                return 200, whatsapp_reply(payload)
+            if path == "/api/advanced/eval/run":
+                return 200, run_eval(payload.get("cases") or [],
+                                     payload.get("answers") or {},
+                                     payload.get("baseline"))
+        except (ValueError, TypeError) as exc:
+            return 400, {"error": str(exc)}
+        return 404, {"error": f"Not found: {path}"}
 
     def image_generate(self, user, payload):
         """Image Studio: style/size/count generation, honest fallback.
@@ -3815,6 +4011,9 @@ def make_handler(app: RagWebApp):
                 status, body = app.tools_catalog()
                 self._send_json(status, body)
                 return
+            if path == "/api/advanced":
+                self._send_json(200, advanced_catalog())
+                return
             user, db_down = self._current_user()
             if path == "/api/sources":
                 session_id = parse_qs(parsed.query).get("session_id", [None])[0]
@@ -3856,6 +4055,23 @@ def make_handler(app: RagWebApp):
                     self._send_db_unavailable()
                     return
                 status, body = app.timeline(user)
+                self._send_json(status, body)
+                return
+            ent_get = {
+                "/api/enterprise/keys": app.ent_list_keys,
+                "/api/enterprise/kb": app.ent_list_kbs,
+                "/api/enterprise/webhooks": app.ent_list_webhooks,
+                "/api/enterprise/analytics": app.ent_analytics,
+            }
+            if path in ent_get:
+                status, body = ent_get[path](user)
+                self._send_json(status, body)
+                return
+            kb_docs = re.fullmatch(
+                r"/api/enterprise/kb/([A-Za-z0-9-]+)/documents", path)
+            if kb_docs:
+                status, body = app.ent_list_documents(
+                    user, kb_docs.group(1))
                 self._send_json(status, body)
                 return
             if path == "/api/whatsapp/webhook":
@@ -3903,6 +4119,10 @@ def make_handler(app: RagWebApp):
                     self._send_json(status, body)
                     return
                 for prefix, deleter in (
+                    ("/api/enterprise/keys/", app.ent_revoke_key),
+                    ("/api/enterprise/kb/", app.ent_delete_kb),
+                    ("/api/enterprise/webhooks/",
+                     app.ent_delete_webhook),
                     ("/api/chats/", app.delete_chat),
                     ("/api/documents/", app.delete_document),
                     ("/api/memory/", app.delete_memory),
@@ -3954,6 +4174,9 @@ def make_handler(app: RagWebApp):
                                          "/api/task/files",
                                          "/api/task/confirm",
                                          "/api/image-edit")
+                else "ask" if path.startswith(("/api/v1/",
+                                               "/api/enterprise/"))
+                else "tools" if path.startswith("/api/advanced/")
                 else "voice" if path == "/api/voice/session"
                 else "upload" if path == "/api/upload"
                 else "auth" if path in ("/api/auth/signup",
@@ -4010,6 +4233,19 @@ def make_handler(app: RagWebApp):
                     self._send_json(*error)
                     return
                 status, body = app.whatsapp_webhook(payload)
+                self._send_json(status, body)
+                return
+            if path in ("/api/v1/ask", "/api/v1/search"):
+                payload, error = self._read_json(MAX_ASK_BODY_BYTES)
+                if error:
+                    self._send_json(*error)
+                    return
+                auth = self.headers.get("Authorization") or ""
+                raw = auth[7:].strip() if auth.lower().startswith(
+                    "bearer ") else (self.headers.get("X-Knov-Api-Key")
+                                     or "").strip()
+                status, body = app.v1(
+                    raw, path.rsplit("/", 1)[1], payload)
                 self._send_json(status, body)
                 return
             user, db_down = self._current_user()
@@ -4136,7 +4372,37 @@ def make_handler(app: RagWebApp):
                 "/api/whatsapp/webhook": (
                     MAX_SMALL_BODY_BYTES,
                     lambda payload: app.whatsapp_webhook(payload)),
+                "/api/enterprise/keys": (
+                    MAX_SMALL_BODY_BYTES,
+                    lambda payload: app.ent_create_key(user, payload)),
+                "/api/enterprise/kb": (
+                    MAX_SMALL_BODY_BYTES,
+                    lambda payload: app.ent_create_kb(user, payload)),
+                "/api/enterprise/webhooks": (
+                    MAX_SMALL_BODY_BYTES,
+                    lambda payload: app.ent_create_webhook(
+                        user, payload)),
+                **{f"/api/advanced/{name}": (
+                    MAX_ASK_BODY_BYTES,
+                    (lambda n: lambda payload: app.advanced(
+                        user, f"/api/advanced/{n}", payload))(name))
+                   for name in ("workflow/plan", "workflow/run",
+                                "memory/extract", "memory/recall",
+                                "computer-use/check", "translate",
+                                "offline/manifest", "offline/sync",
+                                "whatsapp/reply", "eval/run")},
             }
+            kb_docs = re.fullmatch(
+                r"/api/enterprise/kb/([A-Za-z0-9-]+)/documents", path)
+            if kb_docs:
+                payload, error = self._read_json(MAX_UPLOAD_BODY_BYTES)
+                if error:
+                    self._send_json(*error)
+                    return
+                status, body = app.ent_add_documents(
+                    user, kb_docs.group(1), payload)
+                self._send_json(status, body)
+                return
             if path not in routes:
                 self._send_json(404, {"error": f"Not found: {path}"})
                 return
