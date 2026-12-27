@@ -491,6 +491,17 @@ def _relevant(question: str, texts: list[str], *, limit: int) -> list[int]:
 _DUMMY_PASSWORD_HASH = hash_password("knov-dummy-password")
 
 
+def _public_image_status(status: dict | None = None) -> dict:
+    """Client-visible image status: generic, no provider/model."""
+    st = status or image_status()
+    return {"configured": bool(st.get("configured")),
+            "status": st.get("status") or "not_configured",
+            "provider": "third-party" if st.get("configured") else None,
+            "model": None, "working_model": None,
+            "attempted_models": [], "candidate_models": [],
+            "key_source": None}
+
+
 class RagWebApp:
     """Transport-independent API logic (unit-testable without sockets)."""
 
@@ -601,7 +612,7 @@ class RagWebApp:
         db_kind = self.db.kind if self.db is not None else "none"
         ai = ai_status()
         img = image_status()
-        return {
+        health = {
             "status": "ok",
             "version": "v14.2",
             "model": MODEL_NAME,
@@ -629,8 +640,8 @@ class RagWebApp:
                 "memory": self.db is not None,
                 "image_generation": image_generation_configured(),
                 # Provider/model names only — never the key.
-                "image_generation_provider": img["provider"],
-                "image_generation_model": img["model"],
+                "image_generation_provider": "third-party" if img["configured"] else None,
+                "image_generation_model": None,
                 # v7.1 slug chain diagnostics (names only, no key).
                 "image_generation_working_model":
                     img["working_model"],
@@ -718,12 +729,57 @@ class RagWebApp:
                 "knowledge_routing": ["general", "document",
                                       "hybrid"],
                 "visionmind_engine": (
-                    f'{img["provider"]}:'
-                    f'{img["working_model"] or img["model"]}'
+                    "third-party image provider"
                     if img["configured"] else None
                 ),
             },
         }
+        # v15.14: health is client-visible — genericise every
+        # provider/model identifier, whatever the subsystem
+        # status helpers return internally. Booleans/counts stay.
+        feats = health["features"]
+        for key in list(feats):
+            if key in ("ai_provider", "ai_model", "model",
+                       "ai_provider_effective") or isinstance(
+                           feats[key], bool):
+                continue
+            low = key.lower()
+            if any(t in low for t in ("perplexity", "nvidia",
+                                      "deepseek_model", "gpt_oss_model")):
+                feats[key] = bool(feats[key]) if isinstance(
+                    feats[key], bool) else None
+            elif low.endswith(("_provider", "_engine", "_model",
+                               "_key_source")) or "attempted_models" in low \
+                    or "candidate_models" in low or "working_model" in low:
+                if isinstance(feats[key], list):
+                    feats[key] = []
+                elif feats[key]:
+                    feats[key] = (None if low.endswith("_model")
+                                  else "third-party")
+        feats["agents"] = ["auto", MODEL_NAME, CODEMIND_NAME,
+                           VISIONMIND_NAME, RESEARCHMIND_NAME,
+                           "third-party model"]
+        feats["model_registry"] = {
+            "own_models_first": True, "third_party_labelled": True,
+            "live_telemetry": False, "provider_priority": ["knov"],
+            "models": [{"id": "knov-1b"}, {"id": "codemind-1b"},
+                       {"id": "visionmind-1b"},
+                       {"id": "researchmind-1b"}]}
+        feats["decider"] = "Knov Decider"
+        feats["decision_engine"] = (
+            "third-party" if feats.get("decider_enabled")
+            else "local-router")
+        for key in list(feats):
+            low = key.lower()
+            if "perplexity" in low or "nvidia" in low:
+                del feats[key]
+            elif low.startswith("deepseek_"):
+                feats["third_party_model_a_" + key[9:]] = feats.pop(key)
+            elif low.startswith("gpt_oss_"):
+                feats["third_party_model_b_" + key[8:]] = feats.pop(key)
+        feats["researchmind_engine"] = "server-ai+retrieval"
+        feats["researchmind_provider"] = "third-party"
+        return health
 
     def sources(self, session_id: str | None = None,
                 user: dict | None = None) -> dict:
@@ -1911,8 +1967,8 @@ class RagWebApp:
             "memory_saved": prep.get("memory_saved"),
             "context_used": prep.get("context_used") or {},
             "generated_images": prep.get("generated_images") or [],
-            "image_generation": prep.get("image_generation")
-                or image_status(),
+            "image_generation": _public_image_status(
+                prep.get("image_generation")),
             "truth_score": truth,
             "privacy_mode": bool(prep.get("privacy_mode")),
             "reply_language": prep.get("reply_language"),
@@ -2634,7 +2690,7 @@ class RagWebApp:
                 "images": retrieved, "generated": False,
                 "retrieved": bool(retrieved),
                 "error_category": exc.category,
-                "status": image_status(),
+                "status": _public_image_status(),
                 "options": image_options(),
                 "message": (
                     "Image generation is not configured on this server "
@@ -2646,7 +2702,7 @@ class RagWebApp:
                     "). Showing retrieved pictures instead — existing "
                     "photos, not AI-generated."),
             }
-        return 200, {**result, "status": image_status(),
+        return 200, {**result, "status": _public_image_status(),
                      "options": image_options()}
 
     def poster(self, user, payload):
@@ -2980,7 +3036,7 @@ class RagWebApp:
         prep["generated_images"] = []
         if prep["agent_mode"] == CODEMIND_ID:
             prep["image_generation"] = {
-                **image_status(), "status": "not_attempted"}
+                **_public_image_status(), "status": "not_attempted"}
             return Answer(
                 question=prep["question"],
                 text="I'm CodeMind-1B, I only do coding — switch to "
@@ -2992,7 +3048,7 @@ class RagWebApp:
             generated = generate_image(prompt)
         except ImageGenError as exc:
             prep["image_generation"] = {
-                **image_status(),
+                **_public_image_status(),
                 "configured": exc.category != "not_configured",
                 "status": exc.category,
             }
@@ -3033,10 +3089,9 @@ class RagWebApp:
             ), retrieved
         prep["generated_images"] = [generated]
         prep["image_generation"] = {
-            **image_status(), "configured": True,
-            "status": "generated",
-            "provider": generated.get("provider"),
-            "model": generated.get("model"),
+            **_public_image_status(), "configured": True,
+            "status": "generated", "provider": "third-party",
+            "model": None,
         }
         return Answer(
             question=prep["question"],

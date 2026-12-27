@@ -195,8 +195,7 @@ class TestNvidiaGenerate(NvidiaImageGenBase):
                         db_store=SqliteStore(":memory:"))
         features = app.health()["features"]
         self.assertIs(features["image_generation"], True)
-        self.assertEqual(features["image_generation_provider"],
-                         "nvidia-nim")
+        self.assertEqual(features["image_generation_provider"], "third-party")
         self.assertNotIn("nvapi-secret", json.dumps(features))
 
         def fake_urlopen(request, timeout=None):
@@ -211,7 +210,7 @@ class TestNvidiaGenerate(NvidiaImageGenBase):
         self.assertEqual(body["image_generation"]["status"],
                          "generated")
         self.assertEqual(body["image_generation"]["provider"],
-                         "nvidia-nim")
+                         "third-party")
         self.assertTrue(body["generated_images"][0]["generated"])
 
 
@@ -279,7 +278,7 @@ class TestVisionMindAgent(NvidiaImageGenBase):
         self.assertEqual(features["visionmind"], "VisionMind-1B")
         self.assertEqual(
             features["visionmind_engine"],
-            "nvidia-nim:black-forest-labs/flux.2-klein-4b")
+            "third-party")
         self.assertNotIn("nvapi-secret", json.dumps(features))
 
     def test_ui_markers(self):

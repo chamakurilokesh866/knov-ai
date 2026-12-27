@@ -4997,7 +4997,7 @@ $("chip-image").addEventListener("click", () => {
 function applyHealthFeatures() {
   const db = $("account-db");
   if (db) db.textContent = healthFeatures.db === "supabase"
-    ? "Data stored in Supabase" : "";
+    ? "Data stored securely" : "";
   const vm = $("visionmind-engine");
   if (vm) vm.textContent = healthFeatures.visionmind_engine
     ? "VisionMind-1B engine: " + healthFeatures.visionmind_engine
@@ -5006,17 +5006,15 @@ function applyHealthFeatures() {
   const rm = $("researchmind-engine");
   if (rm) rm.textContent = healthFeatures.researchmind_engine
     ? "ResearchMind-1B engine: " + healthFeatures.researchmind_engine +
-      (healthFeatures.perplexity_configured
-        ? " (Perplexity Sonar, separate paid API)"
-        : " (server AI + retrieval; Perplexity Sonar needs its own key)")
+      (healthFeatures.online_sources
+        ? " (third-party research provider)"
+        : " (server AI + retrieval)")
     : "";
   const dc = $("decider-status");
   if (dc) dc.textContent = healthFeatures.decider_enabled
-    ? "Decision Engine: Perplexity Decider V1.3 on NVIDIA" +
-      (healthFeatures.decider_key_source
-        ? " (" + healthFeatures.decider_key_source + ")" : "")
+    ? "Decision Engine: third-party decider"
     : healthFeatures.decider_available
-    ? "Decision Engine: local router (Decider available — set DECIDER_API_KEY to enable)"
+    ? "Decision Engine: local router (decider available)"
     : "Decision Engine: local router";
   const wa = $("whatsapp-status");
   if (wa) wa.textContent = healthFeatures.whatsapp_webhook

@@ -105,9 +105,11 @@ class DeepSeekProviderTests(unittest.TestCase):
             health = RagWebApp.from_directories("data/corpus", "data/datasets").health()
         self.assertEqual(health["version"], "v14.2")
         features = health["features"]
-        self.assertTrue(features["deepseek_configured"])
-        self.assertTrue(features["deepseek_third_party"])
-        self.assertIn("DeepSeek (third-party)", features["agents"])
+        # v15.14: health is generic — no provider/model traces.
+        self.assertTrue(features["third_party_model_a_configured"])
+        self.assertTrue(features["third_party_model_a_third_party"])
+        self.assertIn("third-party model", features["agents"])
+        self.assertNotIn("deepseek", json.dumps(features).lower())
 
 
 class DeepSeekTrainingPackageTests(unittest.TestCase):

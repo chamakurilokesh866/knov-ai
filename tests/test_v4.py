@@ -221,7 +221,7 @@ class TestAiFallbackDiagnostics(V4Base):
         self.assertEqual(body["mode"], "ai")
         self.assertEqual(seen_models,
                          ["custom-bad-model", "nvidia/nemotron-3.5-lightning-30b-a3b"])
-        self.assertEqual(status["ai_model"], "nvidia/nemotron-3.5-lightning-30b-a3b")
+        self.assertIsNone(status["ai_model"])  # v15.14 generic
         self.assertIsNone(status["last_ai_error"])
 
     def test_auth_failure_falls_back_with_diagnostic(self):
@@ -244,7 +244,7 @@ class TestAiFallbackDiagnostics(V4Base):
         self.assertTrue(features["ai_configured"])
         self.assertEqual(features["ai_status"], "configured")
         self.assertEqual(features["last_ai_error"], "auth")
-        self.assertTrue(features["ai_model"])
+        self.assertEqual(features["ai_provider"], "third-party")
         self.assertNotIn("secret-key-value", json.dumps(health))
         self.assertNotIn("secret-key-value", json.dumps(body))
 

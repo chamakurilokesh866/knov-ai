@@ -198,8 +198,9 @@ class TestRetryAndFallback(V41Base):
         self.assertEqual(seen_models,
                          ["nvidia/nemotron-3.5-lightning-30b-a3b",
                           "nvidia/nemotron-3-super-120b-a12b"])
-        self.assertEqual(status["ai_model"],
-                         "nvidia/nemotron-3-super-120b-a12b")
+        # v15.14: health/status never names a third-party model.
+        self.assertIsNone(status["ai_model"])
+        self.assertEqual(status["ai_provider"], "third-party")
         self.assertIsNone(status["last_ai_error_detail"])
 
     def test_stream_500_then_fallback_model_success(self):

@@ -176,7 +176,7 @@ class TestResearchMind(V8Base):
         self.assertEqual(len(body["suggestions"]), 4)
         health = self.app.health()["features"]
         self.assertIn("ResearchMind-1B", health["agents"])
-        self.assertFalse(health["perplexity_via_nvidia"])
+        self.assertNotIn("perplexity_via_nvidia", health)
         self.assertTrue(health["backend_sources_hidden"])
 
     def test_perplexity_exact_call_and_citations(self):
@@ -365,8 +365,7 @@ class TestDecider(V8Base):
         self.assertNotIn("dec-secret", blob)
         health = self.app.health()["features"]
         self.assertTrue(health["decider_enabled"])
-        self.assertEqual(health["decider_key_source"],
-                         "DECIDER_API_KEY")
+        self.assertEqual(health["decider_key_source"], "third-party")
 
     def test_decider_failure_local_fallback(self):
         os.environ["DECIDER_API_KEY"] = "dec-secret"

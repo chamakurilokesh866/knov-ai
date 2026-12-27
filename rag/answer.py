@@ -622,8 +622,8 @@ def deepseek_status() -> dict:
     config = deepseek_config()
     return {
         "deepseek_configured": config is not None,
-        "deepseek_provider": config.provider if config else None,
-        "deepseek_model": config.model if config else None,
+        "deepseek_provider": bool(config),
+        "deepseek_model": None,
         "deepseek_third_party": True,
         "deepseek_auto": os.environ.get("DEEPSEEK_AUTO", "1") != "0",
     }
@@ -661,8 +661,8 @@ def gpt_oss_status() -> dict:
     config = gpt_oss_config()
     return {
         "gpt_oss_configured": config is not None,
-        "gpt_oss_provider": config.provider if config else None,
-        "gpt_oss_model": config.model if config else None,
+        "gpt_oss_provider": bool(config),
+        "gpt_oss_model": None,
         "gpt_oss_third_party": True,
         "gpt_oss_licence": "Apache-2.0",
     }
@@ -684,6 +684,34 @@ def env_llm_config() -> LLMConfig | None:
         if config is not None:
             return config
     return None
+
+
+def env_llm_configs() -> list[LLMConfig]:
+    """Every configured provider, precedence order, de-duplicated.
+
+    v15.14: a dead own-model endpoint must not take the whole app
+    down while a working fallback key is configured. ``call_ai``
+    walks this list (own model first) instead of stopping at the
+    first configured provider. Third-party slots are included last
+    and stay labelled third-party internally; health/UI wording is
+    generic and never names a provider or model.
+    """
+    out: list[LLMConfig] = []
+    seen: set[tuple[str, str]] = set()
+    candidates = [
+        _env_config(prefix, base, model)
+        for prefix, base, model in _ENV_PROVIDERS
+    ]
+    candidates += [deepseek_config(), gpt_oss_config()]
+    for config in candidates:
+        if config is None:
+            continue
+        key = (config.base_url, config.model)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(config)
+    return out
 
 
 def _normalise_base_url(base_url: str) -> str:
@@ -788,7 +816,47 @@ class AIError(Exception):
 
 _ai_state_lock = threading.Lock()
 _ai_state: dict = {"last_error": None, "last_error_detail": None,
-                   "model_in_use": None, "dead_models": set()}
+                   "model_in_use": None, "dead_models": set(),
+                   "cooldown_until": {}, "provider_in_use": None}
+
+
+def _provider_key(config: LLMConfig) -> tuple[str, str, str]:
+    return (config.provider, config.base_url, config.model)
+
+
+def _cooldown_seconds() -> float:
+    try:
+        return max(0.0, min(3600.0, float(
+            os.environ.get("KNOV_PROVIDER_COOLDOWN_S", "300"))))
+    except ValueError:
+        return 300.0
+
+
+def _provider_cooling(config: LLMConfig) -> bool:
+    with _ai_state_lock:
+        until = _ai_state["cooldown_until"].get(_provider_key(config), 0)
+    return time.monotonic() < until
+
+
+def _record_provider_failure(config: LLMConfig, category: str) -> None:
+    # A failing endpoint is skipped for a few minutes when another
+    # provider is configured, so every request does not pay its
+    # latency/error first (benchmark p50 was 6.5s of pure fallback).
+    if category in ("provider_error", "timeout", "network",
+                    "model_not_found", "bad_request", "auth",
+                    "empty_response", "bad_response"):
+        with _ai_state_lock:
+            _ai_state["cooldown_until"][_provider_key(config)] = (
+                time.monotonic() + _cooldown_seconds())
+
+
+def _record_provider_success(config: LLMConfig, model: str) -> None:
+    _record_ai_success(model)
+    with _ai_state_lock:
+        _ai_state["cooldown_until"].pop(_provider_key(config), None)
+        _ai_state["provider_in_use"] = (
+            "own" if config.provider in ("knov", "llm")
+            else "third-party")
 
 
 def _record_ai_success(model: str) -> None:
@@ -828,6 +896,8 @@ def reset_ai_state() -> None:
         _ai_state["last_error_detail"] = None
         _ai_state["model_in_use"] = None
         _ai_state["dead_models"] = set()
+        _ai_state["cooldown_until"] = {}
+        _ai_state["provider_in_use"] = None
 
 
 def ai_status() -> dict:
@@ -837,6 +907,7 @@ def ai_status() -> dict:
         last_error = _ai_state["last_error"]
         last_error_detail = _ai_state["last_error_detail"]
         model_in_use = _ai_state["model_in_use"]
+        provider_in_use = _ai_state.get("provider_in_use")
     if config is None:
         return {
             "ai_configured": False,
@@ -845,19 +916,24 @@ def ai_status() -> dict:
             "last_ai_error_detail": None,
             "ai_model": None,
             "ai_provider": None,
+            "ai_provider_effective": None,
+            "ai_fallback_configured": False,
             "own_model": False,
             **deepseek_status(), **gpt_oss_status(),
         }
-    chain = _model_chain(config)
+    own = config.provider in ("knov", "llm")
     return {
         "ai_configured": True,
         "ai_status": "configured",
-        "ai_provider": config.provider,
-        "own_model": config.provider in ("knov", "llm"),
+        # Generic only: never expose a provider or third-party
+        # model name through health/client payloads.
+        "ai_provider": "knov" if own else "third-party",
+        "ai_provider_effective": provider_in_use,
+        "ai_fallback_configured": len(env_llm_configs()) > 1,
+        "own_model": own,
         "last_ai_error": last_error,
         "last_ai_error_detail": last_error_detail,
-        # First live (non-retired) model that would be tried next.
-        "ai_model": model_in_use or (chain[0] if chain else config.model),
+        "ai_model": "knov-1b" if own else None,
         **deepseek_status(), **gpt_oss_status(),
     }
 
@@ -1098,7 +1174,7 @@ _FALLBACK_CATEGORIES = frozenset(
 )
 
 
-def call_ai(
+def _call_ai_one(
     config: LLMConfig, messages: list[dict],
     *, timeout: float = AI_TIMEOUT_SECONDS,
 ) -> str:
@@ -1133,10 +1209,11 @@ def call_ai(
             if exc.category == "model_retired":
                 _record_dead_model(model)
             _record_ai_error(exc.category, exc.http_status)
+            _record_provider_failure(config, exc.category)
             if exc.category in _FALLBACK_CATEGORIES:
                 continue
             break
-        _record_ai_success(model)
+        _record_provider_success(config, model)
         return text
     # HF DeepSeek unavailable (model id not served / auth / quota):
     # fall back once to NVIDIA DeepSeek-V4.1-Flash where available.
@@ -1148,7 +1225,38 @@ def call_ai(
             fallback = LLMConfig(
                 base_url=nvidia.base_url, model=(GPT_OSS_NVIDIA_MODEL if config.provider == "gpt-oss-hf" else DEEPSEEK_NVIDIA_MODEL),
                 api_key=nvidia.api_key, provider=("gpt-oss-nvidia" if config.provider == "gpt-oss-hf" else "deepseek-nvidia"))
-            return call_ai(fallback, messages, timeout=timeout)
+            return _call_ai_one(fallback, messages, timeout=timeout)
+    raise last_error
+
+
+def call_ai(
+    config: LLMConfig, messages: list[dict],
+    *, timeout: float = AI_TIMEOUT_SECONDS,
+) -> str:
+    """Chat completion with cross-provider fallback (v15.14).
+
+    Own model first; if its endpoint errors/times out, the next
+    configured provider answers instead of the app degrading to
+    extractive abstention while a working key sits unused. A
+    provider that just failed is cooled down and skipped while an
+    alternative exists. An explicitly pinned third-party slot is
+    honoured as-is (no silent substitution).
+    """
+    if _requested_provider.get() or config.provider.endswith("-hf"):
+        return _call_ai_one(config, messages, timeout=timeout)
+    candidates = [config] + [
+        c for c in env_llm_configs()
+        if (c.base_url, c.model) != (config.base_url, config.model)]
+    live = [c for c in candidates if not _provider_cooling(c)]
+    ordered = live or candidates
+    last_error = AIError("provider_error")
+    for candidate in ordered:
+        try:
+            return _call_ai_one(candidate, messages, timeout=timeout)
+        except AIError as exc:
+            last_error = exc
+            if exc.category == "rate_limited":
+                continue
     raise last_error
 
 
@@ -1573,8 +1681,8 @@ def _offline_chat_fallback(question: str, route: Route) -> Answer:
     else:
         text = (
             "I'd love to chat about that properly — free-form "
-            "conversation needs server AI, which isn't configured "
-            "right now. In the meantime I can answer document and "
+            "conversation needs server AI, which is temporarily "
+            "unavailable right now. In the meantime I can answer document and "
             "world questions with citations, help with your CV, "
             "find pictures, or tell you a joke. What sounds good?"
             if lang == "en" else
@@ -2347,7 +2455,7 @@ def _stream_once(config: LLMConfig, model: str, messages: list[dict],
         raise AIError("bad_response") from None
 
 
-def stream_chat_text(config: LLMConfig, messages: list[dict]):
+def _stream_chat_one(config: LLMConfig, messages: list[dict]):
     """Yield text deltas from a streaming chat completion.
 
     Model fallback applies until the first token arrives:
@@ -2404,8 +2512,33 @@ def stream_chat_text(config: LLMConfig, messages: list[dict]):
             fallback = LLMConfig(
                 base_url=nvidia.base_url, model=(GPT_OSS_NVIDIA_MODEL if config.provider == "gpt-oss-hf" else DEEPSEEK_NVIDIA_MODEL),
                 api_key=nvidia.api_key, provider=("gpt-oss-nvidia" if config.provider == "gpt-oss-hf" else "deepseek-nvidia"))
-            yield from stream_chat_text(fallback, messages)
+            yield from _stream_chat_one(fallback, messages)
             return
+    raise last_error
+
+
+def stream_chat_text(config: LLMConfig, messages: list[dict]):
+    """Streaming with cross-provider fallback before first token."""
+    if _requested_provider.get() or config.provider.endswith("-hf"):
+        yield from _stream_chat_one(config, messages)
+        return
+    candidates = [config] + [
+        c for c in env_llm_configs()
+        if (c.base_url, c.model) != (config.base_url, config.model)]
+    live = [c for c in candidates if not _provider_cooling(c)]
+    last_error = AIError("provider_error")
+    for candidate in (live or candidates):
+        produced = False
+        try:
+            for delta in _stream_chat_one(candidate, messages):
+                produced = True
+                yield delta
+            return
+        except AIError as exc:
+            if produced:
+                raise
+            last_error = exc
+            _record_provider_failure(candidate, exc.category)
     raise last_error
 
 

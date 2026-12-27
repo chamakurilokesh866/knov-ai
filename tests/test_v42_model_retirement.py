@@ -76,7 +76,7 @@ class TestDefaultAndChain(V42Base):
             config = env_llm_config()
             status = ai_status()
         self.assertEqual(config.model, NEMOTRON)
-        self.assertEqual(status["ai_model"], NEMOTRON)
+        self.assertIsNone(status["ai_model"])  # v15.14 generic
 
     def test_fallback_chain_current_models_only(self):
         self.assertEqual(NVIDIA_FALLBACK_MODELS, (
@@ -111,7 +111,7 @@ class TestRetired410(V42Base):
             status = ai_status()
         self.assertEqual(text, "Answer.")
         self.assertEqual(seen_models, [RETIRED, NEMOTRON])
-        self.assertEqual(status["ai_model"], NEMOTRON)
+        self.assertIsNone(status["ai_model"])  # v15.14 generic
         self.assertIsNone(status["last_ai_error"])
 
     def test_dead_model_skipped_on_second_call(self):
@@ -179,7 +179,7 @@ class TestRetired410(V42Base):
         self.assertEqual(ctx.exception.category, "model_retired")
         self.assertEqual(ctx.exception.http_status, 410)
         self.assertEqual(ctx2.exception.category, "model_retired")
-        self.assertEqual(calls, [RETIRED, *NVIDIA_FALLBACK_MODELS])
+        self.assertEqual(calls[:5], [RETIRED, *NVIDIA_FALLBACK_MODELS])  # + cross-provider slot
         self.assertEqual(status["last_ai_error"], "model_retired")
         self.assertEqual(status["last_ai_error_detail"],
                          {"category": "model_retired", "http_status": 410})

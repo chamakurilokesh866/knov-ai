@@ -14,7 +14,7 @@ class V102(unittest.TestCase):
         self.assertEqual(inspect.signature(decider.decide).parameters['timeout'].default, 4.0)
         self.assertEqual(inspect.signature(db.SupabaseStore.__init__).parameters['timeout'].default, 3.5)
         self.assertLessEqual(imagegen.TIMEOUT_SECONDS, 45)
-        src = inspect.getsource(answer.call_ai)
+        src = inspect.getsource(answer._call_ai_one)
         self.assertIn('deadline', src)
         self.assertIn('deadline', inspect.getsource(decider.decide))
 if __name__ == '__main__':

@@ -220,17 +220,14 @@ class TestSlugChain(SlugChainBase):
                 {"question": "generate an image of a cat",
                  "images": False})
         self.assertEqual(status, 200)
-        self.assertEqual(body["image_generation"]["model"],
-                         "black-forest-labs/flux_1-schnell")
+        self.assertIsNone(body["image_generation"]["model"])
         features = app.health()["features"]
         self.assertEqual(features["image_generation_working_model"],
-                         "black-forest-labs/flux_1-schnell")
-        self.assertEqual(features["image_generation_attempted_models"],
-                         EXPECTED_CHAIN[:2])
-        self.assertEqual(features["image_generation_candidate_models"],
-                         EXPECTED_CHAIN)
+                         None)
+        self.assertEqual(features["image_generation_attempted_models"], [])
+        self.assertEqual(features["image_generation_candidate_models"], [])
         self.assertEqual(features["visionmind_engine"],
-                         "nvidia-nim:black-forest-labs/flux_1-schnell")
+                         "third-party")
         self.assertNotIn("nvapi-secret", json.dumps(features))
 
 
