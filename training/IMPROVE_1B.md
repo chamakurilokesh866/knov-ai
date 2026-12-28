@@ -1,6 +1,6 @@
-# Improving Knov-1B — v2 roadmap
+# Improving WiseNtry-1B — v2 roadmap
 
-Knov-1B v1 (running on Kaggle): Qwen2.5-1.5B-Instruct, QLoRA, SQuAD v2 20k +
+WiseNtry-1B v1 (running on Kaggle): Qwen2.5-1.5B-Instruct, QLoRA, SQuAD v2 20k +
 Dolly 8k + CV templates, 2 epochs. GermanQuAD was skipped in v1
 ("Dataset scripts are no longer supported"). This package is the v2 recipe:
 better data, coding + conversation ability, honest evaluation, cheap serving.
@@ -14,7 +14,7 @@ DSA, data-science code), CV/job help, and natural conversation/persona
 
 Use the same system prompt in training and serving, so behaviour is consistent:
 
-> You are Knov-1B, built by Lokesh Chamakuri in Berlin. You are a friendly,
+> You are WiseNtry-1B, built by Lokesh Chamakuri in Berlin. You are a friendly,
 > capable AI assistant: answer document questions with citations like [1] and
 > say you don't know when documents lack the answer; write and explain code
 > (Python, SQL, JavaScript, TypeScript); help with CVs and jobs; chat naturally
@@ -22,7 +22,7 @@ Use the same system prompt in training and serving, so behaviour is consistent:
 > honest and warm.
 
 Rules baked into data, not just the prompt: identity answers ("I am
-Knov-1B built by Lokesh Chamakuri", "No, I'm not ChatGPT"), abstention
+WiseNtry-1B built by Lokesh Chamakuri", "No, I'm not ChatGPT"), abstention
 phrasing EN/DE, citation format `[1]`, code fences with a one-line explanation.
 
 ## 2. Data quality (biggest lever)
@@ -149,7 +149,7 @@ Record v1 vs v2 scores here after each run. Also run the repo RAG eval
   + the system prompt above, `ollama create knov-1b -f Modelfile`.
   Good for local/demo; CPU-friendly.
 - **vLLM**: `vllm serve <merged> --quantization awq` (AWQ/GPTQ 4-bit) or fp16
-  on a T4; OpenAI-compatible API. Point Knov Render env
+  on a T4; OpenAI-compatible API. Point WiseNtry Render env
   `LLM_BASE_URL` / `LLM_MODEL=knov-1b` / `LLM_API_KEY` at it — no code change.
 - Keep the extractive/citation layer in the app: the fine-tuned model improves
   fluency, coding and persona; retrieval still grounds document answers.

@@ -1,7 +1,7 @@
-"""Knov Enterprise: API keys, knowledge bases, cited RAG, webhooks.
+"""WiseNtry Enterprise: API keys, knowledge bases, cited RAG, webhooks.
 
 Self-contained (stdlib + SQLite) so it works identically hosted or
-on-prem. Data lives in ``KNOV_ENTERPRISE_DB_PATH`` (default
+on-prem. Data lives in ``WISENTRY_ENTERPRISE_DB_PATH`` (default
 ``data/enterprise.db``); mount that path on a volume on-prem.
 
 Security rules:
@@ -12,8 +12,8 @@ Security rules:
   one user id; all queries filter by owner (isolation in the store).
 - Webhook URLs must be https and must not resolve to private /
   loopback / reserved addresses (SSRF guard). Deliveries are signed
-  with HMAC-SHA256 (``X-Knov-Signature: sha256=<hex>``) using a
-  per-webhook secret shown once. ``KNOV_WEBHOOK_ALLOW_LOCAL=1``
+  with HMAC-SHA256 (``X-WiseNtry-Signature: sha256=<hex>``) using a
+  per-webhook secret shown once. ``WISENTRY_WEBHOOK_ALLOW_LOCAL=1``
   relaxes the guard for on-prem development only.
 - Answers are extractive and cited: every claim sentence comes from
   a retrieved chunk and carries its ``[n]`` citation; when nothing
@@ -21,6 +21,8 @@ Security rules:
 """
 
 from __future__ import annotations
+
+from .envcompat import env_get
 
 import hashlib
 import hmac
@@ -95,7 +97,7 @@ def webhook_url_error(url: object, *, resolve: bool = True) -> str | None:
     if not isinstance(url, str) or len(url) > 2048:
         return "url is required"
     parsed = urllib.parse.urlparse(url)
-    allow_local = os.environ.get("KNOV_WEBHOOK_ALLOW_LOCAL") == "1"
+    allow_local = env_get("WISENTRY_WEBHOOK_ALLOW_LOCAL") == "1"
     if parsed.scheme != "https" and not (
             allow_local and parsed.scheme == "http"):
         return "webhook url must use https"
@@ -125,8 +127,7 @@ def webhook_url_error(url: object, *, resolve: bool = True) -> str | None:
 
 class EnterpriseStore:
     def __init__(self, path: str | None = None):
-        self.path = path or os.environ.get(
-            "KNOV_ENTERPRISE_DB_PATH", "data/enterprise.db")
+        self.path = path or env_get("WISENTRY_ENTERPRISE_DB_PATH", "data/enterprise.db")
         if self.path != ":memory:":
             parent = os.path.dirname(self.path)
             if parent:
@@ -179,7 +180,7 @@ class EnterpriseStore:
         scopes = [s for s in (scopes or ["ask", "search"]) if s in SCOPES]
         if not scopes:
             return None, "scopes must include ask, search or ingest"
-        raw = "knov_" + secrets.token_urlsafe(32)
+        raw = "wisentry_" + secrets.token_urlsafe(32)
         row = {"id": _id(), "owner": str(owner),
                "name": str(name or "API key")[:80],
                "prefix": raw[:12], "scopes": scopes,
@@ -214,7 +215,7 @@ class EnterpriseStore:
 
     def authenticate(self, raw_key, scope):
         """(key_row, error_status) — constant-shape failures."""
-        if not raw_key or not raw_key.startswith("knov_"):
+        if not raw_key or not raw_key.startswith(("wisentry_", "knov_")):  # knov_ = legacy keys
             return None, 401
         digest = hashlib.sha256(raw_key.encode()).hexdigest()
         rows = self._rows("SELECT * FROM api_keys WHERE key_hash=?",
@@ -361,7 +362,7 @@ class EnterpriseStore:
             return None, error
         events = [e for e in (events or list(EVENTS)) if e in EVENTS]
         if not events:
-            return None, "events must be known Knov events"
+            return None, "events must be known WiseNtry events"
         secret = "whsec_" + secrets.token_urlsafe(24)
         row = {"id": _id(), "owner": str(owner), "url": url,
                "events": events, "created_at": _now(),
@@ -417,8 +418,11 @@ class EnterpriseStore:
         signature = hmac.new(secret.encode(), body,
                              hashlib.sha256).hexdigest()
         headers = {"Content-Type": "application/json",
-                   "X-Knov-Event": event,
-                   "X-Knov-Signature": f"sha256={signature}"}
+                   "X-WiseNtry-Event": event,
+                   "X-WiseNtry-Signature": f"sha256={signature}",
+                   # Legacy header kept so existing receivers keep verifying.
+                   "X-Knov-Signature": f"sha256={signature}",
+                   "X-Knov-Event": event}
         status, attempts = 0, 0
         for attempts in range(1, 4):
             try:
@@ -496,6 +500,6 @@ def enterprise_status() -> dict:
 
 def is_admin(user: dict | None) -> bool:
     emails = {e.strip().lower() for e in
-              os.environ.get("KNOV_ADMIN_EMAILS", "").split(",")
+              env_get("WISENTRY_ADMIN_EMAILS", "").split(",")
               if e.strip()}
     return bool(user and str(user.get("email", "")).lower() in emails)

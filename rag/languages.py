@@ -1,4 +1,4 @@
-"""Knov v11 language system: English first, India's major
+"""WiseNtry v11 language system: English first, India's major
 languages next, German last (worldwide, India-first audience).
 Languages: English, India's major
 languages (Hindi, Telugu, Tamil, Kannada, Malayalam, Marathi,
@@ -12,7 +12,7 @@ chat-style input ("ela unnaru", "kaise ho", "eppadi irukkinga").
 Honest scope: detection + localised greeting/help/thanks/suggestion
 templates + reply-language instruction to the AI engine + voice/TTS
 locale codes.  Fluent answers in every language come from the
-configured server AI model (or the fine-tuned Knov-1B once its
+configured server AI model (or the fine-tuned WiseNtry-1B once its
 Indian-language training mix lands — see
 training/INDIAN_LANGUAGES.md); offline extractive answers stay in
 the document's language and are labelled as such by the caller.
@@ -358,7 +358,7 @@ def resolve_reply_language_detail(
 # ------------------------------------------------------------------
 _TEMPLATES: dict[str, dict] = {
     "en": {
-        "greeting": "Hi there! 😊 I'm Knov-1B — how can I help you today?",
+        "greeting": "Hi there! 😊 I'm WiseNtry-1B — how can I help you today?",
         "thanks": "You're welcome! Anything else you'd like to "
                   "know or make?",
         "help": "I can explain topics simply with sources, research "
@@ -376,7 +376,7 @@ _TEMPLATES: dict[str, dict] = {
             "Generate an image of the Taj Mahal at sunrise"],
     },
     "de": {
-        "greeting": "Hallo! 😊 Ich bin Knov-1B — wie kann ich dir heute helfen?",
+        "greeting": "Hallo! 😊 Ich bin WiseNtry-1B — wie kann ich dir heute helfen?",
         "thanks": "Gern geschehen! Möchtest du noch etwas wissen "
                   "oder erstellen?",
         "help": "Ich erkläre Themen einfach mit Quellen, "
@@ -391,7 +391,7 @@ _TEMPLATES: dict[str, dict] = {
             "Generiere ein Bild vom Taj Mahal bei Sonnenaufgang"],
     },
     "hi": {
-        "greeting": "नमस्ते! 😊 मैं Knov-1B हूँ — आज मैं आपकी कैसे मदद करूँ?",
+        "greeting": "नमस्ते! 😊 मैं WiseNtry-1B हूँ — आज मैं आपकी कैसे मदद करूँ?",
         "thanks": "आपका स्वागत है! और कुछ — कोई सवाल, आपका CV, "
                   "या कोई दस्तावेज़ देखें?",
         "help": "मैं स्रोतों के साथ जवाब दे सकता हूँ, CV/PDF पढ़ "
@@ -405,7 +405,7 @@ _TEMPLATES: dict[str, dict] = {
             "सूर्योदय पर ताज महल की तस्वीर बनाओ"],
     },
     "te": {
-        "greeting": "నమస్కారం! 😊 నేను Knov-1B — ఈరోజు మీకు ఎలా సహాయం చేయగలను?",
+        "greeting": "నమస్కారం! 😊 నేను WiseNtry-1B — ఈరోజు మీకు ఎలా సహాయం చేయగలను?",
         "thanks": "స్వాగతం! ఇంకేమైనా — ప్రశ్న, మీ CV, లేదా "
                   "పత్రం చూద్దామా?",
         "help": "నేను ఆధారాలతో సమాధానం ఇవ్వగలను, CV/PDF "
@@ -419,7 +419,7 @@ _TEMPLATES: dict[str, dict] = {
             "సూర్యోదయం వేళ తాజ్ మహల్ చిత్రం తయారు చేయండి"],
     },
     "ta": {
-        "greeting": "வணக்கம்! 😊 நான் Knov-1B — இன்று உங்களுக்கு எப்படி உதவலாம்?",
+        "greeting": "வணக்கம்! 😊 நான் WiseNtry-1B — இன்று உங்களுக்கு எப்படி உதவலாம்?",
         "thanks": "நன்றி! வேறு ஏதாவது — கேள்வி, உங்கள் CV, "
                   "அல்லது ஆவணம் பார்க்கலாமா?",
         "help": "நான் ஆதாரங்களுடன் பதில் அளிக்கலாம், CV/PDF "
@@ -433,7 +433,7 @@ _TEMPLATES: dict[str, dict] = {
             "சூரிய உதயத்தில் தாஜ் மஹால் படம் உருவாக்குங்கள்"],
     },
     "kn": {
-        "greeting": "ನಮಸ್ಕಾರ! 😊 ನಾನು Knov-1B — ಇಂದು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ?",
+        "greeting": "ನಮಸ್ಕಾರ! 😊 ನಾನು WiseNtry-1B — ಇಂದು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ?",
         "thanks": "ಸ್ವಾಗತ! ಇನ್ನೇನಾದರೂ — ಪ್ರಶ್ನೆ, ನಿಮ್ಮ CV, "
                   "ಅಥವಾ ದಾಖಲೆ ನೋಡೋಣವೇ?",
         "help": "ನಾನು ಆಧಾರಗಳೊಂದಿಗೆ ಉತ್ತರಿಸಬಹುದು, CV/PDF "
@@ -447,7 +447,7 @@ _TEMPLATES: dict[str, dict] = {
             "ಸೂರ್ಯೋದಯದಲ್ಲಿ ತಾಜ್ ಮಹಲ್ ಚಿತ್ರ ರಚಿಸಿ"],
     },
     "ml": {
-        "greeting": "നമസ്കാരം! 😊 ഞാൻ Knov-1B — ഇന്ന് നിങ്ങളെ എങ്ങനെ സഹായിക്കാം?",
+        "greeting": "നമസ്കാരം! 😊 ഞാൻ WiseNtry-1B — ഇന്ന് നിങ്ങളെ എങ്ങനെ സഹായിക്കാം?",
         "thanks": "സ്വാഗതം! വേറെ എന്തെങ്കിലും — ചോദ്യം, "
                   "നിങ്ങളുടെ CV, അല്ലെങ്കിൽ രേഖ നോക്കാമോ?",
         "help": "എനിക്ക് തെളിവുകളോടെ ഉത്തരം നൽകാം, CV/PDF "
@@ -461,7 +461,7 @@ _TEMPLATES: dict[str, dict] = {
             "സൂര്യോദയത്തിൽ താജ് മഹൽ ചിത്രം ഉണ്ടാക്കൂ"],
     },
     "mr": {
-        "greeting": "नमस्कार! 😊 मी Knov आहे — आज मी तुम्हाला कशी मदत करू?",
+        "greeting": "नमस्कार! 😊 मी WiseNtry आहे — आज मी तुम्हाला कशी मदत करू?",
         "thanks": "स्वागत आहे! आणखी काही — प्रश्न, तुमचा CV, "
                   "किंवा कागदपत्र पाहूया का?",
         "help": "मी पुराव्यांसह उत्तरे देऊ शकतो, CV/PDF वाचू "
@@ -475,7 +475,7 @@ _TEMPLATES: dict[str, dict] = {
             "सूर्योदयाला ताज महालचे चित्र बनवा"],
     },
     "bn": {
-        "greeting": "নমস্কার! 😊 আমি Knov-1B — আজ আপনাকে কীভাবে সাহায্য করতে পারি?",
+        "greeting": "নমস্কার! 😊 আমি WiseNtry-1B — আজ আপনাকে কীভাবে সাহায্য করতে পারি?",
         "thanks": "স্বাগতম! আর কিছু — প্রশ্ন, আপনার CV, বা "
                   "নথি দেখব?",
         "help": "আমি প্রমাণসহ উত্তর দিতে পারি, CV/PDF পড়তে "
@@ -489,7 +489,7 @@ _TEMPLATES: dict[str, dict] = {
             "সূর্যোদয়ে তাজ মহলের ছবি বানান"],
     },
     "gu": {
-        "greeting": "નમસ્તે! 😊 હું Knov છું — આજે હું તમને કેવી રીતે મદદ કરી શકું?",
+        "greeting": "નમસ્તે! 😊 હું WiseNtry છું — આજે હું તમને કેવી રીતે મદદ કરી શકું?",
         "thanks": "સ્વાગત છે! બીજું કંઈ — પ્રશ્ન, તમારું CV, "
                   "કે દસ્તાવેજ જોઈએ?",
         "help": "હું પુરાવા સાથે જવાબ આપી શકું છું, CV/PDF "
@@ -503,7 +503,7 @@ _TEMPLATES: dict[str, dict] = {
             "સૂર્યોદયે તાજ મહેલનું ચિત્ર બનાવો"],
     },
     "pa": {
-        "greeting": "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ! 😊 ਮੈਂ Knov ਹਾਂ — ਅੱਜ ਮੈਂ ਤੁਹਾਡੀ ਕਿਵੇਂ ਮਦਦ ਕਰ ਸਕਦਾ ਹਾਂ?",
+        "greeting": "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ! 😊 ਮੈਂ WiseNtry ਹਾਂ — ਅੱਜ ਮੈਂ ਤੁਹਾਡੀ ਕਿਵੇਂ ਮਦਦ ਕਰ ਸਕਦਾ ਹਾਂ?",
         "thanks": "ਜੀ ਆਇਆਂ ਨੂੰ! ਹੋਰ ਕੁਝ — ਸਵਾਲ, ਤੁਹਾਡਾ CV, "
                   "ਜਾਂ ਦਸਤਾਵੇਜ਼ ਵੇਖੀਏ?",
         "help": "ਮੈਂ ਸਬੂਤਾਂ ਨਾਲ ਜਵਾਬ ਦੇ ਸਕਦਾ ਹਾਂ, CV/PDF ਪੜ੍ਹ "
@@ -517,7 +517,7 @@ _TEMPLATES: dict[str, dict] = {
             "ਸੂਰਜ ਚੜ੍ਹਨ ਵੇਲੇ ਤਾਜ ਮਹਿਲ ਦੀ ਤਸਵੀਰ ਬਣਾਓ"],
     },
     "or": {
-        "greeting": "ନମସ୍କାର! 😊 ମୁଁ Knov-1B — ଆଜି ମୁଁ ଆପଣଙ୍କୁ କିପରି ସାହାଯ୍ୟ କରିପାରିବି?",
+        "greeting": "ନମସ୍କାର! 😊 ମୁଁ WiseNtry-1B — ଆଜି ମୁଁ ଆପଣଙ୍କୁ କିପରି ସାହାଯ୍ୟ କରିପାରିବି?",
         "thanks": "ସ୍ୱାଗତ! ଆଉ କିଛି — ପ୍ରଶ୍ନ, ଆପଣଙ୍କ CV, "
                   "କିମ୍ବା ଦସ୍ତାବିଜ ଦେଖିବା?",
         "help": "ମୁଁ ପ୍ରମାଣ ସହ ଉତ୍ତର ଦେଇପାରେ, CV/PDF "
@@ -531,7 +531,7 @@ _TEMPLATES: dict[str, dict] = {
             "ସୂର୍ଯ୍ୟୋଦୟରେ ତାଜ ମହଲ ଚିତ୍ର ତିଆରି କରନ୍ତୁ"],
     },
     "as": {
-        "greeting": "নমস্কাৰ! 😊 মই Knov-1B — আজি মই আপোনাক কেনেকৈ সহায় কৰিব পাৰোঁ?",
+        "greeting": "নমস্কাৰ! 😊 মই WiseNtry-1B — আজি মই আপোনাক কেনেকৈ সহায় কৰিব পাৰোঁ?",
         "thanks": "স্বাগতম! আৰু কিবা — প্ৰশ্ন, আপোনাৰ CV, "
                   "বা নথি চাম?",
         "help": "মই প্ৰমাণসহ উত্তৰ দিব পাৰোঁ, CV/PDF পঢ়িব "
@@ -545,7 +545,7 @@ _TEMPLATES: dict[str, dict] = {
             "সূৰ্যোদয়ত তাজ মহলৰ ছবি বনাওক"],
     },
     "ur": {
-        "greeting": "السلام علیکم! 😊 میں Knov-1B ہوں — آج میں آپ کی کیسے مدد کر سکتا ہوں؟",
+        "greeting": "السلام علیکم! 😊 میں WiseNtry-1B ہوں — آج میں آپ کی کیسے مدد کر سکتا ہوں؟",
         "thanks": "خوش آمدید! اور کچھ — سوال، آپ کا CV، یا "
                   "دستاویز دیکھیں؟",
         "help": "میں ثبوت کے ساتھ جواب دے سکتا ہوں، CV/PDF "
@@ -559,7 +559,7 @@ _TEMPLATES: dict[str, dict] = {
             "طلوع آفتاب پر تاج محل کی تصویر بنائیں"],
     },
     "sa": {
-        "greeting": "नमस्ते! 😊 अहं Knov-1B अस्मि — अद्य अहं भवन्तं कथं साहाय्यं कर्तुं शक्नोमि?",
+        "greeting": "नमस्ते! 😊 अहं WiseNtry-1B अस्मि — अद्य अहं भवन्तं कथं साहाय्यं कर्तुं शक्नोमि?",
         "thanks": "स्वागतम्! अन्यत् किम् — प्रश्नः, भवतः CV, "
                   "अथवा दस्तावेजः पश्याम?",
         "help": "अहं प्रमाणैः सह उत्तरं दातुं शक्नोमि, CV/PDF "
@@ -580,7 +580,7 @@ _TEMPLATES: dict[str, dict] = {
 # switch to Telugu script just because a local template fired.
 _ROMANIZED_TEMPLATES: dict[str, dict] = {
     "hi": {
-        "greeting": "Namaste! 😊 Main Knov-1B hoon — aaj main aapki kaise madad karun?",
+        "greeting": "Namaste! 😊 Main WiseNtry-1B hoon — aaj main aapki kaise madad karun?",
         "thanks": "Aapka swagat hai! Aur kuch — koi sawaal, aapka CV, ya koi document dekhen?",
         "help": "Main sources ke saath jawaab de sakta hoon, CV/PDF padh sakta hoon, code likh aur theek kar sakta hoon, research kar sakta hoon, tasveeren bana sakta hoon aur baat-cheet kar sakta hoon — Hindi samet kai bhashaon mein.",
         "suggestions": ["Bharat mein UPI kaise kaam karta hai?",
@@ -588,7 +588,7 @@ _ROMANIZED_TEMPLATES: dict[str, dict] = {
                         "Python mein prime number ka function likho",
                         "Suraj ugte samay Taj Mahal ki tasveer banao"]},
     "te": {
-        "greeting": "Namaskaram! 😊 Nenu Knov-1B — eeroju meeku ela sahayam cheyagalanu?",
+        "greeting": "Namaskaram! 😊 Nenu WiseNtry-1B — eeroju meeku ela sahayam cheyagalanu?",
         "thanks": "Swagatham! Inkemi — prashna, mee CV, leda patram chooddaama?",
         "help": "Nenu aadhaaralatho samaadhaanam ivvagalanu, CV/PDF chadavagalanu, code raayagalanu, parishodhana cheyagalanu, chitraalu tayaru cheyagalanu, maatlaadagalanu — Telugu tho saha aneka bhaashallo.",
         "suggestions": ["Bharatadesham lo UPI ela panichestundi?",
@@ -596,7 +596,7 @@ _ROMANIZED_TEMPLATES: dict[str, dict] = {
                         "Python lo prime number function raayandi",
                         "Suryodayam vela Taj Mahal chitram tayaru cheyandi"]},
     "ta": {
-        "greeting": "Vanakkam! 😊 Naan Knov-1B — indru ungalukku eppadi udhavalam?",
+        "greeting": "Vanakkam! 😊 Naan WiseNtry-1B — indru ungalukku eppadi udhavalam?",
         "thanks": "Nandri! Vera edhavadhu — kelvi, ungal CV, alladhu aavanam paarkalama?",
         "help": "Naan aadhaarangaludan badhil alikkalam, CV/PDF padikkalam, code ezhudhalam, aaraaichi seiyalam, padangal uruvaakkalam, pesalam — Tamil udpada pala mozhigalil.",
         "suggestions": ["Indiyavil UPI eppadi velai seigiradhu?",
@@ -604,7 +604,7 @@ _ROMANIZED_TEMPLATES: dict[str, dict] = {
                         "Python il prime number function ezhudhungal",
                         "Suriya udhayathil Taj Mahal padam uruvaakkungal"]},
     "kn": {
-        "greeting": "Namaskara! 😊 Naanu Knov-1B — indu nimage hege sahaaya maadali?",
+        "greeting": "Namaskara! 😊 Naanu WiseNtry-1B — indu nimage hege sahaaya maadali?",
         "thanks": "Swagatha! Innenu — prashne, nimma CV, athava daakhale nodonave?",
         "help": "Naanu aadhaaragalondige uttarisabahudu, CV/PDF odabahudu, code bareyabahudu, samshodhane maadabahudu, chitragalannu rachisabahudu, maathanaadabahudu — Kannada seridante halavu bhaashegalalli.",
         "suggestions": ["Bharatadalli UPI hege kelasa maaduttade?",
@@ -612,7 +612,7 @@ _ROMANIZED_TEMPLATES: dict[str, dict] = {
                         "Python nalli prime number function bareyiri",
                         "Suryodayadalli Taj Mahal chitra rachisi"]},
     "ml": {
-        "greeting": "Namaskaram! 😊 Njan Knov-1B — innu ningale engane sahaayikkaam?",
+        "greeting": "Namaskaram! 😊 Njan WiseNtry-1B — innu ningale engane sahaayikkaam?",
         "thanks": "Swagatham! Vere enthenkilum — chodyam, ningalude CV, allenkil rekha nokkaamo?",
         "help": "Enikku thelivukalode utharam nalkaam, CV/PDF vaayikkaam, code ezhuthaam, gaveshanam cheyyaam, chithrangal undaakkaam, samsaarikkaam — Malayalam ulpede pala bhaashakalil.",
         "suggestions": ["Indiayil UPI engane pravarthikkunnu?",
@@ -620,7 +620,7 @@ _ROMANIZED_TEMPLATES: dict[str, dict] = {
                         "Python il prime number function ezhuthu",
                         "Suryodayathil Taj Mahal chithram undaakku"]},
     "mr": {
-        "greeting": "Namaskar! 😊 Mi Knov aahe — aaj mi tumhala kashi madat karu?",
+        "greeting": "Namaskar! 😊 Mi WiseNtry aahe — aaj mi tumhala kashi madat karu?",
         "thanks": "Swagat aahe! Aankhi kahi — prashna, tumcha CV, kinva kaagadpatra pahu ya ka?",
         "help": "Mi puravyansah uttare deu shakto, CV/PDF vaachu shakto, code lihu shakto, sanshodhan karu shakto, chitre banvu shakto aani bolu shakto — Marathisah anek bhashanmadhye.",
         "suggestions": ["Bharatat UPI kase kaam karte?",
@@ -628,7 +628,7 @@ _ROMANIZED_TEMPLATES: dict[str, dict] = {
                         "Python madhye prime number function liha",
                         "Suryodayala Taj Mahalche chitra banva"]},
     "bn": {
-        "greeting": "Nomoskar! 😊 Ami Knov-1B — aaj apnake kibhabe sahajjo korte pari?",
+        "greeting": "Nomoskar! 😊 Ami WiseNtry-1B — aaj apnake kibhabe sahajjo korte pari?",
         "thanks": "Shagotom! Aar kichu — proshno, apnar CV, ba nothi dekhbo?",
         "help": "Ami proman shoho uttor dite pari, CV/PDF porte pari, code likhte pari, gobeshona korte pari, chhobi banate pari ebong kotha bolte pari — Bangla shoho onek bhashay.",
         "suggestions": ["Bharote UPI kibhabe kaaj kore?",
@@ -636,7 +636,7 @@ _ROMANIZED_TEMPLATES: dict[str, dict] = {
                         "Python-e prime number function likhun",
                         "Surjodaye Taj Moholer chhobi banan"]},
     "gu": {
-        "greeting": "Namaste! 😊 Hu Knov chhu — aaje hu tamne kevi rite madad kari shaku?",
+        "greeting": "Namaste! 😊 Hu WiseNtry chhu — aaje hu tamne kevi rite madad kari shaku?",
         "thanks": "Swagat chhe! Biju kai — prashna, tamaru CV, ke dastavej joie?",
         "help": "Hu purava sathe javab aapi shaku chhu, CV/PDF vaanchi shaku chhu, code lakhi shaku chhu, sanshodhan kari shaku chhu, chitro banavi shaku chhu ane vaat kari shaku chhu — Gujarati sahit ghani bhashaoma.",
         "suggestions": ["Bharatma UPI kevi rite kaam kare chhe?",
@@ -644,7 +644,7 @@ _ROMANIZED_TEMPLATES: dict[str, dict] = {
                         "Python ma prime number function lakho",
                         "Suryodaye Taj Mahel nu chitra banavo"]},
     "pa": {
-        "greeting": "Sat Sri Akal! 😊 Main Knov haan — ajj main tuhadi kiven madad kar sakda haan?",
+        "greeting": "Sat Sri Akal! 😊 Main WiseNtry haan — ajj main tuhadi kiven madad kar sakda haan?",
         "thanks": "Ji aayan nu! Hor kuchh — sawaal, tuhada CV, jaan dastavej vekhiye?",
         "help": "Main sabootan naal jawaab de sakda haan, CV/PDF padh sakda haan, code likh sakda haan, khoj kar sakda haan, tasveeran bana sakda haan ate gall kar sakda haan — Punjabi samet kayi bhashavan vich.",
         "suggestions": ["Bharat vich UPI kiven kaam karda hai?",
@@ -652,7 +652,7 @@ _ROMANIZED_TEMPLATES: dict[str, dict] = {
                         "Python vich prime number function likho",
                         "Suraj chadhan vele Taj Mahal di tasveer banao"]},
     "ur": {
-        "greeting": "Assalam-o-Alaikum! 😊 Main Knov-1B hoon — aaj main aapki kaise madad kar sakta hoon?",
+        "greeting": "Assalam-o-Alaikum! 😊 Main WiseNtry-1B hoon — aaj main aapki kaise madad kar sakta hoon?",
         "thanks": "Khush aamdeed! Aur kuchh — sawaal, aapka CV, ya dastaveez dekhen?",
         "help": "Main saboot ke saath jawaab de sakta hoon, CV/PDF padh sakta hoon, code likh sakta hoon, tehqeeq kar sakta hoon, tasveeren bana sakta hoon aur baat kar sakta hoon — Urdu samet kayi zabanon mein.",
         "suggestions": ["Bharat mein UPI kaise kaam karta hai?",
@@ -660,7 +660,7 @@ _ROMANIZED_TEMPLATES: dict[str, dict] = {
                         "Python mein prime number function likhen",
                         "Tuloo-e-aftab par Taj Mahal ki tasveer banayen"]},
     "or": {
-        "greeting": "Namaskar! 😊 Mun Knov-1B — aaji mun apananku kipari sahajya kariparibi?",
+        "greeting": "Namaskar! 😊 Mun WiseNtry-1B — aaji mun apananku kipari sahajya kariparibi?",
         "thanks": "Swagata! Au kichhi — prashna, apananka CV, kimba dastabij dekhiba?",
         "help": "Mun pramana saha uttara deipare, CV/PDF padhipare, code lekhipare, gabeshana karipare, chitra tairi karipare ebong katha heipare — Odia saha aneka bhashare.",
         "suggestions": ["Bharatare UPI kipari kaama kare?",
@@ -668,7 +668,7 @@ _ROMANIZED_TEMPLATES: dict[str, dict] = {
                         "Python re prime number function lekhantu",
                         "Suryodayare Taj Mahal chitra tairi karantu"]},
     "as": {
-        "greeting": "Nomoskar! 😊 Moi Knov-1B — aaji moi apunak kenekoi xohay korib paron?",
+        "greeting": "Nomoskar! 😊 Moi WiseNtry-1B — aaji moi apunak kenekoi xohay korib paron?",
         "thanks": "Swagotom! Aru kiba — prosno, apunar CV, ba nothi sam?",
         "help": "Moi proman xoho uttor dibo paron, CV/PDF porhibo paron, code likhibo paron, gobexona koribo paron, sobi bonabo paron aru kotha patibo paron — Asomiya xoho bohu bhaxat.",
         "suggestions": ["Bharotot UPI kenekoi kaam kore?",
@@ -676,7 +676,7 @@ _ROMANIZED_TEMPLATES: dict[str, dict] = {
                         "Python-ot prime number function likhok",
                         "Suryodayot Taj Moholor sobi bonao"]},
     "sa": {
-        "greeting": "Namaste! 😊 Aham Knov-1B asmi — adya aham bhavantam katham sahayyam kartum shaknomi?",
+        "greeting": "Namaste! 😊 Aham WiseNtry-1B asmi — adya aham bhavantam katham sahayyam kartum shaknomi?",
         "thanks": "Swagatam! Anyat kim — prashnah, bhavatah CV, athava dastavejah pashyama?",
         "help": "Aham pramanaih saha uttaram datum shaknomi, CV/PDF pathitum, code lekhitum, shodham kartum, chitrani nirmatum, vartam kartum cha shaknomi — Sanskritena saha anekasu bhashasu.",
         "suggestions": ["Bharate UPI katham karyam karoti?",

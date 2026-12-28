@@ -5,7 +5,7 @@ import json
 import os
 import unittest
 
-os.environ["KNOV_ENTERPRISE_DB_PATH"] = ":memory:"
+os.environ["WISENTRY_ENTERPRISE_DB_PATH"] = ":memory:"
 
 from rag.enterprise import (EnterpriseStore, chunk_text,
                             webhook_url_error)
@@ -38,7 +38,7 @@ class EnterpriseStoreTests(unittest.TestCase):
     def test_key_shown_once_scoped_and_revocable(self):
         row, err = self.ent.create_key("u1", "crm", ["ask"])
         self.assertIsNone(err)
-        self.assertTrue(row["key"].startswith("knov_"))
+        self.assertTrue(row["key"].startswith("wisentry_"))
         listed = self.ent.list_keys("u1")
         self.assertNotIn("key", listed[0])
         self.assertNotIn(row["key"], json.dumps(listed))
@@ -46,7 +46,7 @@ class EnterpriseStoreTests(unittest.TestCase):
         self.assertIsNotNone(key)
         _key, status = self.ent.authenticate(row["key"], "search")
         self.assertEqual(status, 403)
-        _key, status = self.ent.authenticate("knov_wrong", "ask")
+        _key, status = self.ent.authenticate("wisentry_wrong", "ask")
         self.assertEqual(status, 401)
         self.assertTrue(self.ent.revoke_key("u1", row["id"]))
         _key, status = self.ent.authenticate(row["key"], "ask")
@@ -84,7 +84,7 @@ class EnterpriseStoreTests(unittest.TestCase):
         self.assertIsNotNone(webhook_url_error("https://localhost/x"))
 
     def test_webhook_signed_delivery_and_retry(self):
-        os.environ["KNOV_WEBHOOK_ALLOW_LOCAL"] = "1"
+        os.environ["WISENTRY_WEBHOOK_ALLOW_LOCAL"] = "1"
         try:
             hook, err = self.ent.create_webhook(
                 "u1", "http://127.0.0.1:9/hook", ["kb.document.added"])
@@ -103,12 +103,12 @@ class EnterpriseStoreTests(unittest.TestCase):
             body, headers = seen[-1]
             expected = hmac.new(hook["secret"].encode(), body,
                                 hashlib.sha256).hexdigest()
-            self.assertEqual(headers["X-Knov-Signature"],
+            self.assertEqual(headers["X-WiseNtry-Signature"],
                              f"sha256={expected}")
             self.assertEqual(json.loads(body)["event"],
                              "kb.document.added")
         finally:
-            os.environ.pop("KNOV_WEBHOOK_ALLOW_LOCAL", None)
+            os.environ.pop("WISENTRY_WEBHOOK_ALLOW_LOCAL", None)
 
     def test_analytics_owner_and_admin(self):
         self.ent.record("u1", "api.ask", self.kb["id"], 200, 12.0)
@@ -149,7 +149,7 @@ class EnterpriseWebTests(unittest.TestCase):
             key["key"], "search",
             {"kb_id": kb["id"], "question": "refund"})
         self.assertEqual(status, 403)
-        status, _ = self.app.v1("knov_bad", "ask",
+        status, _ = self.app.v1("wisentry_bad", "ask",
                                 {"kb_id": kb["id"], "question": "x"})
         self.assertEqual(status, 401)
         status, analytics = self.app.ent_analytics(self.user)

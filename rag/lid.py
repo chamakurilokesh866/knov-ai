@@ -1,7 +1,7 @@
 """Optional indic-chat-lid-small pre-router (third-party, Apache-2.0).
 
 Romanized Indic chat ("meeru ela unnaru") is where the deterministic
-detector in rag.languages is weakest.  When KNOV_LID_URL points at a
+detector in rag.languages is weakest.  When WISENTRY_LID_URL points at a
 llama-server sidecar serving altslate/indic-chat-lid-small-GGUF Q8_0
 (--embedding --pooling mean), this module asks it for an embedding,
 runs the small classifier head locally (rag/lid_head.bin, pure
@@ -10,16 +10,18 @@ stdlib, no numpy needed) and returns a language + script.
 Fallback-safe by design, per workspace/knov-lid-eval/REPORT.md:
 explicit user choice and native Indic script never reach the model,
 Latin-script input needs >= 2 words, hi-Latn+ur-Latn merge to Hindi,
-only confidence >= KNOV_LID_MIN_CONF (0.55) for a Knov-supported
+only confidence >= WISENTRY_LID_MIN_CONF (0.55) for a WiseNtry-supported
 code is accepted (sd/si fall back), hard timeout
-KNOV_LID_TIMEOUT_MS (250 ms), and ANY error returns the existing
+WISENTRY_LID_TIMEOUT_MS (250 ms), and ANY error returns the existing
 detector's answer.  No sidecar configured = behaviour unchanged.
-This is a third-party model, not a Knov model; see
+This is a third-party model, not a WiseNtry model; see
 THIRD_PARTY_NOTICES.md.  The container can bundle the sidecar on
-localhost (docs/LID_SIDECAR.md); KNOV_LID_ENABLED=0 disables it.
+localhost (docs/LID_SIDECAR.md); WISENTRY_LID_ENABLED=0 disables it.
 """
 
 from __future__ import annotations
+
+from .envcompat import env_get
 
 import array
 import json
@@ -36,8 +38,8 @@ LABELS = (
     "ml-Latn", "mr-Latn", "pa-Latn", "sd-Latn", "si-Latn",
     "ta-Latn", "te-Latn", "ur-Latn", "en", "other",
 )
-# Knov reply languages the model can name.  sd/si detected but no
-# Knov reply templates -> fallback.  de/or/as/sa have no label and
+# WiseNtry reply languages the model can name.  sd/si detected but no
+# WiseNtry reply templates -> fallback.  de/or/as/sa have no label and
 # stay with the deterministic detector via other/low-confidence.
 SUPPORTED = frozenset(
     {"en", "hi", "te", "ta", "kn", "ml", "mr", "bn", "gu", "pa", "ur"})
@@ -58,13 +60,13 @@ class LidResult:
 
 def _env_float(name: str, default: float) -> float:
     try:
-        return float(os.environ.get(name, "") or default)
+        return float(env_get(name, "") or default)
     except ValueError:
         return default
 
 
 def lid_configured() -> bool:
-    return bool(os.environ.get("KNOV_LID_URL", "").strip())
+    return bool(env_get("WISENTRY_LID_URL", "").strip())
 
 
 def lid_status() -> dict:
@@ -127,7 +129,7 @@ def _get_head() -> _Head:
     if _head is None:
         if _head_failed:
             raise RuntimeError("lid head unavailable")
-        path = os.environ.get("KNOV_LID_HEAD") or os.path.join(
+        path = env_get("WISENTRY_LID_HEAD") or os.path.join(
             os.path.dirname(__file__), "lid_head.bin")
         try:
             _head = _Head(path)
@@ -138,8 +140,8 @@ def _get_head() -> _Head:
 
 
 def _model_scores(text: str) -> dict[str, float]:
-    url = os.environ["KNOV_LID_URL"].strip().rstrip("/")
-    timeout = _env_float("KNOV_LID_TIMEOUT_MS", 250.0) / 1000.0
+    url = env_get("WISENTRY_LID_URL", "").strip().rstrip("/")
+    timeout = _env_float("WISENTRY_LID_TIMEOUT_MS", 250.0) / 1000.0
     body = json.dumps(
         {"content": text[:500], "embd_normalize": -1}).encode()
     req = urllib.request.Request(
@@ -205,7 +207,7 @@ def route_language(text: str, fallback, explicit: str | None = None,
         return _fallback(raw, fallback, "fallback-error")
     label, prob = max(scores.items(), key=lambda kv: kv[1])
     code, _, script = label.partition("-")
-    if prob < _env_float("KNOV_LID_MIN_CONF", 0.55) \
+    if prob < _env_float("WISENTRY_LID_MIN_CONF", 0.55) \
             or code not in SUPPORTED:
         return _fallback(raw, fallback, "fallback-lowconf",
                          round(prob, 3))

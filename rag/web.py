@@ -18,8 +18,8 @@ API:
                                   refining, research searching/reading/
                                   writing, done at 100)
 
-v6 dashboard (cookie session ``knov_session``, HttpOnly,
-SameSite=Lax; authed mutations need header ``X-Knov-Request: 1``):
+v6 dashboard (cookie session ``wisentry_session``, HttpOnly,
+SameSite=Lax; authed mutations need header ``X-WiseNtry-Request: 1``):
 - ``POST /api/auth/signup|login`` {email, password, name?} -> {ok, user} + cookie
 - ``POST /api/auth/logout``       -> {ok}, clears the cookie
 - ``GET  /api/auth/me``           -> {user|null}
@@ -36,7 +36,7 @@ Guests keep working exactly as before. Signed-in asks may pass
 saves the user+assistant messages and returns ``chat_id``.
 "Generate an image of X" uses rag/imagegen.py when configured.
 
-``model`` selects the Knov model: only ``knov-1b``
+``model`` selects the WiseNtry model: only ``knov-1b``
 (case-insensitive; missing defaults to it) is available;
 ``knov-2b`` / ``knov-3b`` return HTTP 400 "coming soon" and
 unknown models return HTTP 400. ``GET /api/health`` reports the
@@ -233,7 +233,8 @@ MAX_ASK_BODY_BYTES = 128 * 1024
 MAX_UPLOAD_BODY_BYTES = int(MAX_UPLOAD_BYTES * 1.4) + 64 * 1024
 MAX_QUESTION_CHARS = 8000  # room for pasted code (v5)
 UPLOADS_SOURCE = "__uploads__"
-SESSION_COOKIE = "knov_session"
+SESSION_COOKIE = "wisentry_session"
+LEGACY_SESSION_COOKIE = "knov_session"  # pre-rename, read-only fallback
 
 def research_plan(question: str) -> str:
     """One friendly plan sentence shown before research starts."""
@@ -269,7 +270,7 @@ def normalize_research_sources(items) -> list[dict]:
             "relevance": item.get("relevance"),
         })
     return out
-CSRF_HEADER = "X-Knov-Request"
+CSRF_HEADER = "X-WiseNtry-Request"
 MAX_SMALL_BODY_BYTES = 32 * 1024  # auth / chats / memory payloads
 MAX_TOOL_BODY_BYTES = 28 * 1024 * 1024  # base64 files for backend tools
 MAX_MEMORY_CHARS = 1000
@@ -360,10 +361,10 @@ class RateLimiter:
 
 
 def validate_model(payload: dict) -> tuple[str | None, tuple[int, dict] | None]:
-    """Resolve the requested Knov model (interface contract).
+    """Resolve the requested WiseNtry model (interface contract).
 
-    Missing model defaults to Knov-1B (back-compat). Available
-    (case-insensitive): ``auto`` (router picks Knov-1B or the
+    Missing model defaults to WiseNtry-1B (back-compat). Available
+    (case-insensitive): ``auto`` (router picks WiseNtry-1B or the
     CodeMind-1B for coding, VisionMind-1B for image generation),
     ``knov-1b``, ``codemind-1b``, ``visionmind-1b`` and
     ``researchmind-1b``; ``mode`` is accepted as an alias field. 2B/3B
@@ -386,6 +387,8 @@ def validate_model(payload: dict) -> tuple[str | None, tuple[int, dict] | None]:
             "code": "unknown_model",
         })
     model_id = raw.strip().lower()
+    if model_id in ("wisentry-1b", "wisentry"):
+        model_id = MODEL_ID  # display renamed; backend id unchanged
     if model_id in ("auto", MODEL_ID, CODEMIND_ID, VISIONMIND_ID,
                     RESEARCHMIND_ID, DEEPSEEK_ID, GPT_OSS_ID):
         return model_id, None
@@ -490,7 +493,7 @@ def _relevant(question: str, texts: list[str], *, limit: int) -> list[int]:
 
 
 # Verified against when the email is unknown (login timing parity).
-_DUMMY_PASSWORD_HASH = hash_password("knov-dummy-password")
+_DUMMY_PASSWORD_HASH = hash_password("wisentry-dummy-password")
 
 
 def _public_image_status(status: dict | None = None) -> dict:
@@ -764,11 +767,11 @@ class RagWebApp:
                            "third-party model"]
         feats["model_registry"] = {
             "own_models_first": True, "third_party_labelled": True,
-            "live_telemetry": False, "provider_priority": ["knov"],
+            "live_telemetry": False, "provider_priority": ["wisentry"],
             "models": [{"id": "knov-1b"}, {"id": "codemind-1b"},
                        {"id": "visionmind-1b"},
                        {"id": "researchmind-1b"}]}
-        feats["decider"] = "Knov Decider"
+        feats["decider"] = "WiseNtry Decider"
         feats["decision_engine"] = (
             "third-party" if feats.get("decider_enabled")
             else "local-router")
@@ -1711,7 +1714,7 @@ class RagWebApp:
                 "I'm VisionMind-1B, I only generate images — "
                 "describe the picture you want (for example: "
                 "\"the Taj Mahal at sunrise\"), or switch to "
-                "Knov-1B for questions and CodeMind-1B for coding."
+                "WiseNtry-1B for questions and CodeMind-1B for coding."
             )
         return {
             "model": active_agent,
@@ -1941,7 +1944,7 @@ class RagWebApp:
             }
         return {
             # Prep routing is authoritative for the agent identity
-            # (Answer defaults to Knov-1B).
+            # (Answer defaults to WiseNtry-1B).
             "model": prep["active_agent"],
             "active_agent": prep["active_agent"],
             "agent_mode": prep["agent_mode"],
@@ -2252,7 +2255,7 @@ class RagWebApp:
             question=prep["question"], text=text, confidence=0.95,
             abstained=False, mode="task",
             route=prep["route"].to_dict(),
-            label="Knov task — server-side, with your confirmation")
+            label="WiseNtry task — server-side, with your confirmation")
         body = self._body_from_answer(prep, answer, [])
         body["task"] = task.public()
         body["tool_route"] = task.route
@@ -2442,7 +2445,7 @@ class RagWebApp:
         from .router import classify
         prep = {"question": task.prompt, "route": classify(task.prompt),
                 "reply_language": task.language, "uploads": [],
-                "active_agent": "Knov-1B", "agent_mode": "auto",
+                "active_agent": "WiseNtry-1B", "agent_mode": "auto",
                 "auto_switched": False, "auto_routed": False,
                 "user": user, "chat_id": None,
                 "session_id": payload.get("session_id")}
@@ -2733,7 +2736,7 @@ class RagWebApp:
                      "options": image_options()}
 
     def poster(self, user, payload):
-        """Agent Team: Knov-1B copy -> VisionMind-1B image."""
+        """Agent Team: WiseNtry-1B copy -> VisionMind-1B image."""
         if not isinstance(payload, dict):
             return 400, {"error": "Request body must be a JSON object."}
         topic = payload.get("topic") if isinstance(payload.get("topic"), str) else ""
@@ -2741,7 +2744,7 @@ class RagWebApp:
         text = str(payload.get("text") or "")
         if not topic and not text.strip():
             return 400, {"error": "Provide 'topic' or 'text'."}
-        copy = poster_copy(topic or "Knov AI", text)
+        copy = poster_copy(topic or "WiseNtry AI", text)
         image, image_error = None, None
         try:
             image = generate_image(copy["image_prompt"])
@@ -2749,7 +2752,7 @@ class RagWebApp:
             image_error = exc.category
         return 200, {"poster": {
             **copy, "image": image, "image_error": image_error,
-            "agents": ["Knov-1B", "VisionMind-1B"],
+            "agents": ["WiseNtry-1B", "VisionMind-1B"],
         }}
 
     # -- v9: Agent Team, Compare, Export ---------------------------
@@ -2790,7 +2793,7 @@ class RagWebApp:
     def team(self, user, payload):
         """Agent Team: agents collaborate with visible steps.
 
-        ResearchMind gathers evidence, Knov synthesises,
+        ResearchMind gathers evidence, WiseNtry synthesises,
         CodeMind adds implementation when the task is build/code
         shaped, VisionMind adds a visual when the task asks for
         one (otherwise the step is shown as skipped, honestly).
@@ -2940,8 +2943,8 @@ class RagWebApp:
         citations = payload.get("citations") \
             if isinstance(payload.get("citations"), list) else []
         slug = re.sub(r"[^a-z0-9]+", "-",
-                      (question or "knov-answer").lower()
-                      ).strip("-")[:48] or "knov-answer"
+                      (question or "wisentry-answer").lower()
+                      ).strip("-")[:48] or "wisentry-answer"
         if fmt == "markdown":
             return 200, {"export": {
                 "format": fmt, "filename": f"{slug}.md",
@@ -3067,7 +3070,7 @@ class RagWebApp:
             return Answer(
                 question=prep["question"],
                 text="I'm CodeMind-1B, I only do coding — switch to "
-                     "Knov-1B (or Auto) to generate images.",
+                     "WiseNtry-1B (or Auto) to generate images.",
                 confidence=1.0, abstained=False, mode="chat",
                 route=route.to_dict(), label="CodeMind-1B — coding only",
             ), []
@@ -3132,7 +3135,7 @@ class RagWebApp:
 
         Engine order: Perplexity Sonar (separate paid API, only when
         PERPLEXITY_API_KEY is set server-side) -> configured server
-        AI (NVIDIA Nemotron by default) + Knov retrieval +
+        AI (NVIDIA Nemotron by default) + WiseNtry retrieval +
         saved memory/documents -> retrieval-only evidence report.
         The active engine is recorded for health/UI disclosure;
         backend dataset names never reach the answer.
@@ -3880,7 +3883,7 @@ class RagWebApp:
 
 def make_handler(app: RagWebApp):
     class Handler(BaseHTTPRequestHandler):
-        server_version = "KnovAI/14.2"
+        server_version = "WiseNtryAI/14.2"
         sys_version = ""  # do not fingerprint the Python version
 
         def log_message(self, format, *args):  # noqa: A002 - stdlib name
@@ -3977,11 +3980,12 @@ def make_handler(app: RagWebApp):
 
         def _session_token(self) -> str | None:
             cookie = self.headers.get("Cookie") or ""
+            found = {}
             for part in cookie.split(";"):
                 name, sep, value = part.strip().partition("=")
-                if sep and name == SESSION_COOKIE and value:
-                    return value.strip().strip('"')[:200]
-            return None
+                if sep and name in (SESSION_COOKIE, LEGACY_SESSION_COOKIE) and value:
+                    found[name] = value.strip().strip('"')[:200]
+            return found.get(SESSION_COOKIE) or found.get(LEGACY_SESSION_COOKIE)
 
         def _current_user(self) -> tuple[dict | None, bool]:
             """(user, db_unavailable). Guest -> (None, False)."""
@@ -4017,7 +4021,7 @@ def make_handler(app: RagWebApp):
             return header
 
         def _csrf_ok(self, user: dict | None, path: str) -> bool:
-            """Authed mutations need X-Knov-Request: 1.
+            """Authed mutations need X-WiseNtry-Request: 1.
 
             Signup/login are exempt (no session exists yet to ride);
             guest ask/upload keep working without the header, exactly
@@ -4028,7 +4032,8 @@ def make_handler(app: RagWebApp):
                 return True
             if path in ("/api/auth/signup", "/api/auth/login"):
                 return True
-            return (self.headers.get(CSRF_HEADER) or "").strip() == "1"
+            return ((self.headers.get(CSRF_HEADER) or "").strip() == "1"
+                    or (self.headers.get("X-Knov-Request") or "").strip() == "1")
 
         def _send_csrf_error(self) -> None:
             self._send_json(403, {
@@ -4324,7 +4329,7 @@ def make_handler(app: RagWebApp):
                     return
                 auth = self.headers.get("Authorization") or ""
                 raw = auth[7:].strip() if auth.lower().startswith(
-                    "bearer ") else (self.headers.get("X-Knov-Api-Key")
+                    "bearer ") else (self.headers.get("X-WiseNtry-Api-Key")
                                      or "").strip()
                 status, body = app.v1(
                     raw, path.rsplit("/", 1)[1], payload)
@@ -4516,7 +4521,7 @@ def serve(
     server = ThreadingHTTPServer((host, port), make_handler(app))
     health = app.health()
     print(
-        f"Knov AI: http://{host}:{port} "
+        f"WiseNtry AI: http://{host}:{port} "
         f"({health['documents']} sources, {health['chunks']} chunks). Ctrl+C to stop."
     )
     try:

@@ -1,6 +1,6 @@
-"""Knov-1B artefact loading.
+"""WiseNtry-1B artefact loading.
 
-Knov-1B is *not* a neural language model. It is a small JSON
+WiseNtry-1B is *not* a neural language model. It is a small JSON
 artefact of statistics learned from QA data by ``rag/train.py``
 (term weights, query-expansion weights and a calibrated abstention
 threshold) that the BM25 + TF-IDF retriever and the confidence gate
@@ -9,7 +9,7 @@ what is learned and how.
 
 The shipped artefact lives at ``data/model/knov-1b.json`` and can
 be regenerated with ``python -m rag train``. Set the environment
-variable ``KNOV_MODEL_PATH`` to load a different artefact, or to
+variable ``WISENTRY_MODEL_PATH`` to load a different artefact, or to
 an empty string to disable the artefact entirely (plain v2 behaviour).
 A missing or malformed artefact is never fatal: the system falls
 back to the built-in defaults.
@@ -17,12 +17,14 @@ back to the built-in defaults.
 
 from __future__ import annotations
 
+from .envcompat import env_get
+
 import json
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
-MODEL_NAME = "Knov-1B"
+MODEL_NAME = "WiseNtry-1B"
 MODEL_ID = "knov-1b"
 CODEMIND_NAME = "CodeMind-1B"  # coding agent (v5)
 CODEMIND_ID = "codemind-1b"
@@ -36,7 +38,9 @@ GPT_OSS_NAME = "gpt-oss-20b (third-party)"  # OpenAI open-weight, not ChatGPT
 GPT_OSS_ID = "gpt-oss"
 AGENT_MODES = ("auto", MODEL_ID, CODEMIND_ID, VISIONMIND_ID,
                RESEARCHMIND_ID, DEEPSEEK_ID, GPT_OSS_ID)
-COMING_SOON_MODELS = {"knov-2b": "Knov-2B", "knov-3b": "Knov-3B"}
+COMING_SOON_MODELS = {"knov-2b": "WiseNtry-2B", "knov-3b": "WiseNtry-3B",
+                      "wisentry-2b": "WiseNtry-2B",
+                      "wisentry-3b": "WiseNtry-3B"}
 
 DEFAULT_MODEL_PATH = (
     Path(__file__).resolve().parent.parent / "data" / "model" / "knov-1b.json"
@@ -97,7 +101,8 @@ class ModelArtefact:
             if cleaned:
                 clean_expansions[str(term)] = cleaned
         return cls(
-            model=str(payload.get("model") or MODEL_NAME),
+            # Shipped artefact still says Knov-1B; display name renamed.
+            model=MODEL_NAME if str(payload.get("model") or "") in ("", "Knov-1B", "WiseNtry-1B") else str(payload.get("model")),
             version=str(payload.get("version") or "0"),
             abstention_threshold=threshold,
             term_weights=clean_weights,
@@ -114,7 +119,7 @@ def load_model(path: str | Path | None = None) -> ModelArtefact | None:
     use built-in defaults, so a bad artefact can never break serving.
     """
     if path is None:
-        env_path = os.environ.get("KNOV_MODEL_PATH")
+        env_path = env_get("WISENTRY_MODEL_PATH")
         if env_path is not None:
             if not env_path.strip():
                 return None  # explicitly disabled

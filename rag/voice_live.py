@@ -1,6 +1,6 @@
-"""Knov Voice backend: real-time conversational voice mode.
+"""WiseNtry Voice backend: real-time conversational voice mode.
 
-Knov text answers stay Knov; only the speech-to-speech voice
+WiseNtry text answers stay WiseNtry; only the speech-to-speech voice
 conversation runs on an external third-party voice provider
 (labelled generically as a third-party provider in health output
 and notices -- provider/model names never appear in client code,
@@ -12,7 +12,7 @@ The browser never sees it. ``POST /api/voice/session`` mints a
 short-lived ephemeral token server-side and returns only that
 token plus an encoded constrained WebSocket URL and setup
 message. The token is locked to one allowed model slot, AUDIO
-responses, the chosen prebuilt voice and the Knov voice system
+responses, the chosen prebuilt voice and the WiseNtry voice system
 instruction, expires in 30 minutes, must start its first session
 within 2 minutes and can open a limited number of sessions
 (enough for session-resumption reconnects).
@@ -97,7 +97,7 @@ def voice_connect_src() -> str:
 
 
 SYSTEM_INSTRUCTION = (
-    "You are Knov, a friendly voice assistant. Speak naturally and "
+    "You are WiseNtry, a friendly voice assistant. Speak naturally and "
     "concisely, like a real conversation: short sentences, no "
     "markdown, no bullet lists, no symbols read aloud. Reply in "
     "the language the user speaks -- English, Hindi, Telugu, "
@@ -242,7 +242,7 @@ def mint_ephemeral_token(slot: str, voice: str, *,
 
 
 _ERROR_MESSAGES = {
-    "not_configured": ("Knov Voice is not configured yet. The "
+    "not_configured": ("WiseNtry Voice is not configured yet. The "
                        "operator needs to set VOICE_API_KEY in "
                        "the server environment."),
     "quota": ("Voice quota reached for now (free-tier limit). "

@@ -1,4 +1,4 @@
-"""Knov Decision Engine — Perplexity Decider V1.3 on NVIDIA (v8).
+"""WiseNtry Decision Engine — Perplexity Decider V1.3 on NVIDIA (v8).
 
 The operator has Perplexity Decider V1.3 available through NVIDIA
 (multimodal classification on a Qwen3.8-27B base, structured
@@ -8,7 +8,7 @@ server-side ``DECIDER_API_KEY`` (falling back to
 ``NVIDIA_API_KEY`` when the separate Decider key is absent) and
 uses it for:
 
-- agent routing (Knov / CodeMind / VisionMind / ResearchMind
+- agent routing (WiseNtry / CodeMind / VisionMind / ResearchMind
   probabilities),
 - Truth Score scoring,
 - answer-vs-abstain decisions.
@@ -355,7 +355,7 @@ def _call_once(model: str, state: str, questions: list[dict],
         headers={
             "Content-Type": "application/json",
             "Accept": "application/json",
-            "User-Agent": "Knov-AI/8.0",
+            "User-Agent": "WiseNtry-AI/8.0",
             "Authorization": f"Bearer {_api_key()}",
         },
         method="POST",
@@ -497,7 +497,7 @@ def routing_question() -> dict:
     return {
         "id": "agent_route", "type": "choice",
         "options": list(AGENT_CHOICES),
-        "instructions": "Which Knov agent should answer this "
+        "instructions": "Which WiseNtry agent should answer this "
                         "user message?",
         "criteria": {
             "knov-1b": "Documents, general questions, chat, "

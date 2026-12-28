@@ -1,4 +1,4 @@
-"""Knov v4.2: NVIDIA model retirement (HTTP 410) handling.
+"""WiseNtry v4.2: NVIDIA model retirement (HTTP 410) handling.
 
 Live health showed last_ai_error_detail http_status 410 for
 meta/llama-3.1-8b-instruct: NVIDIA NIM retired that model (410

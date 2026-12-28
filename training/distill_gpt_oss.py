@@ -1,10 +1,10 @@
-"""Distill detailed answers from gpt-oss-20b into Knov training data.
+"""Distill detailed answers from gpt-oss-20b into WiseNtry training data.
 
 gpt-oss-20b is OpenAI's open-weight Apache-2.0 model. It is NOT
 ChatGPT (closed) and must always be labelled third-party. At ~21B
 params it is too large to fine-tune/serve on free Kaggle T4 / free
 hosting, so we use it as a teacher/provider and distill validated
-detailed answers into the small Knov model.
+detailed answers into the small WiseNtry model.
 
 Usage (server env only, never paste keys in chat):
   HF_TOKEN=... python3 training/distill_gpt_oss.py --dry-run

@@ -5,7 +5,7 @@ from rag.ui import INDEX_HTML
 class V102(unittest.TestCase):
     def test_right_panel_hidden_drawer(self):
         for m in ['id="right-panel"','id="right-panel-toggle"','id="right-panel-close"',
-                  'id="right-panel-backdrop"','knov_right_panel',
+                  'id="right-panel-backdrop"','wisentry_right_panel',
                   'translateX(105%)','aria-expanded="false"','inert']:
             self.assertIn(m, INDEX_HTML)
         self.assertIn('.home-grid{display:grid;grid-template-columns:minmax(0,1fr)', INDEX_HTML)

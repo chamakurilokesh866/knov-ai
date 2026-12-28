@@ -1,10 +1,10 @@
-# Knov-1B — fine-tuning package
+# WiseNtry-1B — fine-tuning package
 
 This folder is a **ready-to-run fine-tuning package** for producing a real
-~1B-parameter model named **Knov-1B**.
+~1B-parameter model named **WiseNtry-1B**.
 
-> **Honest status:** the shipped Knov AI app does **not** currently contain
-> a trained 1B-parameter neural model. Today "Knov-1B" in the app is our
+> **Honest status:** the shipped WiseNtry AI app does **not** currently contain
+> a trained 1B-parameter neural model. Today "WiseNtry-1B" in the app is our
 > trained retrieval + calibration artefact (`data/model/knov-1b.json`) plus
 > server-side AI generation. This package is how you train the actual
 > 1B-parameter version; once hosted, the app uses it via environment
@@ -22,7 +22,7 @@ model** on your datasets with LoRA/QLoRA. The base model already knows
 language and world knowledge; fine-tuning teaches it *your* behaviour:
 grounded answers from documents, citations, CV guidance, EN/DE answers, and
 saying "I don't know" when the document doesn't contain the answer. The
-resulting fine-tuned model is legitimately yours to name **Knov-1B**
+resulting fine-tuned model is legitimately yours to name **WiseNtry-1B**
 (subject to the base model's licence — see below).
 
 ## Base model options
@@ -40,14 +40,14 @@ accepting their licences if you want exactly 1B.
 
 ## Datasets ("full of datasets")
 
-| Dataset | Where | Size | Licence | What it teaches Knov-1B |
+| Dataset | Where | Size | Licence | What it teaches WiseNtry-1B |
 |---|---|---|---|---|
 | SQuAD (incl. unanswerable questions) | Kaggle `ruhulaminsharif/squad-dataset`, or HF `rajpurkar/squad_v2` | ~150k QA | CC BY-SA 4.0 | Grounded QA from a passage + **abstention** ("I don't know") on unanswerable questions |
 | Dolly-15k instruction data | HF `databricks/databricks-dolly-15k` | 15k | CC BY-SA 3.0 | General instruction following, summarisation, brainstorming |
 | GermanQuAD | HF `deepset/germanquad` | ~13k QA | CC BY 4.0 | German grounded QA (EN/DE bilingual behaviour) |
 | Resume dataset | Kaggle `snehaanbhawal/resume-dataset` | ~2.5k resumes | Check Kaggle page | CV structure/skills — used to build CV-guidance examples |
-| Knov sample QA | This repo `data/datasets/world_qa.jsonl` | ~40 QA | MIT (this repo) | World/Berlin/CV answers in Knov's voice |
-| Knov corpus | This repo `data/corpus/*.md` | 14 docs | MIT (this repo) | Berlin/Germany/world facts as grounded passages |
+| WiseNtry sample QA | This repo `data/datasets/world_qa.jsonl` | ~40 QA | MIT (this repo) | World/Berlin/CV answers in WiseNtry's voice |
+| WiseNtry corpus | This repo `data/corpus/*.md` | 14 docs | MIT (this repo) | Berlin/Germany/world facts as grounded passages |
 
 Kaggle downloads need a free Kaggle account + API token (`kaggle.json`); the
 notebook shows both the Kaggle route and Hugging Face fallbacks that need no
@@ -73,7 +73,7 @@ Local alternative: any NVIDIA GPU with ≥8 GB VRAM, same notebook.
 ## Backend integration (after training)
 
 Host the fine-tuned model behind an OpenAI-compatible endpoint, then point
-Knov's server at it — **environment variables only, never a key in the
+WiseNtry's server at it — **environment variables only, never a key in the
 browser**:
 
 | Hosting | How | Env vars on Render (knov-ai service) |
@@ -84,5 +84,5 @@ browser**:
 
 The app already supports `LLM_BASE_URL` / `LLM_MODEL` / `LLM_API_KEY`
 (and `NVIDIA_*` / `OPENAI_*`); retrieval, citations and abstention stay in
-Knov, the fine-tuned model only generates the grounded answer text.
+WiseNtry, the fine-tuned model only generates the grounded answer text.
 Until then, the app runs on the retrieval artefact + server AI provider.

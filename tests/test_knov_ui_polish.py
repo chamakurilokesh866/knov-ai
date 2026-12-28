@@ -1,4 +1,4 @@
-"""Knov UI polish: accessibility, 360px overflow, states, copy, keyboard.
+"""WiseNtry UI polish: accessibility, 360px overflow, states, copy, keyboard.
 
 Static checks over the embedded page (rag/ui.py INDEX_HTML) so the
 polish cannot silently regress: skip link + landmarks, focus ring,
@@ -158,7 +158,7 @@ class TestNoOldTraces(unittest.TestCase):
         old = "docu" + "mind"
         for word in (old, old.title(), old.capitalize()):
             self.assertNotIn(word, INDEX_HTML)
-        self.assertIn("Knov", INDEX_HTML)
+        self.assertIn("WiseNtry", INDEX_HTML)
 
 
 if __name__ == "__main__":

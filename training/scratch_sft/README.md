@@ -1,6 +1,6 @@
-# Knov AI — Scratch SFT Dataset (v0.5.0)
+# WiseNtry AI — Scratch SFT Dataset (v0.5.0)
 
-A from-scratch SFT corpus for **Knov-1B**, built locally with a
+A from-scratch SFT corpus for **WiseNtry-1B**, built locally with a
 deterministic generator (seed 42). Growth: 5,685-row seed → 21,108
 train (v0.2) → 31,188 (v0.3, natural multi-turn) → 53,820 (v0.4) →
 **102,932 train rows** (v0.5) with **11,428 held-out** rows.
@@ -81,27 +81,27 @@ zero shared first prompts or full conversations between splits.
 Each row is chat JSONL: `messages` (system, then alternating
 user/assistant ending with assistant; single-turn rows have one
 exchange, natural-conversation rows have 3–4) + `category`,
-`language`, `source`, `tags`. System prompt names Knov AI.
+`language`, `source`, `tags`. System prompt names WiseNtry AI.
 
 ## Pipeline
 
 ```bash
-python3 training/scratch_sft/make_knov_scratch_sft.py      # regenerate (seed 42)
-python3 training/scratch_sft/validate_knov_scratch_sft.py  # schema/dedupe/leak checks
+python3 training/scratch_sft/make_wisentry_scratch_sft.py      # regenerate (seed 42)
+python3 training/scratch_sft/validate_wisentry_scratch_sft.py  # schema/dedupe/leak checks
 ```
 
 Validator enforces: ≥100,000 train / ≥10,000 held-out rows, ≥40,000
 multi-turn train / ≥4,000 multi-turn held-out rows, all 23 categories
 in both splits (≥100 train rows each), ≥32 languages, alternating
 user/assistant roles ending with assistant, natural-conversation rows
-genuinely multi-turn, non-empty content, Knov system prompt, honest
+genuinely multi-turn, non-empty content, WiseNtry system prompt, honest
 source label, and **zero first-prompt or full-conversation overlap**
 between train and held-out (no eval leakage).
 
-## How to train Knov-1B on this
+## How to train WiseNtry-1B on this
 
 1. Regenerate + validate (above).
-2. QLoRA SFT the Knov-1B base on `train.jsonl` only (chat template
+2. QLoRA SFT the WiseNtry-1B base on `train.jsonl` only (chat template
    matching the base model), 2–3 epochs, packing off for short rows.
    At ~103k rows this is a multi-hour Kaggle T4 run — checkpoint and
    resume rather than one fragile session.

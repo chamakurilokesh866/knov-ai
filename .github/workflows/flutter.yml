@@ -51,7 +51,7 @@ jobs:
       - run: flutter build apk --debug
       - uses: actions/upload-artifact@v4
         with:
-          name: knov-android-debug-apk
+          name: wisentry-android-debug-apk
           path: flutter_app/build/app/outputs/flutter-apk/app-debug.apk
 
   build-web:
@@ -72,7 +72,7 @@ jobs:
       - run: flutter build web --release
       - uses: actions/upload-artifact@v4
         with:
-          name: knov-web
+          name: wisentry-web
           path: flutter_app/build/web
 
   build-linux:
@@ -97,5 +97,5 @@ jobs:
       - run: flutter build linux --release
       - uses: actions/upload-artifact@v4
         with:
-          name: knov-linux
+          name: wisentry-linux
           path: flutter_app/build/linux/x64/release/bundle

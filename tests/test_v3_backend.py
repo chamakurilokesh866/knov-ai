@@ -97,7 +97,7 @@ class LiveServer:
 class ModelContractTests(unittest.TestCase):
     def test_health_features_contract(self):
         features = small_app().health()["features"]
-        self.assertEqual(features["model"], "Knov-1B")
+        self.assertEqual(features["model"], "WiseNtry-1B")
         self.assertIsInstance(features["ai_configured"], bool)
         self.assertIs(features["upload"], True)
         self.assertEqual(features["ocr"], "browser")
@@ -105,9 +105,9 @@ class ModelContractTests(unittest.TestCase):
 
     def test_validate_model(self):
         self.assertEqual(validate_model({})[0], "knov-1b")  # default
-        self.assertEqual(validate_model({"model": "Knov-1B"})[0], "knov-1b")
+        self.assertEqual(validate_model({"model": "WiseNtry-1B"})[0], "knov-1b")
         self.assertEqual(validate_model({"model": "knov-1b"})[0], "knov-1b")
-        for coming in ("knov-2b", "Knov-3B"):
+        for coming in ("knov-2b", "WiseNtry-3B"):
             model_id, error = validate_model({"model": coming})
             self.assertIsNone(model_id)
             self.assertEqual(error[0], 400)
@@ -120,10 +120,10 @@ class ModelContractTests(unittest.TestCase):
         app = small_app()
         status, body = app.ask({
             "question": "How many hours can a Werkstudent work?",
-            "model": "Knov-1B", "images": False,
+            "model": "WiseNtry-1B", "images": False,
         })
         self.assertEqual(status, 200)
-        self.assertEqual(body["model"], "Knov-1B")
+        self.assertEqual(body["model"], "WiseNtry-1B")
         status, body = app.ask({
             "question": "How many hours can a Werkstudent work?",
             "model": "knov-2b",
@@ -331,7 +331,7 @@ class TrainingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "knov-1b.json"
             artefact = train(CORPUS, DATASETS, QUESTIONS, output_path=output)
-            self.assertEqual(artefact["model"], "Knov-1B")
+            self.assertEqual(artefact["model"], "WiseNtry-1B")
             self.assertIn("not a neural", artefact["kind"])
             self.assertTrue(0.05 < artefact["abstention_threshold"] < 0.8)
             self.assertTrue(artefact["term_weights"])
@@ -357,7 +357,7 @@ class TrainingTests(unittest.TestCase):
         self.assertTrue(shipped.is_file(), "run: python -m rag train")
         loaded = load_model(shipped)
         self.assertIsNotNone(loaded)
-        self.assertEqual(loaded.model, "Knov-1B")
+        self.assertEqual(loaded.model, "WiseNtry-1B")
         # Small artefact, not a model download.
         self.assertLess(shipped.stat().st_size, 200_000)
 

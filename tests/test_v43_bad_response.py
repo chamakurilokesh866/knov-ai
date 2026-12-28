@@ -1,4 +1,4 @@
-"""Knov v4.3: Nemotron bad_response / reasoning-only handling.
+"""WiseNtry v4.3: Nemotron bad_response / reasoning-only handling.
 
 Live: a Telangana answer showed "AI unavailable (bad response)".
 Reasoning models may return empty content with reasoning_content,

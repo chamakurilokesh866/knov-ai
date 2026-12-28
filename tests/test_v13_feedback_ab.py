@@ -7,9 +7,9 @@ from rag.web import RagWebApp
 class V13(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        os.environ["KNOV_FEEDBACK_PATH"] = self.tmp.name + "/fb.jsonl"
+        os.environ["WISENTRY_FEEDBACK_PATH"] = self.tmp.name + "/fb.jsonl"
     def tearDown(self):
-        os.environ.pop("KNOV_FEEDBACK_PATH", None); self.tmp.cleanup()
+        os.environ.pop("WISENTRY_FEEDBACK_PATH", None); self.tmp.cleanup()
     def test_feedback_and_export(self):
         self.assertEqual(record_feedback(
             {"rating":"like","reason":"helpful","question":"q","answer":"a"}, 7)[0], 200)

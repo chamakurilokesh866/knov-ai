@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Upload the merged Knov-1B checkpoint + Space to Hugging Face.
+"""Upload the merged WiseNtry-1B checkpoint + Space to Hugging Face.
 
 Token comes ONLY from the HF_TOKEN environment variable (create a write
 token at https://huggingface.co/settings/tokens). Never hardcode it and
@@ -93,8 +93,8 @@ def main() -> int:
         print("Set Space variable MODEL_ID=" + model_id)
         print("Then in Render set:")
         host = f"{args.username}-{args.space_repo}".lower()
-        print(f"  KNOV_BASE_URL=https://{host}.hf.space/v1")
-        print("  KNOV_MODEL=knov-1b")
+        print(f"  WISENTRY_BASE_URL=https://{host}.hf.space/v1")
+        print("  WISENTRY_MODEL=knov-1b")
     return 0
 
 

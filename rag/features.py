@@ -1,4 +1,4 @@
-"""Knov unique features: pure, deterministic helpers.
+"""WiseNtry unique features: pure, deterministic helpers.
 
 Truth Score / Trust Panel, Document X-Ray, CV-to-Job Match,
 Indian-language detection (delegated to rag/languages.py), Exam
@@ -347,10 +347,10 @@ def exam_cards(title: str, text: str, limit: int = 12) -> dict:
 
 
 # ------------------------------------------------------------------
-# 5. Agent Team poster copy (Knov writes, VisionMind draws)
+# 5. Agent Team poster copy (WiseNtry writes, VisionMind draws)
 # ------------------------------------------------------------------
 def poster_copy(topic: str, text: str = "") -> dict:
-    topic = (topic or "Knov AI").strip()[:120]
+    topic = (topic or "WiseNtry AI").strip()[:120]
     points = _top_sentences(text, limit=3) if text else []
     if not points:
         points = [
@@ -366,7 +366,7 @@ def poster_copy(topic: str, text: str = "") -> dict:
             f"Professional poster background for '{topic}', "
             "dark modern design, purple accent, clean composition, "
             "no text, high quality"),
-        "pipeline": ["Knov-1B wrote the copy",
+        "pipeline": ["WiseNtry-1B wrote the copy",
                      "VisionMind-1B generated the image"],
     }
 
@@ -702,7 +702,7 @@ INSUFFICIENT_CONTENT = (
     "document to write a reliable report. The extracted text "
     "appears garbled (a font/encoding problem in the source "
     "file). Please re-upload a text-based PDF/DOCX or paste the "
-    "text, and Knov will generate the full report.")
+    "text, and WiseNtry will generate the full report.")
 
 def build_report_sections(title: str, content: str) -> dict:
     """Real extractive report sections, or honest insufficiency.
@@ -787,7 +787,7 @@ def build_creator_agreement(fields: dict | None = None) -> str:
 def export_creator_agreement_pdf(fields: dict | None = None) -> bytes:
     return export_pdf("Creator Agreement",
                       build_creator_agreement(fields),
-                      agent="Knov-1B")
+                      agent="WiseNtry-1B")
 
 
 # ------------------------------------------------------------------
@@ -820,7 +820,7 @@ def build_document(doc_type: str, title: str, content: str = "",
     f = fields or {}
     lines = [title.strip() or kind.replace("_"," ").title(), "",
              f"Document type: {kind.replace('_',' ').title()}",
-             "Prepared with Knov AI", ""]
+             "Prepared with WiseNtry AI", ""]
     if content and not clean:
         lines += [INSUFFICIENT_CONTENT, ""]
     paras = [x.strip() for x in clean.split("\n") if x.strip()]
@@ -846,12 +846,12 @@ def export_document_pdf(doc_type: str, title: str, content: str = "",
 # v9: Export answer as Markdown / PDF / share card
 # ------------------------------------------------------------------
 def export_markdown(question: str, answer: str, *,
-                    agent: str = "Knov-1B",
+                    agent: str = "WiseNtry-1B",
                     trust: dict | None = None,
                     citations: list | None = None) -> str:
     answer = clean_report_text(answer) or INSUFFICIENT_CONTENT
     lines = [f"# {question.strip()[:200]}", "",
-             f"*Answered by {agent} · Knov AI*", "",
+             f"*Answered by {agent} · WiseNtry AI*", "",
              (answer or "").strip(), ""]
     if trust:
         lines += ["---", f"**Trust:** {trust.get('summary', '')}",
@@ -864,7 +864,7 @@ def export_markdown(question: str, answer: str, *,
                 url = c.get("url") or ""
                 lines.append(f"- {title}" + (f" — {url}" if url else ""))
         lines.append("")
-    lines.append("*Knov AI — answers with citations, honest "
+    lines.append("*WiseNtry AI — answers with citations, honest "
                  "abstention, Truth Score.*")
     return "\n".join(lines)
 
@@ -875,7 +875,7 @@ def _pdf_escape(text: str) -> str:
 
 
 def export_pdf(question: str, answer: str, *,
-               agent: str = "Knov-1B",
+               agent: str = "WiseNtry-1B",
                trust: dict | None = None) -> bytes:
     """PDF export with real Unicode (embedded Noto + HarfBuzz).
 
@@ -889,25 +889,25 @@ def export_pdf(question: str, answer: str, *,
     answer = clean_report_text(answer) or INSUFFICIENT_CONTENT
     try:
         from .unicode_pdf import make_unicode_pdf
-        body_lines = [f"Answered by {agent} - Knov AI", "", answer]
+        body_lines = [f"Answered by {agent} - WiseNtry AI", "", answer]
         if trust:
             body_lines += ["", f"Trust: {trust.get('summary', '')}",
                            f"Verdict: {trust.get('verdict', '')}"]
         return make_unicode_pdf(
-            question.strip()[:200] or "Knov document",
+            question.strip()[:200] or "WiseNtry document",
             "\n".join(body_lines),
-            footer="Knov AI - citations, honest abstention, "
+            footer="WiseNtry AI - citations, honest abstention, "
                    "Truth Score.")
     except Exception:
         pass  # Latin-1 fallback below (honest footer note)
     raw_lines = [question.strip()[:200], "",
-                 f"Answered by {agent} - Knov AI", ""]
+                 f"Answered by {agent} - WiseNtry AI", ""]
     for para in (answer or "").splitlines():
         raw_lines += textwrap.wrap(para, 92) or [""]
     if trust:
         raw_lines += ["", f"Trust: {trust.get('summary', '')}",
                       f"Verdict: {trust.get('verdict', '')}"]
-    raw_lines += ["", "Knov AI - citations, honest abstention, "
+    raw_lines += ["", "WiseNtry AI - citations, honest abstention, "
                       "Truth Score. (Markdown export keeps full "
                       "Unicode scripts.)"]
     pages = [raw_lines[i:i + 46]
@@ -961,7 +961,7 @@ def export_pdf(question: str, answer: str, *,
 
 
 def export_share_card(question: str, answer: str, *,
-                      agent: str = "Knov-1B",
+                      agent: str = "WiseNtry-1B",
                       trust: dict | None = None) -> str:
     """Self-contained HTML share card (inline CSS, escaped text)."""
     import html as _html
@@ -971,12 +971,12 @@ def export_share_card(question: str, answer: str, *,
     return (
         "<!doctype html><html><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width,"
-        "initial-scale=1'><title>Knov AI answer</title></head>"
+        "initial-scale=1'><title>WiseNtry AI answer</title></head>"
         "<body style='margin:0;background:#171717;color:#f5f5f5;"
         "font-family:system-ui,sans-serif'>"
         "<main style='max-width:680px;margin:24px auto;padding:24px;"
         "background:#212121;border:1px solid #333;border-radius:16px'>"
-        "<div style='color:#a78bfa;font-weight:800'>Knov AI · "
+        "<div style='color:#a78bfa;font-weight:800'>WiseNtry AI · "
         f"{_html.escape(agent)}</div>"
         f"<h1 style='font-size:20px'>{q}</h1>"
         f"<p style='white-space:pre-wrap;line-height:1.55'>{body}</p>"

@@ -1,4 +1,4 @@
-# Knov Advanced — differentiators
+# WiseNtry Advanced — differentiators
 
 Seven subsystems above chat/tools (`rag/advanced.py`, panel at
 `#advanced`, catalog `GET /api/advanced`, health `advanced: 7`).
@@ -56,6 +56,6 @@ signal, not a general accuracy claim.
 - Workflow model steps and non-phrasebook translation need the
   configured model; they are handed off, not simulated.
 - Offline mini-model pack is a manifest slot until a quantized
-  Knov Mini artefact is published.
+  WiseNtry Mini artefact is published.
 - WhatsApp sending still needs the owner's Meta app credentials
   in server env; payloads/window/opt-in logic are ready.

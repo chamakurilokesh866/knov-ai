@@ -1,4 +1,11 @@
-# Knov evaluation plan (held-out, v12.1)
+# WiseNtry evaluation plan (held-out, v12.1)
+
+> **Public proof pack:** `benchmark/` in this repo is the runnable version of
+> this plan — 235 held-out Indic/math/finance/code/doc/instruction/reasoning
+> tasks, leakage check vs training data, multi-model runner (live app,
+> OpenAI-compatible, Ollama, HF) and scorer with per-category/language
+> accuracy + 95% CI. Use it for base vs v4 vs E2B comparisons; see
+> `benchmark/README.md` for honesty rules.
 
 Rule zero: **never train on evaluation data.** Every set below stays
 disjoint from SQuAD/Dolly/CV/instruction/Indic training mixes.

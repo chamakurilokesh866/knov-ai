@@ -1,4 +1,4 @@
-"""Knov v8: hidden backend, smart suggestions, VS Code code
+"""WiseNtry v8: hidden backend, smart suggestions, VS Code code
 blocks, ResearchMind-1B, Perplexity Decider Decision Engine.
 All provider calls are mocked; no keys are real.
 """
@@ -32,7 +32,7 @@ ENV_KEYS = [
     "NVIDIA_API_KEY", "PERPLEXITY_API_KEY", "PERPLEXITY_MODEL",
     "DECIDER_API_KEY", "DECIDER_MODEL", "DECIDER_ENABLED",
     "DECIDER_BASE_URL", "IMAGE_API_KEY", "IMAGE_PROVIDER",
-    "IMAGE_MODEL", "IMAGE_BASE_URL", "KNOV_AI_SUGGESTIONS",
+    "IMAGE_MODEL", "IMAGE_BASE_URL", "WISENTRY_AI_SUGGESTIONS",
 ]
 
 

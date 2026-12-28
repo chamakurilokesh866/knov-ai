@@ -1,11 +1,11 @@
--- Knov AI v6 — Supabase Postgres schema (dashboard persistence).
+-- WiseNtry AI v6 — Supabase Postgres schema (dashboard persistence).
 --
 -- Setup (one time, by the project owner):
 --   1. Create a project at https://supabase.com (free tier is fine).
 --   2. Open the project's SQL Editor, paste this whole file, Run.
 --   3. In Supabase: Project Settings -> API, copy the Project URL
 --      and the *service_role* key.
---   4. In the Render dashboard for the Knov service, set:
+--   4. In the Render dashboard for the WiseNtry service, set:
 --        SUPABASE_URL=https://<your-project-ref>.supabase.co
 --        SUPABASE_SERVICE_ROLE_KEY=<service_role key>
 --      (server environment only — never in the browser, never in
@@ -14,7 +14,7 @@
 --      features.db_status == "ok".
 --
 -- Without those env vars the app falls back to a local SQLite file
--- (KNOV_DB_PATH, default data/knov.db) with the same
+-- (WISENTRY_DB_PATH, default data/knov.db) with the same
 -- interface — fine for local development, but on Render the disk is
 -- ephemeral, so production accounts/chats need Supabase.
 --

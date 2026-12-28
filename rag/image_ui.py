@@ -1,7 +1,7 @@
 """Image Studio UI snippet (v15.3), injected into INDEX_HTML.
 
 ChatGPT-style image generation patterns (layout/interaction only;
-Knov branding, copy and backend preserved): Images hub with
+WiseNtry branding, copy and backend preserved): Images hub with
 Templates / My images tabs, preset style template cards, floating
 bottom composer with style/size/count controls, generating
 progress skeletons, gallery with per-image actions, full-screen
@@ -395,7 +395,7 @@ body.light .imgstudio-composer{background:rgba(255,255,255,.94)}
   var state = { style: "natural", size: "square", count: 1,
     busy: false, tab: "templates", images: [], viewerIndex: 0,
     zoom: "fit", eraseMode: false, eraseRegions: [] };
-  var HISTORY_KEY = "knov-image-history-v1";
+  var HISTORY_KEY = "wisentry-image-history-v1";
 
   function loadHistory() {
     try {
@@ -950,7 +950,7 @@ body.light .imgstudio-composer{background:rgba(255,255,255,.94)}
       share.addEventListener("click", function () {
         var text = image.prompt || request.prompt;
         if (navigator.share) {
-          navigator.share({ title: "Knov AI image", text: text,
+          navigator.share({ title: "WiseNtry AI image", text: text,
             url: url.indexOf("http") === 0 ? url : location.href })
             .catch(function () { /* user cancelled */ });
         } else {
@@ -1163,7 +1163,7 @@ body.light .imgstudio-composer{background:rgba(255,255,255,.94)}
       "Describe-edit regenerates from the prompt with the labelled " +
       "image provider — the original pixels are not sent, so the " +
       "result is a new image, not an exact pixel edit. The tools " +
-      "below edit the actual pixels on the Knov server (Pillow)."));
+      "below edit the actual pixels on the WiseNtry server (Pillow)."));
 
     var bgRow = el("div", "imgedit-row");
     bgRow.appendChild(el("span", "imgedit-label", "Background"));
@@ -1344,7 +1344,7 @@ body.light .imgstudio-composer{background:rgba(255,255,255,.94)}
       if (!image) return;
       var url = image.url || "";
       if (navigator.share) {
-        navigator.share({ title: "Knov AI image",
+        navigator.share({ title: "WiseNtry AI image",
           text: image.prompt || "",
           url: url.indexOf("http") === 0 ? url : location.href })
           .catch(function () { /* user cancelled */ });

@@ -1,4 +1,4 @@
-"""Knov v5.1 UI polish: compact footer, in-composer model chooser.
+"""WiseNtry v5.1 UI polish: compact footer, in-composer model chooser.
 
 User feedback: answer chips / like-dislike / copy / regenerate /
 follow-ups were too big; the model chooser should sit inside the
@@ -94,8 +94,8 @@ class TestComposerModelChooser(unittest.TestCase):
     def test_auto_toggle_persisted_and_locks_when_off(self):
         self.assertIn('id="auto-toggle"', INDEX_HTML)
         self.assertIn('aria-label="Auto switch agents"', INDEX_HTML)
-        self.assertIn("knov_auto_switch", INDEX_HTML)
-        self.assertIn("knov_selected_agent", INDEX_HTML)
+        self.assertIn("wisentry_auto_switch", INDEX_HTML)
+        self.assertIn("wisentry_selected_agent", INDEX_HTML)
         # Effective payload model derives from toggle + selection.
         self.assertIn('agentMode = autoSwitch ? "auto" : selectedAgent',
                       INDEX_HTML)
@@ -139,7 +139,7 @@ class TestProfessionalLessStyle(unittest.TestCase):
     def test_functionality_kept_no_key_input(self):
         for marker in ("/api/ask/stream", "code-block", "Copy code",
                        "Prompt Templates", "Discover", "Settings",
-                       "Sources (", "knov_feedback"):
+                       "Sources (", "wisentry_feedback"):
             self.assertIn(marker, INDEX_HTML, marker)
         self.assertEqual(INDEX_HTML.count('type="password"'), 1)  # auth only
         self.assertNotIn("innerHTML", INDEX_HTML)

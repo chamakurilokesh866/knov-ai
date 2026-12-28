@@ -1,4 +1,4 @@
-# Hosting Knov-1B on Hugging Face (€0 route)
+# Hosting WiseNtry-1B on Hugging Face (€0 route)
 
 ## What you need (only you can do these)
 
@@ -33,14 +33,14 @@ Free CPU hardware runs a 1.5B model slowly (tens of seconds per answer);
 it proves the pipeline at €0. GPU Spaces / paid inference are the upgrade
 path for interactive speed. Free Spaces also sleep when idle.
 
-## Connect Knov AI (Render environment, never in chat/UI)
+## Connect WiseNtry AI (Render environment, never in chat/UI)
 
 ```
-KNOV_BASE_URL=https://<username>-knov-1b.hf.space/v1
-KNOV_MODEL=knov-1b
-KNOV_API_KEY=<same value as SPACE_API_KEY>
+WISENTRY_BASE_URL=https://<username>-knov-1b.hf.space/v1
+WISENTRY_MODEL=knov-1b
+WISENTRY_API_KEY=<same value as SPACE_API_KEY>
 ```
 
-The app already prefers `KNOV_*` over external providers, so your own
+The app already prefers `WISENTRY_*` over external providers, so your own
 model answers first and NVIDIA/OpenAI remain disclosed fallbacks.
 Verify with `GET /api/health` (`own_model: true`) and a live chat question.

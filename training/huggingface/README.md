@@ -10,14 +10,14 @@ tags:
   - qlora
   - fine-tuned
   - rag
-  - knov
+  - wisentry
   - conversational
 ---
 
-# Knov-1B
+# WiseNtry-1B
 
-Knov-1B is a fine-tuned language model built by **Lokesh Chamakuri** for
-[Knov AI](https://knov-ai-h4cm.onrender.com), a document-grounded AI
+WiseNtry-1B is a fine-tuned language model built by **Lokesh Chamakuri** for
+[WiseNtry AI](https://knov-ai-h4cm.onrender.com), a document-grounded AI
 assistant that answers with citations and abstains instead of guessing.
 
 > **Honest naming:** "1B" is the product name. The actual base checkpoint is
@@ -38,7 +38,7 @@ assistant that answers with citations and abstains instead of guessing.
 | Artefact | Merged `model.safetensors` (1.61 GB) + tokenizer |
 
 Training notebook: `training/kaggle_finetune_knov_1b.ipynb` in the
-[Knov AI repository](https://github.com/chamakurilokesh866/knov-ai).
+[WiseNtry AI repository](https://github.com/chamakurilokesh866/knov-ai).
 
 ## Evaluation (small, author-checked)
 
@@ -58,16 +58,16 @@ performance is claimed.
 ## Intended use
 
 - Document-grounded Q&A with citations and abstention (EN/DE).
-- General chat, CV/job guidance, and light coding assistance inside Knov AI.
+- General chat, CV/job guidance, and light coding assistance inside WiseNtry AI.
 - Served behind an OpenAI-compatible endpoint (see `space/` in the repo);
-  the app points at it with `KNOV_BASE_URL` / `KNOV_MODEL=knov-1b`.
+  the app points at it with `WISENTRY_BASE_URL` / `WISENTRY_MODEL=knov-1b`.
 
 ## Limitations
 
 - 1.5B-class model: weaker reasoning, maths, and long-context handling than
   large hosted models; context is practically 4k–8k tokens on free hardware
   (architecture maximum 32,768).
-- Can still hallucinate; Knov AI therefore grounds answers in retrieved
+- Can still hallucinate; WiseNtry AI therefore grounds answers in retrieved
   documents, shows citations, and abstains when evidence is missing.
 - German coverage is limited in v1 (GermanQuAD was skipped); Indian-language
   training is a planned v3.

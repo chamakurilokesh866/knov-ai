@@ -1,5 +1,5 @@
 # Keep the build context small: training data/notebooks and local
-# artifacts never belong in the Knov container image.
+# artifacts never belong in the WiseNtry container image.
 .git
 .github
 training

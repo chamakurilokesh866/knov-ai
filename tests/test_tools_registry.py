@@ -19,7 +19,7 @@ def payload_file(name, data, mime="application/octet-stream"):
     return {"filename": name, "mime": mime, "content_base64": b64(data)}
 
 
-def make_pdf(pages=2, text="Hello Knov"):
+def make_pdf(pages=2, text="Hello WiseNtry"):
     try:
         from pypdf import PdfWriter
         from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
@@ -171,8 +171,8 @@ class TestToolFamilies(unittest.TestCase):
         self.assertIn("lokesh@example.com", emails["text"])
         summary = run_tool({
             "tool_id": "text_summarize",
-            "text": ("Knov helps students. Knov merges PDFs. "
-                     "Students use Knov daily. Weather is sunny."),
+            "text": ("WiseNtry helps students. WiseNtry merges PDFs. "
+                     "Students use WiseNtry daily. Weather is sunny."),
             "params": {"sentences": 2}})
         self.assertTrue(summary["text"])
 
@@ -192,9 +192,9 @@ class TestToolFamilies(unittest.TestCase):
 
     def test_code_tools_and_qr(self):
         encoded = run_tool({"tool_id": "code_base64_encode",
-                            "text": "Knov"})
-        self.assertIn("S25vdg==", encoded["text"])
-        hashed = run_tool({"tool_id": "code_hash", "text": "Knov",
+                            "text": "WiseNtry"})
+        self.assertIn("V2lzZU50cnk=", encoded["text"])  # base64 WiseNtry
+        hashed = run_tool({"tool_id": "code_hash", "text": "WiseNtry",
                            "params": {"algorithm": "sha256"}})
         self.assertEqual(len(hashed["text"].split()[-1]), 64)
         try:
@@ -212,7 +212,7 @@ class TestToolFamilies(unittest.TestCase):
         self.assertIn("example.com", parsed["text"])
         meta = run_tool({
             "tool_id": "web_meta_tags",
-            "params": {"title": "Knov", "description": "Tools",
+            "params": {"title": "WiseNtry", "description": "Tools",
                        "url": "https://example.com"}})
         self.assertIn("og:title", meta["text"])
         links = run_tool({

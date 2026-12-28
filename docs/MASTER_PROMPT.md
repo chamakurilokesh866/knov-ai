@@ -1,8 +1,8 @@
-# Knov AI — Master Prompt (governing spec)
+# WiseNtry AI — Master Prompt (governing spec)
 
 Merged governing specification from the owner's two master prompts
 (2026-12-15): (1) build a complete next-generation multimodal AI
-platform, and (2) recognise the existing independent Knov model
+platform, and (2) recognise the existing independent WiseNtry model
 family. Future changes must follow this spec **and preserve the
 existing codebase** — audit first, develop incrementally, never
 rewrite/delete working features, checkpoints, datasets, tokenizer or
@@ -13,7 +13,7 @@ Companion docs: `docs/MODEL_AUDIT.md`, `docs/ARCHITECTURE.md`,
 
 ## 1. Vision
 
-Knov AI is a universal intelligence workspace, not an ordinary
+WiseNtry AI is a universal intelligence workspace, not an ordinary
 chatbot: chat, image/video/audio generation and understanding, deep
 research, coding, website/app building, design, presentations and
 documents, file/dataset analysis with charts, custom agents,
@@ -32,8 +32,8 @@ Language auto-detected from the prompt (mention or script), English default.
 
 ## 2. Existing model family (audit-first rule)
 
-Knov is **not** starting from third-party models only. The owner
-develops the Knov model family; first model **Knov-1B**.
+WiseNtry is **not** starting from third-party models only. The owner
+develops the WiseNtry model family; first model **WiseNtry-1B**.
 Accurate facts (see `docs/MODEL_AUDIT.md`): base checkpoint
 `Qwen/Qwen2.5-1.5B-Instruct` (**1.5B parameters — not 3B, not
 from-scratch**), QLoRA on 28,150 examples (SQuAD v2 20k + Dolly 8k +
@@ -66,12 +66,12 @@ scores, versions — honestly static until a live training API exists.
 
 ## 3. Platform integration and provider priority
 
-Own Knov models first, then external providers, open-source and
+Own WiseNtry models first, then external providers, open-source and
 local Ollama models, behind one provider architecture and unified
 model selector. Automatic router by task, capability, availability,
 latency and cost; always identify which model is answering; never
 misrepresent third-party models as proprietary. Env precedence:
-`KNOV_*` > `LLM_*` (own-hosted) > `NVIDIA_*` > `OPENAI_*`;
+`WISENTRY_*` > `LLM_*` (own-hosted) > `NVIDIA_*` > `OPENAI_*`;
 image `IMAGE_*`, research `PERPLEXITY_*`, decider `DECIDER_*`.
 Keys only in server environment, never in browser or chat.
 

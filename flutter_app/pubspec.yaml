@@ -1,5 +1,5 @@
 name: knov_ai
-description: "Knov AI cross-platform client (Android, iOS, desktop, web)."
+description: "WiseNtry AI cross-platform client (Android, iOS, desktop, web)."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -61,8 +61,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
-    - assets/knov-logo.png
-    - assets/knov-icon.png
+    - assets/wisentry-icon.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:

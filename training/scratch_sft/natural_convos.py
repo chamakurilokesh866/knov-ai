@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Natural multi-turn conversations for Knov AI scratch SFT.
+"""Natural multi-turn conversations for WiseNtry AI scratch SFT.
 
 Honest provenance: authored scenario templates with programmatically varied
 names, cities, numbers, items and phrasing (same
@@ -10,7 +10,7 @@ casual/code-mixed tone and language switching across Indian contexts.
 """
 from __future__ import annotations
 
-SYSTEM = ("You are Knov AI. Answer helpfully, in the user's language and "
+SYSTEM = ("You are WiseNtry AI. Answer helpfully, in the user's language and "
           "script, with detail by default and honest uncertainty.")
 
 NAMES = ["Lokesh", "Ananya", "Priya", "Arjun", "Sneha", "Rahul", "Kavya",

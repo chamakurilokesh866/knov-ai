@@ -708,7 +708,7 @@ def _post_json(url: str, payload: dict, api_key: str,
         headers={
             "Content-Type": "application/json",
             "Accept": "application/json",
-            "User-Agent": "KnovAI/6.1",
+            "User-Agent": "WiseNtryAI/6.1",
             "Authorization": f"Bearer {api_key}",
         },
         method="POST",

@@ -123,7 +123,7 @@ class SpeedAndResearch(unittest.TestCase):
 class ChatGPTPatterns(unittest.TestCase):
     def test_ui_patterns(self):
         for marker in ("cite-pill", "sources-btn", "instant-pill",
-                       "instant-btn", "knov_speed", "Sources · ",
+                       "instant-btn", "wisentry_speed", "Sources · ",
                        "position:sticky"):
             self.assertIn(marker, INDEX_HTML, marker)
         # no emoji icons in UI chrome

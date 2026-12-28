@@ -1,9 +1,9 @@
-# Knov v2 — DeepSeek provider + DeepSeek-base training plan
+# WiseNtry v2 — DeepSeek provider + DeepSeek-base training plan
 
 ## Provider now (v14.2, in app)
 
 - Selector option **DeepSeek (third-party)** — always labelled
-  third-party, never presented as a Knov model.
+  third-party, never presented as a WiseNtry model.
 - Primary: Hugging Face Inference Providers, OpenAI-compatible
   `https://router.huggingface.co/v1`, server env `HF_TOKEN`
   (or `HUGGINGFACE_API_KEY`), model `DEEPSEEK_MODEL` /
@@ -31,7 +31,7 @@
 | DeepSeek-V3 / R1 full | Open but far beyond Kaggle T4 / 8 GB | MIT family | Teacher via API only |
 
 Attribution: keep MIT + Apache-2.0 notices in the v2 model card;
-name the base honestly ("Knov v2, QLoRA fine-tune of
+name the base honestly ("WiseNtry v2, QLoRA fine-tune of
 DeepSeek-R1-Distill-Qwen-1.5B"). Actual size ~1.5–1.78B params
 depending on embedding tying — product name is not a parameter
 count claim.
@@ -82,5 +82,5 @@ Held-out benchmark in the notebook (script, correction,
 abstention, coding, maths, identity) plus
 `python -m rag.multilingual_eval` against the served endpoint.
 Publish to a **new** HF repo (e.g. `LokeshUE/knov-v2`), keep
-v1 for rollback, swap Render `KNOV_BASE_URL` only after v2
+v1 for rollback, swap Render `WISENTRY_BASE_URL` only after v2
 beats v1 on the benchmark and live smoke tests.

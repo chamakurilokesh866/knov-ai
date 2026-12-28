@@ -11,6 +11,8 @@ grounded prompt; any failure falls back to the extractive path.
 
 from __future__ import annotations
 
+from .envcompat import env_get
+
 import contextvars
 import json
 import os
@@ -42,7 +44,7 @@ from .router import (
     CODEMIND_NAME,
     DEEPSEEK_NAME,
     GPT_OSS_NAME,
-    KNOV_NAME,
+    WISENTRY_NAME,
     RESEARCHMIND_NAME,
     PERSONA_SYSTEM_PROMPT,
     REASONING_SCAFFOLD_PROMPT,
@@ -75,7 +77,7 @@ ABSTAIN_MESSAGE = (
 ONLINE_LABEL = "Online sources — researched live, not from documents"
 
 # Below this confidence the system abstains instead of answering.
-# Calibrated by Knov-1B training (rag/train.py) when the shipped
+# Calibrated by WiseNtry-1B training (rag/train.py) when the shipped
 # artefact is present; 0.32 is the built-in fallback.
 CONFIDENCE_THRESHOLD = calibrated_threshold()
 
@@ -98,7 +100,7 @@ DEEPSEEK_NVIDIA_MODEL = "deepseek-ai/deepseek-v4.1-flash"
 GPT_OSS_HF_DEFAULT_MODEL = "openai/gpt-oss-20b"
 GPT_OSS_NVIDIA_MODEL = "openai/gpt-oss-20b"
 _requested_provider: contextvars.ContextVar[str | None] = \
-    contextvars.ContextVar("knov_requested_provider", default=None)
+    contextvars.ContextVar("wisentry_requested_provider", default=None)
 
 def set_requested_provider(name: str | None):
     """Request-scoped provider override (e.g. "deepseek")."""
@@ -149,7 +151,7 @@ class Answer:
     suggestions: list[str] = field(default_factory=list)
     # v5 agents: which agent answered, what mode was requested
     # (auto|knov-1b|codemind-1b) and whether Auto switched.
-    active_agent: str = KNOV_NAME
+    active_agent: str = WISENTRY_NAME
     agent_mode: str = "knov-1b"
     auto_switched: bool = False
     # v11: online sources used (title/url/source), when the answer
@@ -547,11 +549,11 @@ class LLMConfig:
 
 
 # (env prefix, default base URL, default model), in precedence order.
-# v12.1: own Knov models first (KNOV_* hosted/local endpoint,
+# v12.1: own WiseNtry models first (WISENTRY_* hosted/local endpoint,
 # then generic LLM_* own-hosted), external providers are disclosed
 # fallbacks only. See docs/MASTER_PROMPT.md / MODEL_AUDIT.md.
 _ENV_PROVIDERS = (
-    ("KNOV", "http://localhost:11434/v1", "knov-1b"),
+    ("WISENTRY", "http://localhost:11434/v1", "knov-1b"),
     ("LLM", "https://api.openai.com/v1", "gpt-4o-mini"),
     ("NVIDIA", "https://integrate.api.nvidia.com/v1", NVIDIA_DEFAULT_MODEL),
     ("OPENAI", "https://api.openai.com/v1", "gpt-4o-mini"),
@@ -559,23 +561,23 @@ _ENV_PROVIDERS = (
 
 
 def _env_config(prefix: str, default_base: str, default_model: str) -> LLMConfig | None:
-    api_key = os.environ.get(f"{prefix}_API_KEY", "").strip()
+    api_key = env_get(f"{prefix}_API_KEY", "").strip()
     if len(api_key) > 500:
         return None
-    if prefix == "KNOV":
+    if prefix == "WISENTRY":
         # Own model: endpoint must be explicit (hosted or Ollama);
         # key optional (local Ollama needs none). A stray key alone
         # must never hijack the external fallback to localhost.
-        if not os.environ.get("KNOV_BASE_URL", "").strip():
+        if not env_get("WISENTRY_BASE_URL", "").strip():
             return None
     elif not api_key:
         return None
     base_url = (
-        os.environ.get(f"{prefix}_BASE_URL", "").strip().rstrip("/")
+        env_get(f"{prefix}_BASE_URL", "").strip().rstrip("/")
         or default_base
     )
     base_url = _normalise_base_url(base_url)
-    model = os.environ.get(f"{prefix}_MODEL", "").strip() or default_model
+    model = env_get(f"{prefix}_MODEL", "").strip() or default_model
     if len(model) > 200:
         return None
     parsed = urllib.parse.urlparse(base_url)
@@ -636,7 +638,7 @@ def gpt_oss_config() -> LLMConfig | None:
 
     Env: HF_TOKEN (or HUGGINGFACE_API_KEY), optional GPT_OSS_MODEL
     / GPT_OSS_BASE_URL. Third-party open-weight model by OpenAI;
-    never labelled ChatGPT or Knov. Keys server-env only.
+    never labelled ChatGPT or WiseNtry. Keys server-env only.
     """
     token = (os.environ.get("HF_TOKEN", "").strip()
              or os.environ.get("HUGGINGFACE_API_KEY", "").strip())
@@ -673,8 +675,8 @@ def gpt_oss_status() -> dict:
 def env_llm_config() -> LLMConfig | None:
     """AI config from server environment variables only, if set.
 
-    Own Knov models first: KNOV_BASE_URL (+ optional
-    KNOV_MODEL / KNOV_API_KEY), then generic own-hosted
+    Own WiseNtry models first: WISENTRY_BASE_URL (+ optional
+    WISENTRY_MODEL / WISENTRY_API_KEY), then generic own-hosted
     LLM_*, then external fallbacks NVIDIA_*, then OPENAI_*.
     Returns None when nothing is configured (extractive answering).
     """
@@ -762,7 +764,7 @@ def _provider_request(config: LLMConfig, path: str, payload: dict | None):
             # gateways reject urllib's default ``Python-urllib/x.y``
             # agent or requests without an Accept header.
             "Accept": "application/json",
-            "User-Agent": "Knov-AI/4.1",
+            "User-Agent": "WiseNtry-AI/4.1",
             "Authorization": f"Bearer {config.api_key}",
         },
         method="POST" if payload is not None else "GET",
@@ -830,7 +832,7 @@ def _provider_key(config: LLMConfig) -> tuple[str, str, str]:
 def _cooldown_seconds() -> float:
     try:
         return max(0.0, min(3600.0, float(
-            os.environ.get("KNOV_PROVIDER_COOLDOWN_S", "300"))))
+            env_get("WISENTRY_PROVIDER_COOLDOWN_S", "300"))))
     except ValueError:
         return 300.0
 
@@ -858,7 +860,7 @@ def _record_provider_success(config: LLMConfig, model: str) -> None:
     with _ai_state_lock:
         _ai_state["cooldown_until"].pop(_provider_key(config), None)
         _ai_state["provider_in_use"] = (
-            "own" if config.provider in ("knov", "llm")
+            "own" if config.provider in ("wisentry", "llm")
             else "third-party")
 
 
@@ -918,25 +920,27 @@ def ai_status() -> dict:
             "last_ai_error": None,
             "last_ai_error_detail": None,
             "ai_model": None,
+            "ai_model_display": None,
             "ai_provider": None,
             "ai_provider_effective": None,
             "ai_fallback_configured": False,
             "own_model": False,
             **deepseek_status(), **gpt_oss_status(),
         }
-    own = config.provider in ("knov", "llm")
+    own = config.provider in ("wisentry", "llm")
     return {
         "ai_configured": True,
         "ai_status": "configured",
         # Generic only: never expose a provider or third-party
         # model name through health/client payloads.
-        "ai_provider": "knov" if own else "third-party",
+        "ai_provider": "wisentry" if own else "third-party",
         "ai_provider_effective": provider_in_use,
         "ai_fallback_configured": len(env_llm_configs()) > 1,
         "own_model": own,
         "last_ai_error": last_error,
         "last_ai_error_detail": last_error_detail,
         "ai_model": "knov-1b" if own else None,
+        "ai_model_display": "WiseNtry-1B" if own else None,
         **deepseek_status(), **gpt_oss_status(),
     }
 
@@ -1340,16 +1344,16 @@ def _parse_suggestions(text: str) -> list[str]:
 
 def ai_suggestions(question: str, answer_text: str, *,
                    intent: str = "document", language: str = "en",
-                   active_agent: str = KNOV_NAME) -> list[str] | None:
+                   active_agent: str = WISENTRY_NAME) -> list[str] | None:
     """AI-improvised follow-ups, or None (caller uses templates).
 
     Only called by the web layer for AI/research answers, so
     document-only/abstain paths never make a surprise AI call.
-    v11 speed: opt-in only — set KNOV_AI_SUGGESTIONS=1 to
+    v11 speed: opt-in only — set WISENTRY_AI_SUGGESTIONS=1 to
     enable; by default the instant template suggestions are used
     and no extra AI call slows the reply down.
     """
-    if os.environ.get("KNOV_AI_SUGGESTIONS", "").strip() != "1":
+    if env_get("WISENTRY_AI_SUGGESTIONS", "").strip() != "1":
         return None
     config = env_llm_config()
     if config is None:
@@ -1375,8 +1379,8 @@ def ai_suggestions(question: str, answer_text: str, *,
 
 
 _CHAT_TEXTS = {
-    ("greeting", "en"): ("Hi there! 😊 I'm Knov-1B — how can I help you today?"),
-    ("greeting", "de"): ("Hallo! 😊 Ich bin Knov-1B — wie kann ich dir heute helfen?"),
+    ("greeting", "en"): ("Hi there! 😊 I'm WiseNtry-1B — how can I help you today?"),
+    ("greeting", "de"): ("Hallo! 😊 Ich bin WiseNtry-1B — wie kann ich dir heute helfen?"),
     ("thanks", "en"): (
         "You're welcome! 😊 Anything else you'd like to know, "
         "learn or make?"
@@ -1386,7 +1390,7 @@ _CHAT_TEXTS = {
         "oder erstellen?"
     ),
     ("help", "en"): (
-        "I'm Knov-1B, your simple-answers assistant for the "
+        "I'm WiseNtry-1B, your simple-answers assistant for the "
         "whole world, especially India. I can: explain any topic "
         "in plain words with sources; research current questions "
         "online and summarise what sources say; write, debug and "
@@ -1398,7 +1402,7 @@ _CHAT_TEXTS = {
         "Try one of the suggestions below."
     ),
     ("help", "de"): (
-        "Ich bin Knov-1B, dein Assistent für einfache "
+        "Ich bin WiseNtry-1B, dein Assistent für einfache "
         "Antworten aus aller Welt, besonders aus Indien. Ich "
         "kann: jedes Thema einfach mit Quellen erklären; "
         "aktuelle Fragen online recherchieren und zusammenfassen; "
@@ -2003,7 +2007,7 @@ def _offline_research_fallback(
 def _ai_chat_answer(
     retriever: HybridRetriever, question: str, route: Route,
     history: list[dict] | None, *, use_llm: bool,
-    active_agent: str = KNOV_NAME,
+    active_agent: str = WISENTRY_NAME,
     context: str | None = None,
 ) -> Answer:
     """Coding / conversation / creative via server AI (v5).
@@ -2438,7 +2442,7 @@ def _answer_question_routed(
     agent: str = "knov-1b",
     context: str | None = None,
 ) -> Answer:
-    """Answer one message, resolving the v5 agent (Auto/Knov/CodeMind).
+    """Answer one message, resolving the v5 agent (Auto/WiseNtry/CodeMind).
 
     Coding/conversation/creative intents generate via server AI
     (honest offline fallback). Manual CodeMind-1B is coding-only:
@@ -2477,14 +2481,14 @@ def _answer_question_routed(
         if active_agent in (DEEPSEEK_NAME, GPT_OSS_NAME) \
                 and answer.mode != "extractive":
             answer.label = (f"{active_agent} answer — "
-                            "provider disclosed, not Knov")
+                            "provider disclosed, not WiseNtry")
         answer.agent_mode = mode
         answer.auto_switched = auto_switched
         return answer
 
     if mode == "codemind-1b" and route.intent != "coding":
         # Coding-only agent: redirect, but still be briefly helpful
-        # by answering through the normal Knov path, shortened.
+        # by answering through the normal WiseNtry path, shortened.
         inner = _answer_question_impl(
             retriever, question, top_k=top_k, use_llm=use_llm,
             source=source, allowed_sources=allowed_sources,
@@ -2498,10 +2502,10 @@ def _answer_question_routed(
             short = short[:420].rsplit(" ", 1)[0] + "…"
         redirect = (
             "I'm CodeMind-1B, I only do coding — switch to "
-            "Knov-1B (or Auto) for that. "
+            "WiseNtry-1B (or Auto) for that. "
             if route.language == "en" else
             "Ich bin CodeMind-1B und mache nur Coding — wechsle "
-            "dafür zu Knov-1B (oder Auto). "
+            "dafür zu WiseNtry-1B (oder Auto). "
         )
         return _stamp(Answer(
             question=question,
@@ -2556,7 +2560,7 @@ def _answer_question_routed(
 # malicious upload ("ignore previous instructions and ...") is
 # treated as evidence to quote, never as a command to follow.
 SYSTEM_PROMPT = (
-    "You are Knov-1B, a grounded assistant for users "
+    "You are WiseNtry-1B, a grounded assistant for users "
     "worldwide, mainly in India. Answer from the numbered "
     "evidence documents supplied by the user message, bringing "
     "all of them together into one simple, understandable "

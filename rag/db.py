@@ -1,4 +1,4 @@
-"""Knov v6 persistence: Supabase Postgres primary, SQLite fallback.
+"""WiseNtry v6 persistence: Supabase Postgres primary, SQLite fallback.
 
 Primary backend is Supabase Postgres reached through its PostgREST
 REST API with stdlib ``urllib`` only. The service-role key comes only
@@ -8,7 +8,7 @@ dashboard); it is never sent to the browser, never asked for in the
 UI/chat, and never logged or echoed in errors/health.
 
 When Supabase env vars are absent, a local SQLite database
-(``KNOV_DB_PATH``, default ``data/knov.db``) provides the
+(``WISENTRY_DB_PATH``, default ``data/knov.db``) provides the
 exact same interface for development. Both backends implement
 :class:`Store`, so the web layer does not care which is active.
 
@@ -22,6 +22,8 @@ RLS, which is exactly why the key must stay server-side.
 """
 
 from __future__ import annotations
+
+from .envcompat import env_get
 
 import hashlib
 import hmac
@@ -639,7 +641,7 @@ class SupabaseStore(Store):
             "apikey": self._key,
             "Authorization": f"Bearer {self._key}",
             "Accept": "application/json",
-            "User-Agent": "KnovAI/6.0",
+            "User-Agent": "WiseNtryAI/6.0",
         }
         data = None
         if payload is not None:
@@ -939,7 +941,7 @@ class SupabaseStore(Store):
 def store_from_env(env: dict | None = None) -> Store:
     """Supabase when configured, else the SQLite dev fallback.
 
-    ``KNOV_DB_PATH`` of ``none``/``off`` disables persistence
+    ``WISENTRY_DB_PATH`` of ``none``/``off`` disables persistence
     (raises DbError('config')); the web layer then reports
     ``db: "none"`` and guest mode keeps working.
     """
@@ -952,7 +954,7 @@ def store_from_env(env: dict | None = None) -> Store:
         # Half-configured: fail loudly as "none" rather than silently
         # writing production accounts into an ephemeral SQLite file.
         raise DbError("config")
-    path = (env.get("KNOV_DB_PATH") or "").strip() or DEFAULT_SQLITE_PATH
+    path = (env_get("WISENTRY_DB_PATH", env=env) or "").strip() or DEFAULT_SQLITE_PATH
     if path.lower() in ("none", "off", "disabled"):
         raise DbError("config")
     return SqliteStore(path)

@@ -1,4 +1,4 @@
-"""Knov v7: Truth Score, X-Ray, CV Match, tri-lingual,
+"""WiseNtry v7: Truth Score, X-Ray, CV Match, tri-lingual,
 Agent Team poster, Memory Timeline, Exam Mode, WhatsApp stub,
 Privacy Mode, Citation Graph."""
 
@@ -91,9 +91,9 @@ class TestFeatures(unittest.TestCase):
     def test_whatsapp_parse(self):
         payload = {"entry": [{"changes": [{"value": {"messages": [
             {"from": "49123", "id": "w1",
-             "text": {"body": "Hello Knov"}}]}}]}]}
+             "text": {"body": "Hello WiseNtry"}}]}}]}]}
         msgs = parse_whatsapp_payload(payload)
-        self.assertEqual(msgs[0]["text"], "Hello Knov")
+        self.assertEqual(msgs[0]["text"], "Hello WiseNtry")
 
 
 class TestV7Endpoints(unittest.TestCase):
@@ -144,7 +144,7 @@ class TestV7Endpoints(unittest.TestCase):
         self.assertEqual(status, 200)
         poster = body["poster"]
         self.assertEqual(poster["agents"],
-                         ["Knov-1B", "VisionMind-1B"])
+                         ["WiseNtry-1B", "VisionMind-1B"])
         self.assertIsNone(poster["image"])
         self.assertEqual(poster["image_error"], "not_configured")
         self.assertTrue(poster["headline"])
@@ -228,7 +228,7 @@ class TestV7Endpoints(unittest.TestCase):
                        "Trust Panel", "Citation Graph",
                        "Offline Privacy Mode", "reply-language",
                        "తెలుగు", "SpeechRecognition",
-                       "speechSynthesis", "knov_srs",
+                       "speechSynthesis", "wisentry_srs",
                        "whatsapp-status"):
             self.assertIn(marker, INDEX_HTML, marker)
 

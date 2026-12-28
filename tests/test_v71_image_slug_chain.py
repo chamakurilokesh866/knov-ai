@@ -1,4 +1,4 @@
-"""Knov v7.1: NVIDIA image slug chain.
+"""WiseNtry v7.1: NVIDIA image slug chain.
 
 Live error: model_not_found (404) for
 black-forest-labs/flux.1-schnell. The default config must walk

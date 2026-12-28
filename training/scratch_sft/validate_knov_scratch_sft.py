@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Validate Knov scratch SFT seed dataset. Exit 1 on any failure."""
+"""Validate WiseNtry scratch SFT seed dataset. Exit 1 on any failure."""
 from __future__ import annotations
 import json, sys
 from collections import Counter
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
-DATA=ROOT/"training"/"data"/"knov_scratch"
+DATA=ROOT/"training"/"data"/"wisentry_scratch"
 CATS={"indian_languages","documents","coding","reasoning","correction_abstention","detailed_answers",
       "conversation","study_help","career_jobs","research_sources","tools_agents","safety_privacy",
       "natural_conversation","finance_money","data_analytics","health_wellness",
@@ -36,7 +36,7 @@ def validate():
                 errors.append(f"{split}[{i}] tagged multi_turn but single-turn")
             for m in msgs:
                 if not str(m.get("content","")).strip(): errors.append(f"{split}[{i}] empty content")
-            if msgs and "Knov" not in msgs[0]["content"]: errors.append(f"{split}[{i}] system missing Knov")
+            if msgs and not any(n in msgs[0]["content"] for n in ("WiseNtry", "Knov")): errors.append(f"{split}[{i}] system missing WiseNtry/Knov identity")  # existing datasets say Knov; new identity SFT pending
             if len(msgs)>1:
                 p=msgs[1]["content"]
                 if p in prompts: errors.append(f"duplicate/leaked first prompt across {prompts[p]} and {split}[{i}]")

@@ -1,6 +1,6 @@
-# Knov-1B Indian Languages Training Plan
+# WiseNtry-1B Indian Languages Training Plan
 
-Goal: Knov replies fluently in **Hindi, Telugu, Tamil,
+Goal: WiseNtry replies fluently in **Hindi, Telugu, Tamil,
 Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi, Odia,
 Assamese, Urdu and Sanskrit**, plus English and German — including
 Roman transliteration chat style ("ela unnaru", "kaise ho",
@@ -40,7 +40,7 @@ PII, dedupe, and keep a held-out native-speaker-reviewed set.
 
 ## Kaggle fine-tune v3 data mix (QLoRA, after v2)
 
-Base: the Knov-1B v2 checkpoint (Qwen2.5-1.5B LoRA lineage —
+Base: the WiseNtry-1B v2 checkpoint (Qwen2.5-1.5B LoRA lineage —
 Qwen tokenisation already handles Indic scripts reasonably).
 Continue LoRA (r32, alpha 64, lr 7e-5 cosine, 2 epochs, seq 1024)
 on a balanced mix (~60k examples, Kaggle T4 feasible):
@@ -76,7 +76,7 @@ below that bar stay "beta" in the UI copy.
 
 ## Serving
 
-Same path as Knov-1B v1/v2: merge LoRA → GGUF Q4/Q8 for
+Same path as WiseNtry-1B v1/v2: merge LoRA → GGUF Q4/Q8 for
 Ollama or AWQ for vLLM → OpenAI-compatible endpoint →
 `LLM_BASE_URL` / `LLM_MODEL=knov-1b` in Render. No UI change:
 the language picker already sends `reply_language`, and detection

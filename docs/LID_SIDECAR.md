@@ -13,9 +13,9 @@ dashboard (a blueprint sync may not convert an existing service).
    `altslate/indic-chat-lid-small-GGUF` Q8_0 (third-party,
    Apache-2.0, 164,196,992 bytes) with `--embedding --pooling mean`
    on **127.0.0.1:18080 only** — never exposed publicly.
-2. The Knov app starts immediately on `$PORT`; it never waits for
+2. The WiseNtry app starts immediately on `$PORT`; it never waits for
    the sidecar. `rag/lid.py` calls the sidecar via
-   `KNOV_LID_URL=http://127.0.0.1:18080` with a 250 ms hard timeout
+   `WISENTRY_LID_URL=http://127.0.0.1:18080` with a 250 ms hard timeout
    and falls back to deterministic detection on any error, low
    confidence, or a still-starting/crashed sidecar.
 3. A crashed sidecar is restarted by the entrypoint (2 s backoff);
@@ -33,11 +33,11 @@ SHA-256 before use:
   (= Hugging Face LFS etag; verified on download 2026-12-27)
 
 Image grows by roughly 215 MB. Build without the sidecar:
-`docker build --build-arg KNOV_LID=0 .`
+`docker build --build-arg WISENTRY_LID=0 .`
 
 ## RAM / CPU — read before publishing on free
 
-Measured 2026-12-27: Knov app idle RSS ≈ 43 MB; llama-server RSS
+Measured 2026-12-27: WiseNtry app idle RSS ≈ 43 MB; llama-server RSS
 ≈ 316 MB (ctx 2048 in the eval; the sidecar runs `-c 512`,
 `--parallel 1`, 2 threads, so somewhat less). Budget ≈ **360 MB
 idle** for both.
@@ -55,17 +55,17 @@ idle** for both.
 
 Decision needed at publish time: stay free and accept OOM/timeout
 risk, upgrade the instance, or keep LID off
-(`KNOV_LID_ENABLED=0`) until then.
+(`WISENTRY_LID_ENABLED=0`) until then.
 
 ## Knobs (Render dashboard env vars)
 
-- `KNOV_LID_ENABLED=0` — instant disable, no rebuild. The
-  entrypoint clears `KNOV_LID_URL` for the app, so `/api/health`
+- `WISENTRY_LID_ENABLED=0` — instant disable, no rebuild. The
+  entrypoint clears `WISENTRY_LID_URL` for the app, so `/api/health`
   reports `indic_lid_configured: false`.
-- `KNOV_LID_TIMEOUT_MS` (default 250), `KNOV_LID_MIN_CONF`
+- `WISENTRY_LID_TIMEOUT_MS` (default 250), `WISENTRY_LID_MIN_CONF`
   (default 0.55) — see `rag/lid.py`.
-- `KNOV_LID_THREADS` (default 2), `KNOV_LID_CTX` (default 512),
-  `KNOV_LID_PORT` (default 18080).
+- `WISENTRY_LID_THREADS` (default 2), `WISENTRY_LID_CTX` (default 512),
+  `WISENTRY_LID_PORT` (default 18080).
 
 ## Verify after publishing
 
@@ -77,5 +77,5 @@ risk, upgrade the instance, or keep LID off
 3. Render logs show `[lid] sidecar starting on 127.0.0.1:18080`
    and no restart loop; watch memory in the Render metrics tab
    during PDF/image tool use.
-4. Rollback: set `KNOV_LID_ENABLED=0` (instant), or revert the
+4. Rollback: set `WISENTRY_LID_ENABLED=0` (instant), or revert the
    service to the Python runtime / previous deploy in Render.

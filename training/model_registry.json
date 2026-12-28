@@ -4,14 +4,14 @@
    "base_licence": "Apache 2.0",
    "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
    "base_parameters": "1.5B",
-   "display_name": "Knov-1B",
-   "family": "Knov",
+   "display_name": "WiseNtry-1B",
+   "family": "WiseNtry",
    "id": "knov-1b",
    "in_app_today": "Retrieval + calibration artefact data/model/knov-1b.json plus server AI provider; the neural checkpoint is not hosted in the app yet.",
    "kind": "language",
    "method": "QLoRA (4-bit base + LoRA adapters), merge after training",
    "parameter_note": "Product name says 1B; actual base checkpoint is 1.5B parameters. It is NOT a Qwen 3B checkpoint and NOT trained from scratch.",
-   "serving": "Merge LoRA -> GGUF Q4/Q8 (Ollama) or AWQ (vLLM) -> OpenAI-compatible endpoint -> KNOV_BASE_URL / KNOV_MODEL=knov-1b (or legacy LLM_*).",
+   "serving": "Merge LoRA -> GGUF Q4/Q8 (Ollama) or AWQ (vLLM) -> OpenAI-compatible endpoint -> WISENTRY_BASE_URL / WISENTRY_MODEL=knov-1b (or legacy LLM_*).",
    "status": "training",
    "training": {
     "composition": {
@@ -66,7 +66,7 @@
    "base_model": "stable-diffusion-v1-5/stable-diffusion-v1-5",
    "base_parameters": "~1.07B total (UNet ~860M + CLIP ~123M + VAE ~83M)",
    "display_name": "VisionMind-1B",
-   "family": "Knov",
+   "family": "WiseNtry",
    "id": "visionmind-1b",
    "in_app_today": "NVIDIA NIM FLUX chain via IMAGE_API_KEY/NVIDIA_API_KEY; own LoRA not hosted yet.",
    "kind": "image",
@@ -98,7 +98,7 @@
   },
   {
    "display_name": "CodeMind-1B",
-   "family": "Knov",
+   "family": "WiseNtry",
    "id": "codemind-1b",
    "kind": "agent",
    "note": "Coding agent persona/routing over the same engine today; specialised fine-tune only if evaluation shows a shared base + adapter is insufficient (see docs/MODEL_AUDIT.md).",
@@ -112,7 +112,7 @@
   },
   {
    "display_name": "ResearchMind-1B",
-   "family": "Knov",
+   "family": "WiseNtry",
    "id": "researchmind-1b",
    "kind": "agent",
    "note": "Research agent over retrieval + server AI today; Perplexity Sonar only if paid PERPLEXITY_API_KEY set (not NVIDIA).",
@@ -136,7 +136,7 @@
    "licence": "Apache-2.0",
    "method": "Teacher/provider only; too large for free fine-tune",
    "name": "gpt-oss-20b (third-party)",
-   "note": "OpenAI open-weight model, not ChatGPT. Too large for free training/hosting; distill validated detailed answers into Knov via training/distill_gpt_oss.py.",
+   "note": "OpenAI open-weight model, not ChatGPT. Too large for free training/hosting; distill validated detailed answers into WiseNtry via training/distill_gpt_oss.py.",
    "parameter_note": "OpenAI open-weight, not ChatGPT.",
    "parameters": "21B total / 3.6B active",
    "serving": "HF Inference / NVIDIA if served",
@@ -273,17 +273,17 @@
  "note": "Static registry (honest snapshot). Live training telemetry is not connected yet; update this file when a run finishes. Never overwrite checkpoints/datasets referenced here.",
  "provider_priority": [
   {
-   "description": "Own Knov models first (hosted endpoint or local Ollama/vLLM).",
+   "description": "Own WiseNtry models first (hosted endpoint or local Ollama/vLLM).",
    "env": [
-    "KNOV_BASE_URL",
-    "KNOV_MODEL",
-    "KNOV_API_KEY"
+    "WISENTRY_BASE_URL",
+    "WISENTRY_MODEL",
+    "WISENTRY_API_KEY"
    ],
-   "provider": "knov",
+   "provider": "wisentry",
    "rank": 1
   },
   {
-   "description": "Generic OpenAI-compatible own-hosted endpoint (legacy name for Knov hosting).",
+   "description": "Generic OpenAI-compatible own-hosted endpoint (legacy name for WiseNtry hosting).",
    "env": [
     "LLM_BASE_URL",
     "LLM_MODEL",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v0.4 expansion for Knov AI scratch SFT: more natural multi-turn
+"""v0.4 expansion for WiseNtry AI scratch SFT: more natural multi-turn
 conversations (new scenario families), new categories (finance_money,
 data_analytics, health_wellness, creative_writing, government_services,
 world_languages) and new languages (Konkani, Dogri, Arabic, French,
@@ -13,7 +13,7 @@ No teacher model, no real user chats, no scraped text.
 from __future__ import annotations
 import itertools
 
-SYSTEM = ("You are Knov AI. Answer helpfully, in the user's language and "
+SYSTEM = ("You are WiseNtry AI. Answer helpfully, in the user's language and "
           "script, with detail by default and honest uncertainty.")
 
 NAMES = ["Lokesh", "Ananya", "Priya", "Arjun", "Sneha", "Rahul", "Kavya",

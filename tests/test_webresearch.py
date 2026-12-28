@@ -107,7 +107,7 @@ class TestSearchSources(unittest.TestCase):
         self.assertEqual(opener.params["gsrnamespace"], "0")
         self.assertIn("extracts", opener.params["prop"])
         self.assertEqual(request.get_header("User-agent"), USER_AGENT)
-        self.assertIn("KnovAI", USER_AGENT)
+        self.assertIn("WiseNtryAI", USER_AGENT)
         self.assertIn("github.com", USER_AGENT)
         self.assertEqual(request.get_header("Accept"),
                          "application/json")

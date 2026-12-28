@@ -1,13 +1,13 @@
-# Knov model audit (v12.1, 2026-12-15)
+# WiseNtry model audit (v12.1, 2026-12-15)
 
 First deliverable of the model-infrastructure update: an honest audit of
-the existing Knov model family before any further implementation.
+the existing WiseNtry model family before any further implementation.
 Machine-readable registries: `training/model_registry.json`,
 `training/dataset_registry.json`. Evaluation: `docs/EVALUATION_PLAN.md`.
 
 ## Correction up front: base model and parameter count
 
-The product name is **Knov-1B**, but the actual base checkpoint is
+The product name is **WiseNtry-1B**, but the actual base checkpoint is
 **`Qwen/Qwen2.5-1.5B-Instruct` — 1.5B parameters**, Apache 2.0, ungated.
 It is **not** a Qwen 3B checkpoint, and it is **not** trained from
 scratch. Anyone describing it (README, LinkedIn, HR) should say:
@@ -16,7 +16,7 @@ Training a 1B model from random weights needs ~a trillion tokens and
 GPU clusters for weeks; fine-tuning an open base is the industry-standard
 route at €0 (see `training/README.md`).
 
-## Knov-1B (language)
+## WiseNtry-1B (language)
 
 | Item | Audited fact |
 |---|---|
@@ -72,15 +72,15 @@ cheaper to train, host and keep consistent at €0.
 Own models first, external as disclosed fallback — implemented in
 `rag/answer.py` env precedence and mirrored in the registry:
 
-1. `KNOV_BASE_URL` / `KNOV_MODEL` / `KNOV_API_KEY` — own
-   Knov endpoint (hosted or local Ollama/vLLM; key optional for
+1. `WISENTRY_BASE_URL` / `WISENTRY_MODEL` / `WISENTRY_API_KEY` — own
+   WiseNtry endpoint (hosted or local Ollama/vLLM; key optional for
    localhost).
 2. `LLM_*` — generic own-hosted OpenAI-compatible endpoint (legacy).
 3. `NVIDIA_API_KEY` — external fallback (NIM prototyping terms).
 4. `OPENAI_API_KEY` — external fallback.
 
 The answering engine/model is disclosed in health/UI; third-party
-models are never presented as proprietary Knov models. Image and
+models are never presented as proprietary WiseNtry models. Image and
 research engines follow the same rule (`IMAGE_*`, `PERPLEXITY_*`).
 
 ## Model infrastructure (registry-first, €0)
@@ -107,7 +107,7 @@ research engines follow the same rule (`IMAGE_*`, `PERPLEXITY_*`).
 ## Gaps / next actions
 
 1. Finish v1 run; record final loss, eval, checkpoint hashes/sizes here.
-2. Host v1 (Ollama/vLLM/HF endpoint) and set `KNOV_*` in Render;
+2. Host v1 (Ollama/vLLM/HF endpoint) and set `WISENTRY_*` in Render;
    verify health shows own model answering.
 3. Run v2, compare on the held-out benchmark before promoting.
 4. Host VisionMind LoRA; swap `IMAGE_BASE_URL`.

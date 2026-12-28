@@ -251,7 +251,7 @@ class TestWebApp(unittest.TestCase):
         try:
             with urllib.request.urlopen(base + "/", timeout=5) as response:
                 page = response.read().decode("utf-8")
-            self.assertIn("Knov AI", page)
+            self.assertIn("WiseNtry AI", page)
             with urllib.request.urlopen(base + "/api/health", timeout=5) as r:
                 self.assertEqual(json.loads(r.read())["status"], "ok")
             request = urllib.request.Request(

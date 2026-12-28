@@ -1,4 +1,4 @@
-"""Knov v4: intent routing, auto sources, AI fallback/diagnostics,
+"""WiseNtry v4: intent routing, auto sources, AI fallback/diagnostics,
 general answers, image intent, reference-design UI."""
 
 import io
@@ -282,17 +282,17 @@ class TestReferenceUi(unittest.TestCase):
 
     def test_composer_pill_gear_disclaimer(self):
         self.assertIn('id="model-pill"', INDEX_HTML)
-        self.assertIn("Auto · Knov-1B", INDEX_HTML)
+        self.assertIn("Auto · WiseNtry-1B", INDEX_HTML)
         self.assertNotIn('id="settings-gear"', INDEX_HTML)  # v11 minimal composer
         self.assertIn(
-            "Knov-1B can make mistakes. Document answers",
+            "WiseNtry-1B can make mistakes. Document answers",
             INDEX_HTML)
         self.assertIn("Auto — everything", INDEX_HTML)
 
     def test_like_dislike_route_chip_and_shortcuts(self):
         self.assertIn("Like this answer", INDEX_HTML)
         self.assertIn("Dislike this answer", INDEX_HTML)
-        self.assertIn("knov_feedback", INDEX_HTML)
+        self.assertIn("wisentry_feedback", INDEX_HTML)
         self.assertIn("route-chip", INDEX_HTML)
         self.assertIn("sources_used", INDEX_HTML)
         self.assertIn('e.metaKey || e.ctrlKey', INDEX_HTML)

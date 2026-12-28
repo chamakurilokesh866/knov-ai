@@ -1,15 +1,15 @@
 #!/bin/sh
-# Knov container entrypoint: Indic LID sidecar + Knov web app.
+# WiseNtry container entrypoint: Indic LID sidecar + WiseNtry web app.
 #
 # The llama-server sidecar (altslate/indic-chat-lid-small Q8_0 GGUF,
 # third-party, Apache-2.0) listens on 127.0.0.1 only and is reached
-# by rag/lid.py through KNOV_LID_URL.  It is OPTIONAL: if it is
+# by rag/lid.py through WISENTRY_LID_URL.  It is OPTIONAL: if it is
 # disabled, missing, slow to start, or crashes, the app still serves
 # and language detection falls back to the deterministic detector
 # (250 ms hard timeout in rag/lid.py).  The app therefore starts
 # immediately and never waits for the sidecar.
 #
-# Disable with KNOV_LID_ENABLED=0 (also clears KNOV_LID_URL for the
+# Disable with WISENTRY_LID_ENABLED=0 (also clears WISENTRY_LID_URL for the
 # app, so /api/health reports indic_lid_configured=false).
 # If the app exits, the container exits with the app's code so the
 # host (Render) restarts it; a crashed sidecar is restarted here
@@ -17,12 +17,12 @@
 set -u
 
 PORT="${PORT:-8000}"
-LID_ENABLED="${KNOV_LID_ENABLED:-1}"
-LID_PORT="${KNOV_LID_PORT:-18080}"
-LID_BIN="${KNOV_LID_BIN:-/opt/llama/llama-server}"
-LID_MODEL="${KNOV_LID_MODEL:-/opt/lid/indic-chat-lid-small-Q8_0.gguf}"
-LID_THREADS="${KNOV_LID_THREADS:-2}"
-LID_CTX="${KNOV_LID_CTX:-512}"
+LID_ENABLED="${WISENTRY_LID_ENABLED:-${KNOV_LID_ENABLED:-1}}"
+LID_PORT="${WISENTRY_LID_PORT:-${KNOV_LID_PORT:-18080}}"
+LID_BIN="${WISENTRY_LID_BIN:-${KNOV_LID_BIN:-/opt/llama/llama-server}}"
+LID_MODEL="${WISENTRY_LID_MODEL:-${KNOV_LID_MODEL:-/opt/lid/indic-chat-lid-small-Q8_0.gguf}}"
+LID_THREADS="${WISENTRY_LID_THREADS:-${KNOV_LID_THREADS:-2}}"
+LID_CTX="${WISENTRY_LID_CTX:-${KNOV_LID_CTX:-512}}"
 
 lid_pid=""
 app_pid=""
@@ -59,19 +59,22 @@ run_lid() {
 }
 
 if [ "$LID_ENABLED" != "0" ] && [ -x "$LID_BIN" ] && [ -f "$LID_MODEL" ]; then
-    export KNOV_LID_URL="${KNOV_LID_URL:-http://127.0.0.1:$LID_PORT}"
+    export WISENTRY_LID_URL="${WISENTRY_LID_URL:-${KNOV_LID_URL:-http://127.0.0.1:$LID_PORT}}"
+    export KNOV_LID_URL="$WISENTRY_LID_URL"
     run_lid &
     lid_pid=$!
-    echo "[lid] sidecar starting on 127.0.0.1:$LID_PORT (KNOV_LID_URL=$KNOV_LID_URL)" >&2
+    echo "[lid] sidecar starting on 127.0.0.1:$LID_PORT (WISENTRY_LID_URL=$WISENTRY_LID_URL)" >&2
 else
     # No sidecar: make sure the app does not try to call one.
+    export WISENTRY_LID_URL=""
     export KNOV_LID_URL=""
     echo "[lid] sidecar disabled or missing; deterministic language detection only" >&2
 fi
 
-# KNOV_APP_CMD is a test hook; production runs the Knov web app.
-if [ -n "${KNOV_APP_CMD:-}" ]; then
-    sh -c "$KNOV_APP_CMD" &
+# WISENTRY_APP_CMD (legacy KNOV_APP_CMD) is a test hook; production runs the WiseNtry web app.
+APP_CMD="${WISENTRY_APP_CMD:-${KNOV_APP_CMD:-}}"
+if [ -n "$APP_CMD" ]; then
+    sh -c "$APP_CMD" &
 else
     python3 -m rag serve --host 0.0.0.0 --port "$PORT" &
 fi

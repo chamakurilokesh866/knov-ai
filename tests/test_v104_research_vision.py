@@ -14,7 +14,7 @@ from rag.web import RagWebApp
 
 ENV = ["NVIDIA_API_KEY", "PERPLEXITY_API_KEY", "DECIDER_API_KEY",
        "IMAGE_API_KEY", "IMAGE_MODEL", "IMAGE_PROVIDER",
-       "KNOV_AI_SUGGESTIONS"]
+       "WISENTRY_AI_SUGGESTIONS"]
 
 
 class Base(unittest.TestCase):
@@ -22,7 +22,7 @@ class Base(unittest.TestCase):
         self.saved = {k: os.environ.get(k) for k in ENV}
         for k in ENV:
             os.environ.pop(k, None)
-        os.environ["KNOV_AI_SUGGESTIONS"] = "0"
+        os.environ["WISENTRY_AI_SUGGESTIONS"] = "0"
         reset_image_slug_state()
         chunks = [Chunk("c1", "geo.md", "Geo", "France",
                         "Paris is the capital of France.", 0, {})]

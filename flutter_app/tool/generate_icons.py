@@ -1,8 +1,8 @@
-"""Generate platform icons from the real Knov logo.
+"""Generate platform icons from the real WiseNtry logo.
 
-Source of truth: assets/knov-logo.png (full lockup, copied from
-~/workspace/user/knov-ai-logo.png). The square icon mark is cropped
-from the lockup into assets/knov-icon.png, then resized for Android,
+Source of truth: assets/wisentry-logo.jpg (full lockup, copied from
+~/workspace/user/wisentry-logo.jpg). The square icon mark is cropped
+from the lockup into assets/wisentry-icon.png, then resized for Android,
 iOS, macOS, web and Windows. Run: python3 tool/generate_icons.py
 Requires Pillow (pip install pillow).
 """
@@ -10,10 +10,10 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
-FULL = ROOT / "assets" / "knov-logo.png"
-ICON = ROOT / "assets" / "knov-icon.png"
-# Icon mark is shipped ready-cropped as assets/knov-icon.png
-# (clean crop of the selected Knov AI logo, no number/tagline).
+FULL = ROOT / "assets" / "wisentry-logo.jpg"
+ICON = ROOT / "assets" / "wisentry-icon.png"
+# Icon mark is shipped ready-cropped as assets/wisentry-icon.png
+# (clean crop of the exact supplied WiseNtry logo mark, no wordmark/tagline).
 
 
 def make_icon() -> Image.Image:
@@ -56,7 +56,8 @@ def main() -> None:
                          ("mipmap-xhdpi", 320), ("mipmap-xxhdpi", 480),
                          ("mipmap-xxxhdpi", 640)]:
         save(icon, ROOT / f"android/app/src/main/res/{folder}/launch_image.png", size)
-    full = Image.open(FULL).convert("RGB")
+    # Launch screen shows the text wordmark banner, not the logo image.
+    full = Image.open(ROOT.parent / "assets" / "banner.png").convert("RGB")
     launch = ROOT / "ios/Runner/Assets.xcassets/LaunchImage.imageset"
     for name, w in [("LaunchImage.png", 320), ("LaunchImage@2x.png", 640),
                     ("LaunchImage@3x.png", 960)]:

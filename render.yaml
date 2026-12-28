@@ -14,19 +14,19 @@ services:
     healthCheckPath: /api/health
     envVars:
       # Indic LID sidecar (localhost only, in-container). Set
-      # KNOV_LID_ENABLED=0 in the dashboard to disable instantly
+      # WISENTRY_LID_ENABLED=0 (legacy KNOV_LID_ENABLED=0 also works) in the dashboard to disable instantly
       # without a rebuild; language detection then falls back to
       # the deterministic detector.
-      - key: KNOV_LID_ENABLED
+      - key: KNOV_LID_ENABLED  # legacy name; app also accepts WISENTRY_LID_ENABLED
         value: "1"
-      - key: KNOV_LID_URL
+      - key: KNOV_LID_URL  # legacy name; app also accepts WISENTRY_LID_URL
         value: http://127.0.0.1:18080
       # AI key: set by the owner in the Render dashboard only.
       # It is never asked for in the browser. sync: false means
       # Render prompts for the value and never stores it in git.
       - key: NVIDIA_API_KEY
         sync: false
-      # Knov Voice (real-time voice mode): third-party voice
+      # WiseNtry Voice (real-time voice mode): third-party voice
       # provider key, server only. The browser receives only a
       # short-lived ephemeral token minted by /api/voice/session.
       - key: VOICE_API_KEY

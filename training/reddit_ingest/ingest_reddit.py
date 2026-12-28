@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Knov AI — Reddit ingestion via the OFFICIAL Reddit API only.
+"""WiseNtry AI — Reddit ingestion via the OFFICIAL Reddit API only.
 
 Rules baked into this script:
 - No scraping. Only https://oauth.reddit.com with OAuth2.
@@ -10,7 +10,7 @@ Rules baked into this script:
 - Without credentials, or without the explicit --fetch flag, this script
   makes ZERO network requests.
 - Output is quarantined raw records labelled
-  source="reddit_official_api_unreviewed". It is never merged into Knov
+  source="reddit_official_api_unreviewed". It is never merged into WiseNtry
   training data automatically.
 
 ToS / licence note (read before any use):
@@ -195,7 +195,7 @@ def to_sft_rows(records):
             continue
         rows.append({
             "messages": [
-                {"role": "system", "content": "You are Knov AI. Answer helpfully, in the user's language and script, with detail by default and honest uncertainty."},
+                {"role": "system", "content": "You are WiseNtry AI. Answer helpfully, in the user's language and script, with detail by default and honest uncertainty."},
                 {"role": "user", "content": f"Summarise this community post in your own words:\n\n{rec['title']}\n\n{rec['text']}"},
                 {"role": "assistant", "content": ""},  # filled by human/teacher review, never auto
             ],

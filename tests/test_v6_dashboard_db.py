@@ -1,4 +1,4 @@
-"""Knov v6 backend: auth, dashboard CRUD, memory, image generation.
+"""WiseNtry v6 backend: auth, dashboard CRUD, memory, image generation.
 
 Covers the API contract the UI builds against: cookie-session auth
 with CSRF header, chats/documents/memory/stats, auto-memory +
@@ -597,10 +597,10 @@ class TestSupabaseStore(V6Base):
         self.assertEqual(store.kind, "supabase")
         with self.assertRaises(DbError):
             store_from_env({"SUPABASE_URL": "https://proj.supabase.co"})
-        store = store_from_env({"KNOV_DB_PATH": ":memory:"})
+        store = store_from_env({"WISENTRY_DB_PATH": ":memory:"})
         self.assertEqual(store.kind, "sqlite")
         with self.assertRaises(DbError):
-            store_from_env({"KNOV_DB_PATH": "none"})
+            store_from_env({"WISENTRY_DB_PATH": "none"})
 
 
 class LiveServer:
@@ -657,7 +657,7 @@ class TestHandlerAuthCsrf(V6Base):
                          "password": "password1", "name": "A"})
             self.assertEqual(status, 201)
             cookie = headers.get("Set-Cookie")
-            self.assertIn("knov_session=", cookie)
+            self.assertIn("wisentry_session=", cookie)
             self.assertIn("HttpOnly", cookie)
             self.assertIn("SameSite=Lax", cookie)
             self.assertIn("Path=/", cookie)
@@ -681,7 +681,7 @@ class TestHandlerAuthCsrf(V6Base):
                 headers={"Cookie": session})
             self.assertEqual(status, 403)
 
-            csrf = {"Cookie": session, "X-Knov-Request": "1"}
+            csrf = {"Cookie": session, "X-WiseNtry-Request": "1"}
             status, _h, body = server.request(
                 "/api/chats", method="POST", payload={}, headers=csrf)
             self.assertEqual(status, 201)

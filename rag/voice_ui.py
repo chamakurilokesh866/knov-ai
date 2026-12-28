@@ -1,4 +1,4 @@
-"""Knov Voice UI snippet: full-screen conversational voice mode.
+"""WiseNtry Voice UI snippet: full-screen conversational voice mode.
 
 Injected before </body> like the image/task snippets. The client
 holds no API key and no provider/model names: it asks the server
@@ -54,9 +54,9 @@ VOICE_UI_SNIPPET = r"""
 #voice-end{background:#dc2626!important;border-color:#dc2626!important;font-weight:650}
 </style>
 <div id="voice-overlay" data-state="idle" role="dialog" aria-modal="true"
-     aria-label="Knov Voice" hidden>
+     aria-label="WiseNtry Voice" hidden>
   <div class="v-head">
-    <div class="v-title">Knov Voice</div>
+    <div class="v-title">WiseNtry Voice</div>
     <div class="v-sub">Talk naturally — interrupt anytime</div>
   </div>
   <div id="voice-orb-wrap" aria-hidden="true">
@@ -91,7 +91,7 @@ VOICE_UI_SNIPPET = r"""
   if (micBtn && !$v("voice-live-btn")) {
     const btn = document.createElement("button");
     btn.id = "voice-live-btn"; btn.type = "button"; btn.className = "icon-btn";
-    btn.title = "Knov Voice — talk live"; btn.setAttribute("aria-label", "Knov Voice");
+    btn.title = "WiseNtry Voice — talk live"; btn.setAttribute("aria-label", "WiseNtry Voice");
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("width", "19"); svg.setAttribute("height", "19");
     svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("fill", "none");
@@ -154,7 +154,7 @@ VOICE_UI_SNIPPET = r"""
 
   /* ---------- playback: 24 kHz PCM, jitter queue, flushable ---------- */
   const PLAY_WORKLET = `
-    class KnovPlay extends AudioWorkletProcessor {
+    class WiseNtryPlay extends AudioWorkletProcessor {
       constructor(){ super(); this.q=[]; this.off=0;
         this.port.onmessage=e=>{ const d=e.data;
           if(d.clear){ this.q=[]; this.off=0; }
@@ -168,13 +168,13 @@ VOICE_UI_SNIPPET = r"""
           if(this.off>=cur.length){ this.q.shift(); this.off=0; } }
         for(;i<out.length;i++) out[i]=0;
         return true; } }
-    registerProcessor("knov-play", KnovPlay);`;
+    registerProcessor("wisentry-play", WiseNtryPlay);`;
   const MIC_WORKLET = `
-    class KnovMic extends AudioWorkletProcessor {
+    class WiseNtryMic extends AudioWorkletProcessor {
       process(inputs){ const ch=inputs[0] && inputs[0][0];
         if(ch) this.port.postMessage(ch.slice(0));
         return true; } }
-    registerProcessor("knov-mic", KnovMic);`;
+    registerProcessor("wisentry-mic", WiseNtryMic);`;
 
   async function ensurePlayback() {
     if (S.playCtx) { await S.playCtx.resume(); return; }
@@ -184,7 +184,7 @@ VOICE_UI_SNIPPET = r"""
       const url = URL.createObjectURL(
         new Blob([PLAY_WORKLET], { type: "application/javascript" }));
       await S.playCtx.audioWorklet.addModule(url);
-      S.playNode = new AudioWorkletNode(S.playCtx, "knov-play");
+      S.playNode = new AudioWorkletNode(S.playCtx, "wisentry-play");
       S.playNode.connect(S.playCtx.destination);
     } catch (e) { S.playNode = null; /* buffer-source fallback */ }
     S.playHead = 0;
@@ -259,7 +259,7 @@ VOICE_UI_SNIPPET = r"""
       const url = URL.createObjectURL(
         new Blob([MIC_WORKLET], { type: "application/javascript" }));
       await S.micCtx.audioWorklet.addModule(url);
-      S.micNode = new AudioWorkletNode(S.micCtx, "knov-mic");
+      S.micNode = new AudioWorkletNode(S.micCtx, "wisentry-mic");
       S.micNode.port.onmessage = e => onChunk(e.data);
       S.micSource.connect(S.micNode);
     } catch (e) {
@@ -310,7 +310,7 @@ VOICE_UI_SNIPPET = r"""
       const res = await fetch("/api/research-sources", {
         method: "POST",
         headers: { "Content-Type": "application/json",
-                   "X-Knov-Request": "1" },
+                   "X-WiseNtry-Request": "1" },
         body: JSON.stringify({ question: String(args.query || "") }),
       });
       const data = await res.json();
@@ -339,7 +339,7 @@ VOICE_UI_SNIPPET = r"""
     const res = await fetch("/api/voice/session", {
       method: "POST",
       headers: { "Content-Type": "application/json",
-                 "X-Knov-Request": "1" },
+                 "X-WiseNtry-Request": "1" },
       body: JSON.stringify({ voice: S.voice, model: slot }),
     });
     const data = await res.json().catch(() => ({}));
@@ -525,9 +525,9 @@ VOICE_UI_SNIPPET = r"""
     if (e.key === "Escape" && overlay.classList.contains("open"))
       stopSession(true);
   });
-  window.__knovVoice = { open: openVoice, stop: () => stopSession(true) };
+  window.__wisentryVoice = { open: openVoice, stop: () => stopSession(true) };
   if (location.hash === "#voice" ||
-      window.__knovInitialHash === "#voice") openVoice();
+      window.__wisentryInitialHash === "#voice") openVoice();
 })();
 </script>
 """

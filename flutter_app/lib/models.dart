@@ -123,7 +123,7 @@ const modelModes = <ModelMode>[
   ModelMode('auto', 'Auto', 'Picks the right agent for each message'),
   ModelMode(
     'knov-1b',
-    'Knov-1B',
+    'WiseNtry-1B',
     'Documents, chat and world knowledge',
   ),
   ModelMode('codemind-1b', 'CodeMind-1B', 'Coding agent'),
@@ -135,7 +135,7 @@ const modelModes = <ModelMode>[
   ),
   ModelMode(
     'deepseek',
-    'DeepSeek (third-party)',
+    'Deep reasoning (third-party)',
     'External provider, deep reasoning',
   ),
 ];

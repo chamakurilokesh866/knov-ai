@@ -51,7 +51,7 @@ _MAX_RESPONSE_BYTES = 1_000_000
 # Wikimedia's User-Agent policy asks for a descriptive agent with a
 # way to contact the operator; a bare library default gets throttled.
 USER_AGENT = (
-    "KnovAI/1.0 (+https://github.com/chamakurilokesh866/knov-ai) "
+    "WiseNtryAI/1.0 (+https://github.com/chamakurilokesh866/knov-ai) "
     "Python-urllib"
 )
 

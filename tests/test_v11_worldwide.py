@@ -1,4 +1,4 @@
-"""Knov v11: worldwide/India-first, auto language, simple
+"""WiseNtry v11: worldwide/India-first, auto language, simple
 synthesis, minimal composer, image progress, black-image guard."""
 
 import base64

@@ -1,21 +1,21 @@
-"""Knov AI branding: model name/id, specialist agents, env, assets."""
+"""WiseNtry AI branding: model name/id, specialist agents, env, assets."""
 import os
 import unittest
 from pathlib import Path
 from unittest import mock
 
 from rag.model import MODEL_ID, MODEL_NAME
-from rag.router import KNOV_NAME, normalize_agent_mode, resolve_agent
+from rag.router import WISENTRY_NAME, normalize_agent_mode, resolve_agent
 from rag.web import validate_model
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
-class TestKnovBranding(unittest.TestCase):
+class TestWiseNtryBranding(unittest.TestCase):
     def test_model_branding(self):
-        self.assertEqual(MODEL_NAME, "Knov-1B")
+        self.assertEqual(MODEL_NAME, "WiseNtry-1B")
         self.assertEqual(MODEL_ID, "knov-1b")
-        self.assertEqual(KNOV_NAME, "Knov-1B")
+        self.assertEqual(WISENTRY_NAME, "WiseNtry-1B")
         self.assertEqual(normalize_agent_mode("knov-1b"), "knov-1b")
         self.assertEqual(validate_model({"model": "knov-1b"})[0], "knov-1b")
 
@@ -28,12 +28,12 @@ class TestKnovBranding(unittest.TestCase):
 
     def test_env_configures_own_model(self):
         from rag.answer import env_llm_config
-        env = {"KNOV_BASE_URL": "https://example.com/v1",
-               "KNOV_MODEL": "knov-1b"}
+        env = {"WISENTRY_BASE_URL": "https://example.com/v1",
+               "WISENTRY_MODEL": "knov-1b"}
         with mock.patch.dict(os.environ, env, clear=True):
             config = env_llm_config()
         self.assertIsNotNone(config)
-        self.assertEqual(config.provider, "knov")
+        self.assertEqual(config.provider, "wisentry")
         self.assertEqual(config.base_url, "https://example.com/v1")
 
     def test_logo_assets_exist(self):

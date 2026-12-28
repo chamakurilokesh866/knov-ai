@@ -2,7 +2,7 @@ import json, subprocess, sys, unittest
 from collections import Counter
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "training" / "data" / "knov_scratch"
+DATA = ROOT / "training" / "data" / "wisentry_scratch"
 
 def load(name):
     return [json.loads(l) for l in (DATA / name).read_text(encoding="utf-8").splitlines() if l.strip()]
@@ -15,10 +15,10 @@ _MISSING = [n for n in _REQUIRED if not (DATA / n).is_file()]
 
 @unittest.skipIf(
     _MISSING,
-    "knov_scratch dataset absent (local/unpublished, excluded "
+    "wisentry_scratch dataset absent (local/unpublished, excluded "
     f"from publish zip): missing {_MISSING} under {DATA}",
 )
-class KnovScratchSFT(unittest.TestCase):
+class WiseNtryScratchSFT(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.train = load("train.jsonl"); cls.held = load("eval_heldout.jsonl")
@@ -37,10 +37,10 @@ class KnovScratchSFT(unittest.TestCase):
         langs = Counter(r["language"] for r in self.train)
         for code in ("kok", "doi", "ar", "fr", "es", "ru", "it", "pt", "nl", "ja", "ko", "th", "vi", "id"):
             self.assertGreaterEqual(langs[code], 100, code)
-    def test_honest_source_and_knov_system(self):
+    def test_honest_source_and_wisentry_system(self):
         for r in self.train + self.held:
             self.assertEqual(r["source"], "templated_authored_seed")
-            self.assertIn("Knov", r["messages"][0]["content"])
+            self.assertTrue(any(n in r["messages"][0]["content"] for n in ("WiseNtry", "Knov")))  # historical dataset identity
             roles = [m["role"] for m in r["messages"]]
             self.assertEqual(roles[0], "system")
             self.assertEqual(roles[-1], "assistant")
@@ -83,7 +83,7 @@ class KnovScratchSFT(unittest.TestCase):
         self.assertEqual(m["sha256_train"], hashlib.sha256((DATA/"train.jsonl").read_bytes()).hexdigest())
         self.assertEqual(m["sha256_eval"], hashlib.sha256((DATA/"eval_heldout.jsonl").read_bytes()).hexdigest())
     def test_validator_passes(self):
-        p = subprocess.run([sys.executable, str(ROOT/"training"/"scratch_sft"/"validate_knov_scratch_sft.py")],
+        p = subprocess.run([sys.executable, str(ROOT/"training"/"scratch_sft"/"validate_wisentry_scratch_sft.py")],
                            capture_output=True, text=True)
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         self.assertTrue(json.loads(p.stdout)["ok"])

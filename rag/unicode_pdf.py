@@ -349,8 +349,8 @@ def make_unicode_pdf(title: str, body: str, *, footer: str = "",
     pages_id = add(b"<< /Type /Pages /Kids [%s] /Count %d >>"
                    % (kids, len(page_ids)))
     assert pages_id == pages_id_placeholder
-    info_id = add(b"<< /Title <%s> /Producer (Knov AI) >>"
-                  % (title or "Knov document").encode("utf-16-be").hex()
+    info_id = add(b"<< /Title <%s> /Producer (WiseNtry AI) >>"
+                  % (title or "WiseNtry document").encode("utf-16-be").hex()
                   .upper().encode())
     catalog_id = add(b"<< /Type /Catalog /Pages %d 0 R >>" % pages_id)
 

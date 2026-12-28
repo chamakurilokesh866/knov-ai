@@ -1,6 +1,6 @@
 """Data-quality guards for the shipped corpus, datasets and eval set.
 
-These tests keep the expanded Knov-1B training data honest and
+These tests keep the expanded WiseNtry-1B training data honest and
 usable: no empty or duplicated documents, QA answers grounded in
 their hinted source, a valid labelled eval set, and a model
 artefact whose counts match the data it was trained on.

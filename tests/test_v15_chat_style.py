@@ -9,7 +9,7 @@ class TestV15ChatStyle(unittest.TestCase):
     def test_layout_patterns(self):
         for marker in ("v15 ChatGPT-style", "chat-group-label",
                        "Previous 7 days", "userMsgEl", "Edit and resend",
-                       "streaming", "knov-cursor", "max-width:768px",
+                       "streaming", "wisentry-cursor", "max-width:768px",
                        "border-radius:26px"):
             self.assertIn(marker, INDEX_HTML)
 
@@ -18,8 +18,8 @@ class TestV15ChatStyle(unittest.TestCase):
                        "task-check", "blockquote", '"del"'):
             self.assertIn(marker, INDEX_HTML)
 
-    def test_knov_branding_preserved_no_chatgpt_copy(self):
-        self.assertIn("Knov", INDEX_HTML)
+    def test_wisentry_branding_preserved_no_chatgpt_copy(self):
+        self.assertIn("WiseNtry", INDEX_HTML)
         # Only pre-existing honest labelling may mention ChatGPT.
         self.assertNotIn("ChatGPT-style", INDEX_HTML.split("</style>")[1])
 

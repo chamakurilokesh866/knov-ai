@@ -1,6 +1,6 @@
 import json, pathlib, re, unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1] / "training" / "drafts"
-EXPECTED = {"qwen35_2b_chat_sft","qwen_coder_codemind","bge_m3_embeddings","donut_ocr","trocr","indictrans2","whisper","smolvlm_qwenvl","sdxl_visionmind_lora","muse_glimmer_teacher","whisper_large_turbo","kokoro_voice","flux_schnell_lora","ocr_benchmark_models"}
+EXPECTED = {"qwen35_2b_chat_sft","qwen_coder_codemind","bge_m3_embeddings","donut_ocr","trocr","indictrans2","whisper","smolvlm_qwenvl","sdxl_visionmind_lora","muse_glimmer_teacher","whisper_large_turbo","kokoro_voice","flux_schnell_lora","ocr_benchmark_models","sarvam_teacher"}
 class DraftNotebooks(unittest.TestCase):
     def test_all_drafts_valid_and_safe(self):
         files = {p.stem for p in ROOT.glob("*.ipynb")}

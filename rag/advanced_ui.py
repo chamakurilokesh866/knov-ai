@@ -1,4 +1,4 @@
-"""Knov Advanced dashboard snippet: workflows, memory, safety,
+"""WiseNtry Advanced dashboard snippet: workflows, memory, safety,
 translation, offline, WhatsApp and eval — one panel, real API calls.
 Injected before </body> like the other snippets. SVG only, no emoji.
 """
@@ -26,15 +26,15 @@ background:#14141f;color:#f2f0fa;border:1px solid rgba(160,150,220,.25);padding:
 #adv-close{float:right;border:0;background:rgba(255,255,255,.08);color:#f2f0fa;
 width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px}
 </style>
-<button id="adv-btn" type="button" aria-label="Knov Advanced" title="Knov Advanced">
+<button id="adv-btn" type="button" aria-label="WiseNtry Advanced" title="WiseNtry Advanced">
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
 stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="6" r="2.4"/>
 <circle cx="19" cy="6" r="2.4"/><circle cx="12" cy="18" r="2.4"/>
 <path d="M7.2 7.2 10.4 15.8M16.8 7.2 13.6 15.8M7.4 6h9.2"/></svg></button>
-<div id="adv-panel" role="dialog" aria-modal="true" aria-label="Knov Advanced" hidden>
+<div id="adv-panel" role="dialog" aria-modal="true" aria-label="WiseNtry Advanced" hidden>
 <div id="adv-card">
 <button id="adv-close" type="button" aria-label="Close">×</button>
-<h2>Knov Advanced</h2>
+<h2>WiseNtry Advanced</h2>
 <div class="adv-sub">Agent workflows · memory · computer-use safety ·
 live translation · offline mini · WhatsApp · eval dashboard</div>
 <div class="adv-grid" id="adv-grid"></div>
@@ -60,7 +60,7 @@ function load(){
    item.appendChild(el('span',null,f.detail));grid.appendChild(item);});
  }).catch(function(){});
  fetch('/api/advanced/eval/run',{method:'POST',
-  headers:{'Content-Type':'application/json','X-Knov-Request':'1'},body:'{}'})
+  headers:{'Content-Type':'application/json','X-WiseNtry-Request':'1'},body:'{}'})
  .then(function(r){return r.json();}).then(function(d){
   var pct=Math.round((d.rate||0)*100);
   var cats=Object.keys(d.by_category||{}).map(function(k){

@@ -1,5 +1,5 @@
 ---
-title: Knov-1B
+title: WiseNtry-1B
 emoji: 🧠
 colorFrom: teal
 colorTo: indigo
@@ -10,9 +10,9 @@ pinned: false
 license: apache-2.0
 ---
 
-# Knov-1B Space
+# WiseNtry-1B Space
 
-Gradio chat UI + OpenAI-compatible serving endpoint for Knov-1B
+Gradio chat UI + OpenAI-compatible serving endpoint for WiseNtry-1B
 (Qwen/Qwen2.5-1.5B-Instruct, QLoRA fine-tuned on 28,150 examples).
 
 **ZeroGPU:** this Space uses the Gradio SDK (not Docker) so it can run

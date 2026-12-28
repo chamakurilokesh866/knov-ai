@@ -47,7 +47,7 @@ from .tools import TOOLS, ToolError, route_prompt, run_tool
 TASK_TTL_SECONDS = 30 * 60
 MAX_TASKS = 200
 
-# Tesseract language codes for every Knov language (browser OCR +
+# Tesseract language codes for every WiseNtry language (browser OCR +
 # optional server tesseract).  Order: user language first at use.
 TESSERACT_LANGS = {
     "en": "eng", "de": "deu", "hi": "hin", "mr": "mar", "sa": "san",
@@ -603,7 +603,7 @@ def server_tesseract_langs() -> list[str]:
 
 
 def ocr_lang_choice(language: str, installed: list[str]) -> str:
-    """Tesseract -l value for a Knov language.
+    """Tesseract -l value for a WiseNtry language.
 
     Indic scripts run single-language: adding eng measurably hurts
     (Telugu letters 90.3% tel-only vs 80.5% tel+eng on 29 scanned
@@ -698,7 +698,7 @@ def _prepend_caption_page(task: Task, result: dict) -> dict:
         from pypdf import PdfReader, PdfWriter
 
         from .unicode_pdf import make_unicode_pdf
-        title = str(task.params.get("title") or "Knov PDF")[:200]
+        title = str(task.params.get("title") or "WiseNtry PDF")[:200]
         caption = make_unicode_pdf(title, task.text.strip())
         writer = PdfWriter()
         for page in PdfReader(io.BytesIO(caption)).pages:
@@ -726,7 +726,7 @@ def _execute_ocr(task: Task) -> dict:
     from .uploads import clean_ocr_text
 
     text = task.ocr_text.strip()
-    method = "browser Tesseract.js OCR (all Knov languages) + " \
+    method = "browser Tesseract.js OCR (all WiseNtry languages) + " \
              "server cleaning/field extraction"
     if not text and task.files:
         text = _server_ocr(task.files, task.language)
@@ -750,7 +750,7 @@ def _execute_ocr(task: Task) -> dict:
         "method": method,
         "warnings": [],
         "file": {
-            "filename": "knov-ocr-text.pdf",
+            "filename": "wisentry-ocr-text.pdf",
             "mime": "application/pdf", "size": len(pdf),
             "content_base64": base64.b64encode(pdf).decode("ascii"),
         },

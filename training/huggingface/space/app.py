@@ -1,6 +1,6 @@
-"""Knov-1B Hugging Face Space: ZeroGPU Gradio UI + OpenAI API.
+"""WiseNtry-1B Hugging Face Space: ZeroGPU Gradio UI + OpenAI API.
 
-Serves the merged Knov-1B checkpoint (Qwen2.5-1.5B-Instruct QLoRA
+Serves the merged WiseNtry-1B checkpoint (Qwen2.5-1.5B-Instruct QLoRA
 fine-tune) as a Gradio SDK Space so it can run on free ZeroGPU:
 
   /                       Gradio chat UI (ZeroGPU via the Gradio queue)
@@ -25,10 +25,10 @@ Environment (set as Space secrets/variables, never in code):
   SPACE_API_KEY  optional bearer key; when set, API requests must send it
   MAX_NEW_TOKENS default generation cap (default 512)
 
-Point Knov AI at this Space from Render:
-  KNOV_BASE_URL=https://<user>-knov-1b.hf.space/v1
-  KNOV_MODEL=knov-1b
-  KNOV_API_KEY=<same value as SPACE_API_KEY, if set>
+Point WiseNtry AI at this Space from Render:
+  WISENTRY_BASE_URL=https://<user>-knov-1b.hf.space/v1
+  WISENTRY_MODEL=knov-1b
+  WISENTRY_API_KEY=<same value as SPACE_API_KEY, if set>
 """
 
 from __future__ import annotations
@@ -72,7 +72,7 @@ SERVED_MODEL_NAME = os.environ.get("SERVED_MODEL_NAME", "knov-1b").strip()
 SPACE_API_KEY = os.environ.get("SPACE_API_KEY", "").strip()
 DEFAULT_MAX_NEW_TOKENS = int(os.environ.get("MAX_NEW_TOKENS", "512"))
 
-app = FastAPI(title="Knov-1B", version="2.0.0")
+app = FastAPI(title="WiseNtry-1B", version="2.0.0")
 
 _lock = threading.Lock()
 _model = None
@@ -198,7 +198,7 @@ def list_models(authorization: Optional[str] = Header(default=None)) -> dict:
         "data": [{
             "id": SERVED_MODEL_NAME,
             "object": "model",
-            "owned_by": "knov",
+            "owned_by": "wisentry",
         }],
     }
 
@@ -294,15 +294,15 @@ def _gradio_respond(message: str, history: list,
 
 
 def _build_demo():
-    with gr.Blocks(title="Knov-1B") as demo:
+    with gr.Blocks(title="WiseNtry-1B") as demo:
         gr.Markdown(
-            "# Knov-1B\n"
+            "# WiseNtry-1B\n"
             "Qwen2.5-1.5B-Instruct QLoRA fine-tune (28,150 examples), "
             "served on ZeroGPU. OpenAI-compatible API at "
             "`/v1/chat/completions`."
         )
-        chatbot = gr.Chatbot(type="messages", label="Knov-1B")
-        msg = gr.Textbox(label="Message", placeholder="Ask Knov-1B…")
+        chatbot = gr.Chatbot(type="messages", label="WiseNtry-1B")
+        msg = gr.Textbox(label="Message", placeholder="Ask WiseNtry-1B…")
         with gr.Row():
             temperature = gr.Slider(0.0, 1.0, value=0.2, step=0.05,
                                     label="Temperature")
@@ -345,7 +345,7 @@ def _attach_api_routes(gradio_app) -> None:
 
 if __name__ == "__main__":
     if gr is None:  # pragma: no cover - gradio is a Space requirement
-        raise RuntimeError("gradio is required to run the Knov-1B Space")
+        raise RuntimeError("gradio is required to run the WiseNtry-1B Space")
     demo = _build_demo()
     # The queue is required for ZeroGPU allocation (@spaces.GPU above).
     demo.queue(default_concurrency_limit=1)

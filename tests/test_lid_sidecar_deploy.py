@@ -38,7 +38,7 @@ class DockerfileTests(unittest.TestCase):
         self.assertEqual(self.docker.count("sha256sum -c -"), 2)
 
     def test_localhost_only_and_env(self):
-        self.assertIn("ENV KNOV_LID_URL=http://127.0.0.1:18080",
+        self.assertIn("KNOV_LID_URL=http://127.0.0.1:18080",  # legacy image env; WISENTRY_* also accepted
                       self.docker)
         self.assertIn("--host 127.0.0.1", self.start)
         self.assertNotIn("--host 0.0.0.0 --port \"$LID_PORT\"",
@@ -50,7 +50,7 @@ class DockerfileTests(unittest.TestCase):
         self.assertIn("runtime: docker", self.render)
         self.assertIn("dockerfilePath: ./Dockerfile", self.render)
         self.assertIn("value: http://127.0.0.1:18080", self.render)
-        self.assertIn("key: KNOV_LID_ENABLED", self.render)
+        self.assertIn("key: KNOV_LID_ENABLED", self.render)  # live dashboard name kept
 
     def test_start_script_syntax(self):
         subprocess.run(["sh", "-n", os.path.join(ROOT, "deploy",
@@ -64,7 +64,8 @@ class EntrypointBehaviourTests(unittest.TestCase):
         marker = os.path.join(tmp, "lid-args.txt")
         app_env = os.path.join(tmp, "app-env.txt")
         env = dict(os.environ)
-        env.pop("KNOV_LID_URL", None)
+        env.pop("WISENTRY_LID_URL", None); env.pop("KNOV_LID_URL", None)
+        env.pop("WISENTRY_LID_ENABLED", None); env.pop("KNOV_LID_ENABLED", None)
         if stub_lid:
             lid = os.path.join(tmp, "llama-server")
             with open(lid, "w", encoding="utf-8") as fh:
@@ -76,9 +77,9 @@ class EntrypointBehaviourTests(unittest.TestCase):
             os.chmod(lid, 0o755)
             model = os.path.join(tmp, "model.gguf")
             open(model, "wb").write(b"GGUF")
-            env.update(KNOV_LID_BIN=lid, KNOV_LID_MODEL=model)
-        env["KNOV_APP_CMD"] = (
-            f"sleep 1; echo \"url=$KNOV_LID_URL\" > {app_env}; exit 7")
+            env.update(WISENTRY_LID_BIN=lid, WISENTRY_LID_MODEL=model)
+        env["WISENTRY_APP_CMD"] = (
+            f"sleep 1; echo \"url=$WISENTRY_LID_URL\" > {app_env}; exit 7")
         env.update(env_extra)
         proc = subprocess.run(
             ["sh", os.path.join(ROOT, "deploy", "start.sh")],
@@ -98,6 +99,14 @@ class EntrypointBehaviourTests(unittest.TestCase):
 
     def test_disabled_clears_url_and_skips_sidecar(self):
         proc, marker, app = self.run_entrypoint(
+            {"WISENTRY_LID_ENABLED": "0",
+             "WISENTRY_LID_URL": "http://127.0.0.1:18080"})
+        self.assertEqual(proc.returncode, 7)
+        self.assertEqual(marker, "")
+        self.assertIn("url=\n", app)
+
+    def test_legacy_knov_env_still_disables(self):
+        proc, marker, app = self.run_entrypoint(
             {"KNOV_LID_ENABLED": "0",
              "KNOV_LID_URL": "http://127.0.0.1:18080"})
         self.assertEqual(proc.returncode, 7)
@@ -106,7 +115,7 @@ class EntrypointBehaviourTests(unittest.TestCase):
 
     def test_missing_sidecar_still_runs_app(self):
         proc, marker, app = self.run_entrypoint(
-            {"KNOV_LID_BIN": "/nonexistent/llama-server"},
+            {"WISENTRY_LID_BIN": "/nonexistent/llama-server"},
             stub_lid=False)
         self.assertEqual(proc.returncode, 7)
         self.assertIn("url=\n", app)

@@ -1,4 +1,4 @@
-# Knov AI — Reddit Official API Ingestion
+# WiseNtry AI — Reddit Official API Ingestion
 
 Ingests Reddit posts **only** through the official Reddit API
 (`oauth.reddit.com`). **No scraping, no HTML parsing, no unofficial
@@ -46,6 +46,6 @@ Output: `training/data/reddit_quarantine/posts.jsonl` (quarantine only).
 - Drops posts matching a conservative toxic-term blocklist.
 - Author usernames are **never stored**.
 - Every record is labelled `source: "reddit_official_api_unreviewed"` with
-  `licence_review: "pending"`. Nothing is merged into Knov training data
+  `licence_review: "pending"`. Nothing is merged into WiseNtry training data
   automatically; reviewed conversion uses the separate label
   `reddit_official_api_reviewed` and still needs human-written answers.

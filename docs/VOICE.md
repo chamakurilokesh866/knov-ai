@@ -1,8 +1,8 @@
-# Knov Voice
+# WiseNtry Voice
 
 Real-time, full-duplex conversational voice mode (orb UI,
 barge-in, live transcript, tool calling) powered by an external
-third-party voice provider. Knov text answers stay Knov.
+third-party voice provider. WiseNtry text answers stay WiseNtry.
 
 ## Enable
 
@@ -15,14 +15,14 @@ in the browser or chat:
 
 Without the key, `/api/health` reports `voice_live: false` and
 `POST /api/voice/session` returns 503 with setup guidance; the
-rest of Knov is unaffected.
+rest of WiseNtry is unaffected.
 
 ## How it works
 
 1. Browser asks `POST /api/voice/session` (CSRF header,
    rate-limited 10/min/IP, voice + model slot validated).
 2. Server mints a short-lived ephemeral token locked to the
-   model slot, AUDIO responses, chosen voice and Knov system
+   model slot, AUDIO responses, chosen voice and WiseNtry system
    instruction; returns token + encoded WebSocket URL/setup.
 3. Browser streams 16 kHz mono PCM mic audio (echo cancellation,
    noise suppression, auto gain, ~32 ms chunks) and plays back

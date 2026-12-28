@@ -19,50 +19,48 @@ import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'models.dart';
 
-const defaultBackend = String.fromEnvironment(
-  'KNOV_BACKEND',
-  defaultValue: 'https://knov-ai-h4cm.onrender.com',
-);
+// Backend host is unchanged until the external Render rename:
+// the live service still answers on the documind-ai-h4cm subdomain.
+// WISENTRY_BACKEND wins; legacy KNOV_BACKEND is still accepted.
+const _wisentryBackend = String.fromEnvironment('WISENTRY_BACKEND');
+const _legacyBackend = String.fromEnvironment('KNOV_BACKEND');
+const defaultBackend = _wisentryBackend != ''
+    ? _wisentryBackend
+    : _legacyBackend != ''
+    ? _legacyBackend
+    : 'https://documind-ai-h4cm.onrender.com';
 
-/// Real Knov icon mark (cropped from assets/knov-logo.png by
-/// tool/generate_icons.py).
-class KnovLogo extends StatelessWidget {
-  const KnovLogo({super.key, this.size = 32});
+/// Text wordmark: Wise (blue) + Ntry (teal) + AI. The supplied logo
+/// image is used only for the app icon / favicon, not in product UI.
+class WiseNtryLogo extends StatelessWidget {
+  const WiseNtryLogo({super.key, this.size = 32});
   final double size;
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(size * 0.22),
-    child: Image.asset(
-      'assets/knov-icon.png',
-      width: size,
-      height: size,
-      fit: BoxFit.contain,
-      semanticLabel: 'Knov AI logo',
-    ),
-  );
+  Widget build(BuildContext context) => WiseNtryWordmark(width: size * 4.2);
 }
 
-/// Full Knov lockup on a white card so it reads in dark mode too.
-class KnovWordmark extends StatelessWidget {
-  const KnovWordmark({super.key, this.width = 260});
+/// Text wordmark: Wise (blue) + Ntry (teal) + AI.
+class WiseNtryWordmark extends StatelessWidget {
+  const WiseNtryWordmark({super.key, this.width = 260});
   final double width;
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
-    ),
-    child: Image.asset(
-      'assets/knov-logo.png',
-      width: width,
-      fit: BoxFit.contain,
-      semanticLabel: 'Knov AI',
-    ),
-  );
+  Widget build(BuildContext context) {
+    final fs = width / 6.2;
+    final base = TextStyle(fontSize: fs, fontWeight: FontWeight.w800, height: 1.05);
+    return Semantics(
+      label: 'WiseNtry AI',
+      child: RichText(
+        text: TextSpan(style: base, children: const [
+          TextSpan(text: 'Wise', style: TextStyle(color: Color(0xFF0759F5))),
+          TextSpan(text: 'Ntry', style: TextStyle(color: Color(0xFF0D9488))),
+          TextSpan(text: ' AI'),
+        ]),
+      ),
+    );
+  }
 }
 
-void main() => runApp(const KnovApp());
+void main() => runApp(const WiseNtryApp());
 
 ThemeData _theme(Brightness b) {
   final scheme = ColorScheme.fromSeed(
@@ -99,13 +97,13 @@ ThemeData _theme(Brightness b) {
   );
 }
 
-class KnovApp extends StatefulWidget {
-  const KnovApp({super.key});
+class WiseNtryApp extends StatefulWidget {
+  const WiseNtryApp({super.key});
   @override
-  State<KnovApp> createState() => _KnovAppState();
+  State<WiseNtryApp> createState() => _WiseNtryAppState();
 }
 
-class _KnovAppState extends State<KnovApp> {
+class _WiseNtryAppState extends State<WiseNtryApp> {
   ThemeMode _mode = ThemeMode.system;
   @override
   void initState() {
@@ -130,7 +128,7 @@ class _KnovAppState extends State<KnovApp> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Knov AI',
+    title: 'WiseNtry AI',
     debugShowCheckedModeBanner: false,
     theme: _theme(Brightness.light),
     darkTheme: _theme(Brightness.dark),
@@ -150,7 +148,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final _api = KnovApi(defaultBackend);
+  final _api = WiseNtryApi(defaultBackend);
   final _input = TextEditingController();
   final _scroll = ScrollController();
   List<Chat> _chats = [];
@@ -180,6 +178,10 @@ class _HomePageState extends State<HomePage> {
   Future<void> _load() async {
     final p = await SharedPreferences.getInstance();
     _api.baseUrl = p.getString('backend') ?? defaultBackend;
+    // Migrate the dead pre-rename default host if it was saved.
+    if (_api.baseUrl == 'https://knov-ai-h4cm.onrender.com') {
+      _api.baseUrl = defaultBackend;
+    }
     _model = p.getString('model') ?? 'auto';
     _language = p.getString('language') ?? 'auto';
     _glass = p.getBool('liquid_glass') ?? _glass;
@@ -220,7 +222,7 @@ class _HomePageState extends State<HomePage> {
     });
     try {
       final h = await _api.health();
-      _healthInfo = '${h['model'] ?? 'Knov'} · ${h['version'] ?? ''}';
+      _healthInfo = '${h['model'] ?? 'WiseNtry'} · ${h['version'] ?? ''}';
       _waking = false;
     } catch (e) {
       _waking = false;
@@ -335,7 +337,7 @@ class _HomePageState extends State<HomePage> {
         _applyDone(reply, body);
       } catch (e2) {
         reply.text =
-            'I could not reach the Knov server. It may be waking up '
+            'I could not reach the WiseNtry server. It may be waking up '
             '(free hosting sleeps). Please try again in a moment.\n\n$e2';
       }
     }
@@ -439,11 +441,11 @@ class _HomePageState extends State<HomePage> {
             : null,
         title: Row(
           children: [
-            const KnovLogo(size: 32),
+            const WiseNtryLogo(size: 32),
             const SizedBox(width: 10),
             const Flexible(
               child: Text(
-                'Knov AI',
+                'WiseNtry AI',
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
@@ -529,10 +531,10 @@ class _HomePageState extends State<HomePage> {
           padding: EdgeInsets.symmetric(vertical: 8),
           child: Row(
             children: [
-              KnovLogo(size: 40),
+              WiseNtryLogo(size: 40),
               SizedBox(width: 10),
               Text(
-                'Knov AI',
+                'WiseNtry AI',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
               ),
             ],
@@ -699,10 +701,10 @@ class _HomePageState extends State<HomePage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const KnovWordmark(width: 260),
+            const WiseNtryWordmark(width: 260),
             const SizedBox(height: 12),
             Text(
-              'Namaste! Ask Knov anything.',
+              'Namaste! Ask WiseNtry anything.',
               style: Theme.of(context).textTheme.headlineSmall,
               textAlign: TextAlign.center,
             ),
@@ -845,7 +847,7 @@ class _HomePageState extends State<HomePage> {
                           iconSize: 18,
                           icon: const Icon(Icons.share_outlined),
                           onPressed: () => SharePlus.instance.share(
-                            ShareParams(text: m.text, subject: 'Knov AI'),
+                            ShareParams(text: m.text, subject: 'WiseNtry AI'),
                           ),
                         ),
                       ],
@@ -1058,7 +1060,7 @@ class _HomePageState extends State<HomePage> {
             leading: Icon(Icons.info_outline),
             title: Text('AI guidance, not official data'),
             subtitle: Text(
-              'Predictions and scholarship lists are generated by Knov '
+              'Predictions and scholarship lists are generated by WiseNtry '
               'AI from general knowledge. Always verify cut-offs, dates and '
               'eligibility on the official counselling / scholarship '
               'websites before applying.',
@@ -1180,10 +1182,10 @@ class _HomePageState extends State<HomePage> {
             padding: EdgeInsets.all(16),
             child: Column(
               children: [
-                KnovWordmark(width: 240),
+                WiseNtryWordmark(width: 240),
                 SizedBox(height: 8),
                 Text(
-                  'Knov AI — documents, coding, images and research '
+                  'WiseNtry AI — documents, coding, images and research '
                   'in Indian languages, English and German.',
                   textAlign: TextAlign.center,
                 ),
@@ -1328,7 +1330,7 @@ class _HomePageState extends State<HomePage> {
             leading: Icon(Icons.lock_outline),
             title: Text('No API keys in this app'),
             subtitle: Text(
-              'All AI keys stay on the Knov server. Chat history is '
+              'All AI keys stay on the WiseNtry server. Chat history is '
               'stored only on this device.',
             ),
           ),
@@ -1399,7 +1401,7 @@ class ImageViewerPage extends StatelessWidget {
                     files: [
                       XFile.fromData(
                         Uint8List.fromList(bytes),
-                        name: 'knov-image.png',
+                        name: 'wisentry-image.png',
                         mimeType: 'image/png',
                       ),
                     ],

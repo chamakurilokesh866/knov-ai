@@ -1,4 +1,4 @@
-"""Knov v12.1: model audit, registries, own-models-first,
+"""WiseNtry v12.1: model audit, registries, own-models-first,
 training dashboard, master prompt spec."""
 import json
 import os
@@ -30,7 +30,7 @@ class TestV121ModelAudit(unittest.TestCase):
         self.assertEqual(vis["training"]["eval"]["clipscore_lora"], 0.3354)
         self.assertEqual(
             [p["provider"] for p in reg["provider_priority"]],
-            ["knov", "llm", "nvidia", "openai", "deepseek-hf", "gpt-oss-hf"])
+            ["wisentry", "llm", "nvidia", "openai", "deepseek-hf", "gpt-oss-hf"])
 
     def test_dataset_registry(self):
         data = json.loads((ROOT / "training" / "dataset_registry.json")
@@ -54,23 +54,23 @@ class TestV121ModelAudit(unittest.TestCase):
         self.assertIn("never train on evaluation data", ev)
 
     def test_own_model_provider_priority(self):
-        env = {"KNOV_BASE_URL": "https://models.example.com/v1",
+        env = {"WISENTRY_BASE_URL": "https://models.example.com/v1",
                "NVIDIA_API_KEY": "nv-key", "OPENAI_API_KEY": "oa-key"}
         with mock.patch.dict(os.environ, env, clear=True):
             config = env_llm_config()
             status = ai_status()
-        self.assertEqual(config.provider, "knov")
+        self.assertEqual(config.provider, "wisentry")
         self.assertEqual(config.model, "knov-1b")
         self.assertTrue(status["own_model"])
-        self.assertEqual(status["ai_provider"], "knov")
+        self.assertEqual(status["ai_provider"], "wisentry")
         # Local Ollama: no key needed.
         with mock.patch.dict(os.environ,
-                             {"KNOV_BASE_URL":
+                             {"WISENTRY_BASE_URL":
                               "http://localhost:11434/v1"}, clear=True):
-            self.assertEqual(env_llm_config().provider, "knov")
-        # Stray KNOV key alone must not hijack external fallback.
+            self.assertEqual(env_llm_config().provider, "wisentry")
+        # Stray WISENTRY key alone must not hijack external fallback.
         with mock.patch.dict(os.environ,
-                             {"KNOV_API_KEY": "k",
+                             {"WISENTRY_API_KEY": "k",
                               "NVIDIA_API_KEY": "nv"}, clear=True):
             self.assertEqual(env_llm_config().provider, "nvidia")
         # Generic own-hosted LLM_* beats external too.
@@ -101,7 +101,7 @@ class TestV121ModelAudit(unittest.TestCase):
         self.assertTrue(features["own_models_first"])
         summary = features["model_registry"]
         self.assertFalse(summary["live_telemetry"])
-        self.assertEqual(summary["provider_priority"][0], "knov")
+        self.assertEqual(summary["provider_priority"][0], "wisentry")
         ids = {m["id"] for m in summary["models"]}
         self.assertIn("knov-1b", ids)
         self.assertIn("visionmind-1b", ids)

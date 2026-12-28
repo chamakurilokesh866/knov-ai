@@ -20,7 +20,7 @@ class RedditIngest(unittest.TestCase):
 
     def test_check_config_leaks_no_secret(self):
         env = {"REDDIT_CLIENT_ID": "cid", "REDDIT_CLIENT_SECRET": "s3cr3t-value",
-               "REDDIT_USER_AGENT": "knov-test/0.1"}
+               "REDDIT_USER_AGENT": "wisentry-test/0.1"}
         status = ing.config_status(env)
         self.assertTrue(status["credentials_present"])
         self.assertNotIn("s3cr3t-value", json.dumps(status))
@@ -55,7 +55,7 @@ class RedditIngest(unittest.TestCase):
                                                {"data": dict(GOOD, id="x", over_18=True)}]}})
         config, missing = ing.load_config(
             {"REDDIT_CLIENT_ID": "c", "REDDIT_CLIENT_SECRET": "s",
-             "REDDIT_USER_AGENT": "knov-test/0.1"})
+             "REDDIT_USER_AGENT": "wisentry-test/0.1"})
         self.assertEqual(missing, [])
         records, stats = ing.fetch_posts(config, ["learnpython"], 25, opener=opener)
         self.assertEqual((stats["fetched"], stats["kept"], stats["filtered"]), (2, 1, 1))
@@ -65,7 +65,7 @@ class RedditIngest(unittest.TestCase):
     def test_sft_conversion_separate_label(self):
         rows = ing.to_sft_rows([ing.clean_record(dict(GOOD))])
         self.assertEqual(rows[0]["source"], "reddit_official_api_reviewed")
-        self.assertIn("Knov", rows[0]["messages"][0]["content"])
+        self.assertIn("WiseNtry", rows[0]["messages"][0]["content"])
 
 if __name__ == "__main__":
     unittest.main()

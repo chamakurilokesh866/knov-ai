@@ -1,4 +1,4 @@
-"""Knov v4.1: NVIDIA provider payload/URL fixes + diagnostics.
+"""WiseNtry v4.1: NVIDIA provider payload/URL fixes + diagnostics.
 
 Live v4 showed last_ai_error="provider_error" with a valid model id.
 Root-cause candidates fixed here: base URL without /v1 produced a
@@ -137,7 +137,7 @@ class TestPayloadAndHeaders(V41Base):
                          "nvidia/nemotron-3.5-lightning-30b-a3b")
         headers = {k.lower(): v for k, v in seen["headers"].items()}
         self.assertEqual(headers["accept"], "application/json")
-        self.assertEqual(headers["user-agent"], "Knov-AI/4.1")
+        self.assertEqual(headers["user-agent"], "WiseNtry-AI/4.1")
         self.assertEqual(headers["content-type"], "application/json")
         self.assertNotIn(SECRET, json.dumps(body))
 

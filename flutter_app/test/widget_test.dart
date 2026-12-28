@@ -75,9 +75,9 @@ void main() {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const KnovApp());
+    await tester.pumpWidget(const WiseNtryApp());
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Knov AI'), findsWidgets);
+    expect(find.text('WiseNtry AI'), findsWidgets);
     expect(find.text('Model'), findsOneWidget);
     expect(find.text('Reply language'), findsOneWidget);
     expect(find.byIcon(Icons.send), findsOneWidget);
@@ -89,7 +89,7 @@ void main() {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const KnovApp());
+    await tester.pumpWidget(const WiseNtryApp());
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Student Hub'), findsOneWidget);
     expect(find.text('New chat'), findsWidgets);

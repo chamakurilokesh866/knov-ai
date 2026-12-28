@@ -3,10 +3,10 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-/// Client for the real Knov AI HTTP API (see rag/web.py).
+/// Client for the real WiseNtry AI HTTP API (see rag/web.py).
 /// No API keys live in the app: the server holds every key.
-class KnovApi {
-  KnovApi(this.baseUrl, {http.Client? client})
+class WiseNtryApi {
+  WiseNtryApi(this.baseUrl, {http.Client? client})
     : _client = client ?? http.Client();
 
   String baseUrl;

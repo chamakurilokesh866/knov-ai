@@ -1,4 +1,4 @@
-"""Knov model registry (v12.1): own models first.
+"""WiseNtry model registry (v12.1): own models first.
 
 Static, honest snapshot loaded from ``training/model_registry.json``
 when present (repo checkout / Render deploy includes it), with a
@@ -16,13 +16,13 @@ _FALLBACK = {
     "schema_version": 1,
     "updated": "2026-12-15",
     "provider_priority": [
-        {"rank": 1, "provider": "knov"},
+        {"rank": 1, "provider": "wisentry"},
         {"rank": 2, "provider": "llm"},
         {"rank": 3, "provider": "nvidia"},
         {"rank": 4, "provider": "openai"},
     ],
     "models": [
-        {"id": "knov-1b", "display_name": "Knov-1B",
+        {"id": "knov-1b", "display_name": "WiseNtry-1B",
          "status": "training",
          "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
          "base_parameters": "1.5B"},

@@ -1,4 +1,4 @@
-"""Knov v6.1: NVIDIA NIM image generation provider.
+"""WiseNtry v6.1: NVIDIA NIM image generation provider.
 
 NVIDIA_API_KEY alone (the chat key) enables FLUX.1-schnell via
 POST https://ai.api.nvidia.com/v1/genai/black-forest-labs/flux.1-schnell

@@ -13,7 +13,7 @@ class ProviderFallback(unittest.TestCase):
     def setUp(self):
         answer.reset_ai_state()
         self.env=mock.patch.dict(os.environ,{
-            "KNOV_BASE_URL":"https://own.example/v1","KNOV_MODEL":"knov-1b",
+            "WISENTRY_BASE_URL":"https://own.example/v1","WISENTRY_MODEL":"knov-1b",
             "NVIDIA_API_KEY":"test-key"},clear=False)
         self.env.start()
         for k in ("LLM_API_KEY","OPENAI_API_KEY","HF_TOKEN"):
@@ -28,7 +28,7 @@ class ProviderFallback(unittest.TestCase):
                 raise urllib.error.HTTPError(req.full_url,500,"err",{},None)
             return _ok()
         with mock.patch("urllib.request.urlopen",fake):
-            cfg=answer.env_llm_config(); self.assertEqual(cfg.provider,"knov")
+            cfg=answer.env_llm_config(); self.assertEqual(cfg.provider,"wisentry")
             self.assertEqual(answer.call_ai(cfg,[{"role":"user","content":"hi"}]),"fallback answer")
             # second call skips cooled-down own endpoint entirely
             calls.clear()

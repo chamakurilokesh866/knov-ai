@@ -17,7 +17,7 @@ class TestJsInitTrap(unittest.TestCase):
 
     def test_no_nested_script_tag_string(self):
         # Six real script blocks — error boundary, main app,
-        # Image Studio snippet, task-flow snippet, Knov Voice
+        # Image Studio snippet, task-flow snippet, WiseNtry Voice
         # snippet, Advanced snippet. Only those may
         # contain a script opener: no script-tag string inside JS
         # (which would break HTML parsing / init), and no other

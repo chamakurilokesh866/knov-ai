@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v0.5 expansion for Knov AI scratch SFT (100k+ train target).
+"""v0.5 expansion for WiseNtry AI scratch SFT (100k+ train target).
 
 More natural multi-turn conversations (new scenario families incl.
 native-script Tamil/Bengali/Marathi/Kannada/Malayalam dialogues), new
@@ -17,7 +17,7 @@ from __future__ import annotations
 import itertools
 import math
 
-SYSTEM = ("You are Knov AI. Answer helpfully, in the user's language and "
+SYSTEM = ("You are WiseNtry AI. Answer helpfully, in the user's language and "
           "script, with detail by default and honest uncertainty.")
 
 NAMES = ["Lokesh", "Ananya", "Priya", "Arjun", "Sneha", "Rahul", "Kavya",
@@ -1627,7 +1627,7 @@ def study_career_extra(rng):
         for task in ("summarise with citations", "check for bias",
                      "extract key numbers", "compare with another source"):
             out.append(_single("research_sources", "en",
-                f"{person}: how should Knov {task} from {source}?",
+                f"{person}: how should WiseNtry {task} from {source}?",
                 f"Read {source} fully, quote/attribute claims to it, "
                 f"separate facts from opinions, note date and author, and "
                 f"flag anything unverified instead of presenting it as "
@@ -1735,8 +1735,8 @@ def study_career_extra(rng):
     for behaviour, response in behaviours:
         for person in NAMES[:30]:
             out.append(_single("conversation", "en",
-                f"{person} scenario: {behaviour}. How should Knov respond?",
-                f"Knov should {response}. Keep tone respectful and "
+                f"{person} scenario: {behaviour}. How should WiseNtry respond?",
+                f"WiseNtry should {response}. Keep tone respectful and "
                 f"consistent with earlier context in the chat.",
                 ["behaviour", "conversation"]))
     return out

@@ -1,4 +1,4 @@
-"""Knov AI.
+"""WiseNtry AI.
 
 Document & world-knowledge assistant in English, German and
 Indian languages (Hindi, Telugu, Tamil, Kannada, Malayalam,
@@ -9,6 +9,10 @@ multi-dataset ingestion, CV/PDF upload with browser OCR, cited
 extractive or server-configured AI answers, abstention, image
 retrieval, and a stdlib streaming web app. Standard library only.
 """
+
+from .envcompat import env_get, sync_env
+
+sync_env()
 
 from .answer import Answer, LLMConfig, ai_status, answer_question, env_llm_config
 from .router import Route, classify
@@ -30,6 +34,8 @@ __all__ = [
     "ai_status",
     "Route",
     "classify",
+    "env_get",
+    "sync_env",
 ]
 
 __version__ = "14.2.0"

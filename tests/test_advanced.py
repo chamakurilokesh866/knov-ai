@@ -1,4 +1,4 @@
-"""Knov advanced differentiators: workflows, memory, computer-use
+"""WiseNtry advanced differentiators: workflows, memory, computer-use
 safety, live translation, offline mini, WhatsApp, eval dashboard."""
 import hashlib
 import hmac
@@ -81,7 +81,7 @@ class ComputerUseTests(unittest.TestCase):
         out = check_computer_action({
             "action": "open https://evil.example/login",
             "target": "https://evil.example/login",
-            "allowed_domains": ["knov.example"]})
+            "allowed_domains": ["wisentry.example"]})
         self.assertEqual(out["verdict"], "confirm")
 
 
@@ -159,7 +159,7 @@ class EvalTests(unittest.TestCase):
 class CatalogUiTests(unittest.TestCase):
     def test_catalog_and_panel(self):
         self.assertEqual(advanced_catalog()["count"], 7)
-        self.assertIn("Knov Advanced", INDEX_HTML)
+        self.assertIn("WiseNtry Advanced", INDEX_HTML)
         self.assertIn("/api/advanced/eval/run", INDEX_HTML)
 
 

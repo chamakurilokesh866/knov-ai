@@ -1,4 +1,4 @@
-"""Knov v12: studio workspace, pinned/searchable chats,
+"""WiseNtry v12: studio workspace, pinned/searchable chats,
 stop generation, model selector right, honest coming-soon."""
 import pathlib
 import unittest
@@ -36,7 +36,7 @@ class TestV12Studios(unittest.TestCase):
         self.assertIn("do not fake it", INDEX_HTML)
         for marker in ("Audio Studio", "MediaRecorder", "getUserMedia",
                        "audio-dictate-btn", "audio-speak-btn",
-                       "Custom Assistants", "knov_active_assistant",
+                       "Custom Assistants", "wisentry_active_assistant",
                        "activeAssistantPrefix", "Document Compare",
                        "Invoice / Field Extractor", "Table / CSV Analyzer",
                        "Find cited sources"):
@@ -53,7 +53,7 @@ class TestV12Studios(unittest.TestCase):
         self.assertIn('mode: "stopped"', INDEX_HTML)
 
     def test_pinned_and_search_content(self):
-        self.assertIn("knov_pinned_chats", INDEX_HTML)
+        self.assertIn("wisentry_pinned_chats", INDEX_HTML)
         self.assertIn("togglePinChat", INDEX_HTML)
         self.assertIn("pinned.has(b.id) - pinned.has(a.id)", INDEX_HTML)
         self.assertIn("(c.turns || []).some", INDEX_HTML)

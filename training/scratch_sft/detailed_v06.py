@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Knov scratch SFT v0.6 detailed-answer expansion.
+"""WiseNtry scratch SFT v0.6 detailed-answer expansion.
 
 Adds 40,000 detailed train rows + 4,444 held-out detailed rows to the
 frozen v0.5 corpus, writing a combined corpus to
-training/data/knov_scratch_detailed/ (original knov_scratch/ untouched).
+training/data/knov_scratch_detailed/ (original wisentry_scratch/ untouched).
 
 Honest provenance: authored templates with programmatically varied
 names/cities/numbers/topics and computed correct answers only.
@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "training/data/knov_scratch"
 OUT = ROOT / "training/data/knov_scratch_detailed"
-SYSTEM = ("You are Knov AI. Answer helpfully, in the user's language and "
+SYSTEM = ("You are WiseNtry AI. Answer helpfully, in the user's language and "
           "script, with detail by default and honest uncertainty.")
 SOURCE = "templated_authored_detailed_seed"
 DETAILED_TOTAL = 44444          # 40,000 train + 4,444 held-out

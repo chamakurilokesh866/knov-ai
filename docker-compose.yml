@@ -1,26 +1,26 @@
-# Knov on-prem / self-hosted deployment.
+# WiseNtry on-prem / self-hosted deployment.
 #   cp .env.example .env   # set secrets there, never commit .env
 #   docker compose up -d --build
 #   open http://localhost:8000  (put a TLS reverse proxy in front
 #   for anything beyond a trusted LAN)
 services:
-  knov:
+  wisentry:
     build:
       context: .
       args:
         # 1 = include the Indic language-ID sidecar (+~215 MB image,
         # ~360 MB idle RAM); 0 = smaller image, deterministic LID.
-        KNOV_LID: "${KNOV_LID:-1}"
-    image: knov-ai:local
+        WISENTRY_LID: "${WISENTRY_LID:-${KNOV_LID:-1}}"
+    image: wisentry-ai:local
     restart: unless-stopped
     ports:
-      - "${KNOV_PORT:-8000}:8000"
+      - "${WISENTRY_PORT:-${KNOV_PORT:-8000}}:8000"
     env_file:
       - .env
     environment:
       PORT: "8000"
-      KNOV_DB_PATH: /data/knov.db
-      KNOV_ENTERPRISE_DB_PATH: /data/enterprise.db
+      WISENTRY_DB_PATH: /data/knov.db
+      WISENTRY_ENTERPRISE_DB_PATH: /data/enterprise.db
     volumes:
       - knov-data:/data
     healthcheck:
@@ -41,4 +41,5 @@ services:
       - /tmp
 
 volumes:
+  # Legacy volume name kept so existing on-prem data is not orphaned.
   knov-data:

@@ -11,7 +11,7 @@ Task flow in chat: assistant message carries action buttons
 (Add files / Start / Cancel) from the server task state; files
 are sent to /api/task/files, confirmation to /api/task/confirm,
 and the result returns in chat with a download button.  OCR uses
-Tesseract.js with language data for all Knov languages
+Tesseract.js with language data for all WiseNtry languages
 (eng+deu+hin+tel+tam+kan+mal+mar+ben+guj+pan+ori+urd+asm+san);
 extracted text goes to the server for cleaning/PDF.
 
@@ -31,19 +31,19 @@ TASK_UI_SNIPPET = r"""
 #section-documents,#section-cv,#section-knowledge,
 #section-answers,#section-ai,.usage-card,.footnote,
 #view-all-history{display:none!important}
-body.knov-more .sidebar .dash-nav [data-view="home"],
-body.knov-more .sidebar .dash-nav [data-view="documents"],
-body.knov-more .sidebar .dash-nav [data-view="templates"],
-body.knov-more .sidebar .dash-nav [data-view="projects"],
-body.knov-more .sidebar .dash-nav [data-view="tools"],
-body.knov-more .sidebar .dash-nav [data-view="settings"]{display:flex!important}
-body.knov-more .sidebar .dash-nav[aria-label="Studios"]{display:block!important}
-body.knov-more #section-documents,body.knov-more #section-cv,
-body.knov-more #section-knowledge,body.knov-more #section-answers,
-body.knov-more #section-ai,body.knov-more .usage-card{display:block!important}
-body.knov-more .footnote{display:block!important}
-body.knov-more #view-all-history{display:flex!important}
-#knov-more-btn{width:100%;text-align:left}
+body.wisentry-more .sidebar .dash-nav [data-view="home"],
+body.wisentry-more .sidebar .dash-nav [data-view="documents"],
+body.wisentry-more .sidebar .dash-nav [data-view="templates"],
+body.wisentry-more .sidebar .dash-nav [data-view="projects"],
+body.wisentry-more .sidebar .dash-nav [data-view="tools"],
+body.wisentry-more .sidebar .dash-nav [data-view="settings"]{display:flex!important}
+body.wisentry-more .sidebar .dash-nav[aria-label="Studios"]{display:block!important}
+body.wisentry-more #section-documents,body.wisentry-more #section-cv,
+body.wisentry-more #section-knowledge,body.wisentry-more #section-answers,
+body.wisentry-more #section-ai,body.wisentry-more .usage-card{display:block!important}
+body.wisentry-more .footnote{display:block!important}
+body.wisentry-more #view-all-history{display:flex!important}
+#wisentry-more-btn{width:100%;text-align:left}
 .empty .cards,.empty .chips-label{display:none!important}
 .empty .chips .chip:nth-child(n+5){display:none!important}
 .profile{gap:8px}.profile-main{min-width:0;flex:1}
@@ -98,10 +98,10 @@ body.light .task-actions button:hover{background:rgba(0,0,0,.05)}
   /* ---- sidebar: New chat / Images / Library / More ---- */
   function cleanSidebar() {
     var navs = document.querySelectorAll(".sidebar .dash-nav");
-    if (!navs.length || byId("knov-more-btn")) return;
+    if (!navs.length || byId("wisentry-more-btn")) return;
     var more = mk("button", "nav-btn");
     more.type = "button";
-    more.id = "knov-more-btn";
+    more.id = "wisentry-more-btn";
     more.setAttribute("aria-expanded", "false");
     more.title = "Tools, studios, templates, projects and settings";
     var ico = mk("span", "nav-ico");
@@ -110,7 +110,7 @@ body.light .task-actions button:hover{background:rgba(0,0,0,.05)}
     more.appendChild(ico);
     more.appendChild(document.createTextNode("More"));
     more.addEventListener("click", function () {
-      var open = document.body.classList.toggle("knov-more");
+      var open = document.body.classList.toggle("wisentry-more");
       more.setAttribute("aria-expanded", String(open));
       more.lastChild.textContent = open ? "Less" : "More";
     });
@@ -167,11 +167,11 @@ body.light .task-actions button:hover{background:rgba(0,0,0,.05)}
   }
   function cleanAttachMenu() {
     var menu = byId("attach-menu");
-    if (!menu || byId("knov-menu-tools")) return;
+    if (!menu || byId("wisentry-menu-tools")) return;
     var tools = menuItem(menu, "tool", "Tools",
       "166 backend tools: PDF, image, data, code, finance",
       function () { if (typeof showView === "function") showView("tools"); });
-    tools.id = "knov-menu-tools";
+    tools.id = "wisentry-menu-tools";
     menuItem(menu, "book", "Make PDF from images",
       "Send images, confirm, get the PDF in chat",
       function () { fillPrompt("I need a PDF with my images"); });
@@ -186,14 +186,14 @@ body.light .task-actions button:hover{background:rgba(0,0,0,.05)}
       function () { if (typeof showView === "function") showView("code"); });
     var foot = menu.querySelector(".menu-foot");
     if (foot) foot.textContent =
-      "Or just tell Knov what you want — the server picks the " +
+      "Or just tell WiseNtry what you want — the server picks the " +
       "tool, asks for files, confirms, then does it. Drag & drop " +
       "works anywhere.";
   }
 
-  /* ---- OCR: all Knov languages ---- */
+  /* ---- OCR: all WiseNtry languages ---- */
   function installOcr() {
-    if (typeof ocrImage !== "function" || ocrImage.__knovAllLangs) return;
+    if (typeof ocrImage !== "function" || ocrImage.__wisentryAllLangs) return;
     var allLangs = async function (image, label) {
       if (typeof uploadStatus === "function")
         uploadStatus("Loading OCR engine (all languages: Telugu, " +
@@ -221,7 +221,7 @@ body.light .task-actions button:hover{background:rgba(0,0,0,.05)}
         if (typeof setProgress === "function") setProgress(null);
       }
     };
-    allLangs.__knovAllLangs = true;
+    allLangs.__wisentryAllLangs = true;
     ocrImage = allLangs;
   }
 
@@ -230,7 +230,7 @@ body.light .task-actions button:hover{background:rgba(0,0,0,.05)}
     return fetch(path, {
       method: "POST", credentials: "same-origin",
       headers: { "Content-Type": "application/json",
-                 "X-Knov-Request": "1" },
+                 "X-WiseNtry-Request": "1" },
       body: JSON.stringify(payload)
     }).then(function (res) {
       return res.json().then(function (data) {
@@ -302,13 +302,13 @@ body.light .task-actions button:hover{background:rgba(0,0,0,.05)}
     }
   }
   function installFinalizeHook() {
-    if (typeof finalizeBot !== "function" || finalizeBot.__knovTask) return;
+    if (typeof finalizeBot !== "function" || finalizeBot.__wisentryTask) return;
     var orig = finalizeBot;
     var wrapped = function (shell, data, question, sourceOverride) {
       orig(shell, data, question, sourceOverride);
       try { renderTaskActions(shell, data); } catch (e) {}
     };
-    wrapped.__knovTask = true;
+    wrapped.__wisentryTask = true;
     finalizeBot = wrapped;
   }
 
@@ -365,7 +365,7 @@ body.light .task-actions button:hover{background:rgba(0,0,0,.05)}
     }
   }
   function installHandleFileHook() {
-    if (typeof handleFile !== "function" || handleFile.__knovTask) return;
+    if (typeof handleFile !== "function" || handleFile.__wisentryTask) return;
     var orig = handleFile;
     var wrapped = async function (file) {
       if (pendingTask && pendingTask.state === "awaiting_files") {
@@ -373,7 +373,7 @@ body.light .task-actions button:hover{background:rgba(0,0,0,.05)}
       }
       return orig(file);
     };
-    wrapped.__knovTask = true;
+    wrapped.__wisentryTask = true;
     handleFile = wrapped;
     var input = byId("file");
     if (input) input.multiple = true;

@@ -1,4 +1,4 @@
-"""Knov v14: language/script/task analysis, conversation
+"""WiseNtry v14: language/script/task analysis, conversation
 correction detection, and answer verification.
 
 Root cause of the Lokesh/Telugu failure: language, script and task

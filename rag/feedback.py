@@ -1,11 +1,13 @@
 """User feedback + preference pairs for training (v13).
 
 Thumbs up/down with reason chips and A/B choices are appended as
-JSONL (``KNOV_FEEDBACK_PATH``, default ``data/feedback.jsonl``).
+JSONL (``WISENTRY_FEEDBACK_PATH``, default ``data/feedback.jsonl``).
 Export produces DPO preference pairs {prompt, chosen, rejected} and
 SFT rows from liked answers. No secrets; prompts/answers capped.
 """
 from __future__ import annotations
+
+from .envcompat import env_get
 import json, os, threading, time
 from pathlib import Path
 
@@ -14,7 +16,7 @@ REASONS = {"helpful","accurate","wrong","too_long","too_short",
            "not_helpful","image_irrelevant","unclear","wrong_script","other"}
 
 def _path() -> Path:
-    return Path(os.environ.get("KNOV_FEEDBACK_PATH",
+    return Path(env_get("WISENTRY_FEEDBACK_PATH",
                                "data/feedback.jsonl"))
 
 def _append(row: dict) -> dict:

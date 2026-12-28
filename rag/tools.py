@@ -1,4 +1,4 @@
-"""Knov Tools: 100+ real backend tools behind one registry.
+"""WiseNtry Tools: 100+ real backend tools behind one registry.
 
 The chat/RAG core remains standard-library only.  Most tools here are
 also standard library.  Robust PDF page surgery and raster-image
@@ -179,7 +179,7 @@ def _text_file(name: str, text: str, mime: str = "text/plain") -> ToolFile:
     return ToolFile(name, text.encode("utf-8"), mime)
 
 
-def _stem(name: str, fallback: str = "knov") -> str:
+def _stem(name: str, fallback: str = "wisentry") -> str:
     stem = Path(safe_filename(name)).stem.strip(" .") or fallback
     return stem[:80]
 
@@ -697,7 +697,7 @@ def pdf_extract_text(ctx):
     text = "\n\n".join(parts).strip()
     warnings = [] if text else [
         "No embedded text found; this is likely a scanned PDF. "
-        "Use browser OCR in Knov chat for scanned pages."]
+        "Use browser OCR in WiseNtry chat for scanned pages."]
     return _result(text or "No embedded text found.",
                    data={"pages": len(selected), "characters": len(text)},
                    file=_text_file(f"{_stem(item.name)}-text.txt", text),
@@ -746,25 +746,25 @@ def images_to_pdf(ctx):
 
 
 def text_to_pdf(ctx):
-    title = str(ctx.p("title", "Knov document"))[:200]
+    title = str(ctx.p("title", "WiseNtry document"))[:200]
     text = ctx.require_text("document text")
     data = export_pdf(title, text)
     return _result(f"Created a PDF from {len(text)} characters.",
                    file=ToolFile(f"{_stem(title)}.pdf", data,
                                  "application/pdf"),
-                   method="Knov stdlib PDF writer (Latin script; "
+                   method="WiseNtry stdlib PDF writer (Latin script; "
                           "use Markdown export for full Unicode)")
 
 
 def markdown_to_pdf(ctx):
     text = ctx.require_text("Markdown text")
     plain = _markdown_to_text(text)
-    title = str(ctx.p("title", "Knov document"))[:200]
+    title = str(ctx.p("title", "WiseNtry document"))[:200]
     return _result("Converted Markdown to a text-layout PDF.",
                    file=ToolFile(f"{_stem(title)}.pdf",
                                  export_pdf(title, plain),
                                  "application/pdf"),
-                   method="Markdown stripped to structured text + Knov PDF writer")
+                   method="Markdown stripped to structured text + WiseNtry PDF writer")
 
 
 def _markdown_to_text(text: str) -> str:
@@ -776,7 +776,7 @@ def _markdown_to_text(text: str) -> str:
     return text
 
 
-def _docx_bytes(text: str, title: str = "Knov document") -> bytes:
+def _docx_bytes(text: str, title: str = "WiseNtry document") -> bytes:
     paragraphs = []
     for line in [title, ""] + text.splitlines():
         escaped = html.escape(line)
@@ -825,7 +825,7 @@ def docx_to_pdf(ctx):
                    file=ToolFile(f"{_stem(item.name)}.pdf",
                                  export_pdf(_stem(item.name), text),
                                  "application/pdf"),
-                   method="DOCX text extraction + Knov PDF writer")
+                   method="DOCX text extraction + WiseNtry PDF writer")
 
 
 def pdf_to_docx(ctx):
@@ -844,7 +844,7 @@ def pdf_to_docx(ctx):
 
 
 def text_to_docx(ctx):
-    title = str(ctx.p("title", "Knov document"))[:200]
+    title = str(ctx.p("title", "WiseNtry document"))[:200]
     return _result("Created a DOCX document.",
                    file=ToolFile(f"{_stem(title)}.docx",
                                  _docx_bytes(ctx.require_text(), title),
@@ -865,7 +865,7 @@ def pdf_encrypt(ctx):
     writer.encrypt(password, algorithm="AES-256")
     return _pdf_result(ctx, writer, "protected",
                        "Encrypted PDF with AES-256. Keep the password safe; "
-                       "Knov does not store it.")
+                       "WiseNtry does not store it.")
 
 
 def pdf_decrypt(ctx):
@@ -1065,9 +1065,9 @@ def zip_create(ctx):
     files = ctx.require_files(1)
     entries = [(item.name, item.data) for item in files]
     if ctx.text.strip():
-        entries.append(("knov-note.txt", ctx.text.encode()))
+        entries.append(("wisentry-note.txt", ctx.text.encode()))
     return _result(f"Created ZIP with {len(entries)} file(s).",
-                   file=ToolFile("knov-archive.zip", _zip_bytes(entries),
+                   file=ToolFile("wisentry-archive.zip", _zip_bytes(entries),
                                  "application/zip"),
                    method="stdlib zipfile with safe basenames")
 
@@ -1297,7 +1297,7 @@ def image_thumbnail(ctx):
 def image_watermark(ctx):
     Image, ImageDraw, *_ = _pillow()
     image = _open_image(ctx.require_file()).convert("RGBA")
-    text = str(ctx.p("watermark") or ctx.text or "Knov AI")[:120]
+    text = str(ctx.p("watermark") or ctx.text or "WiseNtry AI")[:120]
     overlay = Image.new("RGBA", image.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
     font = _font(max(16, image.width // 18))
@@ -1529,7 +1529,7 @@ def text_sentiment(ctx):
 def text_language(ctx):
     result = detect_language(ctx.require_text())
     return _result(json.dumps(result, indent=2, ensure_ascii=False),
-                   data=result, method="Knov script/language detector")
+                   data=result, method="WiseNtry script/language detector")
 
 
 def text_case(ctx):
@@ -1656,7 +1656,7 @@ def markdown_to_html(ctx):
     if in_list:
         out.append("</ul>")
     document = "<!doctype html><html><head><meta charset='utf-8'>" \
-        "<title>Knov document</title></head><body>" + "\n".join(out) + \
+        "<title>WiseNtry document</title></head><body>" + "\n".join(out) + \
         "</body></html>"
     return _result(document, file=_text_file("document.html", document,
                                              "text/html"),
@@ -1728,7 +1728,7 @@ def text_flashcards(ctx):
     result = exam_cards(str(ctx.p("title", "Notes")),
                         ctx.require_text("study notes"))
     return _result(json.dumps(result, indent=2, ensure_ascii=False),
-                   data=result, method="Knov Exam Mode extractive cards")
+                   data=result, method="WiseNtry Exam Mode extractive cards")
 
 
 def text_outline(ctx):
@@ -2472,7 +2472,7 @@ def code_python_check(ctx):
     code = ctx.require_text("Python code")
     try:
         tree = ast.parse(code)
-        compile(tree, "<knov>", "exec")
+        compile(tree, "<wisentry>", "exec")
     except SyntaxError as exc:
         return _result(f"Syntax error at line {exc.lineno}: {exc.msg}",
                        data={"valid": False, "line": exc.lineno,
@@ -2582,7 +2582,7 @@ def web_sitemap(ctx):
 
 
 def web_meta_tags(ctx):
-    title = html.escape(str(ctx.p("title") or ctx.text or "Knov AI"))
+    title = html.escape(str(ctx.p("title") or ctx.text or "WiseNtry AI"))
     description = html.escape(str(ctx.p("description", "") or ""))
     url = html.escape(str(ctx.p("url", "") or ""))
     image = html.escape(str(ctx.p("image", "") or ""))
@@ -2682,7 +2682,7 @@ def web_fetch(ctx):
     for _ in range(4):
         _validate_public_url(url)
         request = urllib.request.Request(
-            url, headers={"User-Agent": "KnovAI-Tools/1.0",
+            url, headers={"User-Agent": "WiseNtryAI-Tools/1.0",
                           "Accept": "text/html,text/plain,application/json"})
         try:
             with opener.open(request, timeout=8) as response:
@@ -3074,7 +3074,7 @@ def productivity_invoice(ctx):
                    file=ToolFile(f"{number}.pdf",
                                  export_pdf(f"Invoice {number}", body),
                                  "application/pdf"),
-                   method="invoice generator + Knov PDF writer")
+                   method="invoice generator + WiseNtry PDF writer")
 
 
 def productivity_cv_match(ctx):
@@ -3086,7 +3086,7 @@ def productivity_cv_match(ctx):
         raise ToolError("Provide CV text and job description (secondary_text).")
     result = cv_job_match(cv, job)
     return _result(json.dumps(result, indent=2, ensure_ascii=False),
-                   data=result, method="Knov CV-to-job skill matching")
+                   data=result, method="WiseNtry CV-to-job skill matching")
 
 
 def productivity_roman(ctx):

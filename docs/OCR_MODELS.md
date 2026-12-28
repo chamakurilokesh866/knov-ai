@@ -1,4 +1,4 @@
-# OCR models for Knov server — research (2026-12-28)
+# OCR models for WiseNtry server — research (2026-12-28)
 
 Goal: server-side OCR for Indic scripts + German/English that fits
 the current Render Free host (512 MB RAM, LID sidecar already uses
@@ -11,7 +11,7 @@ Code in `rag/taskflow.py` already called a server `tesseract`
 binary when present, but the image never installed one, so live
 OCR was browser-only (Tesseract.js). The Dockerfile now installs
 `tesseract-ocr` + deu/hin/mar/san/tel/tam/kan/mal/ben/asm/guj/
-pan/ori/urd data (`KNOV_OCR=0` to skip). Apache-2.0 engine and
+pan/ori/urd data (`WISENTRY_OCR=0` to skip). Apache-2.0 engine and
 data, low RAM, no model download at runtime, health reports
 `ocr: server+browser` and `server_ocr_languages`.
 
@@ -43,7 +43,7 @@ for Render Free anyway (Q8 GGUF recognizer alone 831 MB).
 
 | Engine | Licence | Indic | German | Size/RAM | Verdict |
 |---|---|---|---|---|---|
-| Tesseract 5 + tessdata | Apache-2.0 | all Knov scripts | yes | tens of MB, low RAM | **ship now** |
+| Tesseract 5 + tessdata | Apache-2.0 | all WiseNtry scripts | yes | tens of MB, low RAM | **ship now** |
 | PP-OCRv5 mobile (RapidOCR ONNX) | Apache-2.0 / MIT runtime | te/ta/devanagari only | latin yes | 7.5 MB/recognizer + det | benchmark, route per script |
 | EasyOCR | Apache-2.0 | hi/mr/ta/te/kn/bn/as/ur | yes | PyTorch, heavy | no — RAM |
 | docTR | Apache-2.0 | Latin vocab only | yes | PyTorch | no — no Indic |

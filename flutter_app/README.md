@@ -1,20 +1,20 @@
-# Knov AI — Flutter client
+# WiseNtry AI — Flutter client
 
 Cross-platform client (Android, iOS, Windows, macOS, Linux, Web) for the
-Knov AI backend in this repo. It talks to the real HTTP API in
+WiseNtry AI backend in this repo. It talks to the real HTTP API in
 `rag/web.py` — no invented endpoints, and **no API keys in the app**
 (all keys stay on the server).
 
-Default backend: `https://knov-ai-h4cm.onrender.com`
+Default backend: `https://documind-ai-h4cm.onrender.com` (live host unchanged until the external Render rename)
 (change it in **Settings → Backend URL**, or build with
-`--dart-define=KNOV_BACKEND=https://your-server` … note: the in-app
+`--dart-define=WISENTRY_BACKEND=https://your-server` (legacy `KNOV_BACKEND` also accepted) … note: the in-app
 setting is the supported way; the default is compiled in).
 
 ## Features
 
 - Streaming chat (`POST /api/ask/stream`, SSE meta/progress/delta/done)
   with a non-streaming `/api/ask` fallback on network failure.
-- Model modes: Auto, Knov-1B, CodeMind-1B, VisionMind-1B,
+- Model modes: Auto, WiseNtry-1B, CodeMind-1B, VisionMind-1B,
   ResearchMind-1B, DeepSeek (labelled third-party).
 - Reply language that sticks (sent as `reply_language` on every
   request): English, Hindi, Telugu, Tamil, Kannada, Malayalam, Marathi,
@@ -32,7 +32,7 @@ setting is the supported way; the default is compiled in).
   official data** — always verify on official counselling/NSP sites.
 - Material 3, custom teal theme, dark/light/system, iOS-style Liquid
   Glass (translucent blurred chrome/cards, specular borders; default
-  on iOS/macOS, toggle in Settings), real Knov logo (`assets/knov-logo.png`, icon mark `assets/knov-icon.png`) + Material vector icons; regenerate platform icons/splash with `python3 tool/generate_icons.py`
+  on iOS/macOS, toggle in Settings), real WiseNtry logo (`assets/knov-logo.png`, icon mark `assets/knov-icon.png`) + Material vector icons; regenerate platform icons/splash with `python3 tool/generate_icons.py`
   only (no emojis anywhere in the UI), markdown + code
   rendering, copy/share, pinch-zoom image viewer, chat history saved
   locally (shared_preferences), drawer on phones / sidebar on
@@ -83,7 +83,7 @@ them as artifacts.
    ```
    storeFile=/absolute/path/knov.jks
    storePassword=…
-   keyAlias=knov
+   keyAlias=wisentry
    keyPassword=…
    ```
 3. In `android/app/build.gradle.kts`, load `key.properties` and use it in

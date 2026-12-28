@@ -73,7 +73,7 @@ class RouteLanguageTests(unittest.TestCase):
 
     def test_no_sidecar_unchanged(self):
         with mock.patch.dict(os.environ, {}, clear=False):
-            os.environ.pop("KNOV_LID_URL", None)
+            os.environ.pop("WISENTRY_LID_URL", None)
             r = route_language("meeru ela unnaru", detect_language)
         self.assertEqual((r.code, r.source),
                          ("te", "fallback-no-model"))
@@ -82,7 +82,7 @@ class RouteLanguageTests(unittest.TestCase):
 class ResolveTests(unittest.TestCase):
     def test_unconfigured_matches_detector(self):
         with mock.patch.dict(os.environ, {}, clear=False):
-            os.environ.pop("KNOV_LID_URL", None)
+            os.environ.pop("WISENTRY_LID_URL", None)
             self.assertEqual(
                 resolve_reply_language("meeru ela unnaru"), "te")
             self.assertEqual(
@@ -132,7 +132,7 @@ class HeadTests(unittest.TestCase):
         fake.__enter__ = lambda s: s
         fake.__exit__ = lambda s, *a: False
         with mock.patch.dict(
-                os.environ, {"KNOV_LID_URL": "http://127.0.0.1:9"}), \
+                os.environ, {"WISENTRY_LID_URL": "http://127.0.0.1:9"}), \
                 mock.patch.object(lid.urllib.request, "urlopen",
                                   return_value=fake):
             probs = lid._model_scores("meeru ela unnaru")
@@ -141,7 +141,7 @@ class HeadTests(unittest.TestCase):
 
     def test_status_hides_url(self):
         with mock.patch.dict(
-                os.environ, {"KNOV_LID_URL": "http://127.0.0.1:9"}):
+                os.environ, {"WISENTRY_LID_URL": "http://127.0.0.1:9"}):
             status = lid_status()
         self.assertTrue(status["indic_lid_configured"])
         self.assertNotIn("127.0.0.1", str(status))
@@ -163,7 +163,7 @@ class RomanizedReplyScriptTests(unittest.TestCase):
         # No sidecar: deterministic detector says Telugu, and the
         # Latin typing must survive as script="Latn".
         with mock.patch.dict(os.environ, {}, clear=False):
-            os.environ.pop("KNOV_LID_URL", None)
+            os.environ.pop("WISENTRY_LID_URL", None)
             self.assertEqual(
                 resolve_reply_language_detail("meeru ela unnaru"),
                 ("te", "Latn"))

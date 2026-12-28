@@ -1,6 +1,6 @@
 # OCR benchmark — per-language field extraction
 
-Suggested in review of the Knov AI launch post: a small labelled
+Suggested in review of the WiseNtry AI launch post: a small labelled
 set of sample documents per language, checking dates and amounts
 field by field, with extraction accuracy reported **separately for
 Telugu, Hindi and German** (plus English) instead of one overall

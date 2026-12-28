@@ -1,4 +1,4 @@
-"""Real pixel edits for Knov Image Studio (v15.3).
+"""Real pixel edits for WiseNtry Image Studio (v15.3).
 
 These are deterministic Pillow operations on the server, not AI
 inpainting or AI segmentation, and every result says so:

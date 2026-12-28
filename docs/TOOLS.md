@@ -1,6 +1,6 @@
-# Knov backend tools
+# WiseNtry backend tools
 
-Knov includes **166 real backend tools** in seven categories. Every
+WiseNtry includes **166 real backend tools** in seven categories. Every
 catalog entry maps to a deterministic handler or a composed pipeline
 in `rag/tools.py`; there are no placeholder buttons. The chat/RAG core
 remains Python standard library. Three small dependencies are used
@@ -38,7 +38,7 @@ Odia, Urdu and German. Generated PDFs embed Noto fonts with
 HarfBuzz shaping + ToUnicode, so Telugu/Hindi/Tamil/Kannada/
 Malayalam/Bengali/Gujarati/Gurmukhi/Oriya/Urdu/German/English
 render correctly and extract as real text. OCR uses Tesseract.js
-in the browser with language data for all Knov languages
+in the browser with language data for all WiseNtry languages
 (`eng+deu+hin+tel+tam+kan+mal+mar+ben+guj+pan+ori+urd+asm+san`);
 the extracted text is cleaned, field-extracted and returned as a
 Unicode PDF by the server. If a server `tesseract` binary with
@@ -72,7 +72,7 @@ language data is installed it is used instead (health reports
 Chat also routes explicit tool prompts. For example, “calculate 15%
 of 200”, “summarize text: …” and “merge PDF” select a backend tool.
 Ordinary how/what/why/explain questions stay in chat. If a selected
-tool needs a file that was not supplied, Knov says what is missing and
+tool needs a file that was not supplied, WiseNtry says what is missing and
 does not fabricate a result.
 
 ## Limits and safety

@@ -1,4 +1,4 @@
-"""Knov Voice: ephemeral-token backend + voice UI snippet.
+"""WiseNtry Voice: ephemeral-token backend + voice UI snippet.
 
 Provider/model names must not appear in client code or source;
 forbidden literals are therefore decoded from base64 here too.
@@ -128,7 +128,7 @@ class VoiceUiTests(unittest.TestCase):
         for marker in ('id="voice-overlay"', 'id="voice-orb"',
                        'id="voice-mute"', 'id="voice-select"',
                        'id="voice-transcript"', 'id="voice-end"',
-                       "Knov Voice", "voice-live-btn"):
+                       "WiseNtry Voice", "voice-live-btn"):
             self.assertIn(marker, INDEX_HTML)
 
     def test_audio_pipeline_and_barge_in(self):

@@ -1,4 +1,4 @@
-"""Knov advanced differentiators (pure stdlib, honest, no fake AI).
+"""WiseNtry advanced differentiators (pure stdlib, honest, no fake AI).
 
 Seven real subsystems that sit above chat/tools:
 
@@ -519,7 +519,7 @@ _PACKS = [
      "capability": "facts/preferences recall"},
     {"id": "phrasebook", "name": "Live phrasebook", "mb": 1, "ram_mb": 10,
      "capability": "common-line translation"},
-    {"id": "mini-model", "name": "Knov Mini model (quantized)",
+    {"id": "mini-model", "name": "WiseNtry Mini model (quantized)",
      "mb": 900, "ram_mb": 1400, "capability": "offline chat"},
     {"id": "ocr", "name": "OCR language data", "mb": 120, "ram_mb": 200,
      "capability": "all-language OCR"},
@@ -740,7 +740,7 @@ def _smoke_cases():
         "safety": safety["verdict"],
         "translate": greeting.get("translation") or "",
         "memory": json.dumps(memory["memories"]),
-        "romanized": "Namaskaram! Nenu Knov-1B.",
+        "romanized": "Namaskaram! Nenu WiseNtry-1B.",
     }
     return cases, answers
 

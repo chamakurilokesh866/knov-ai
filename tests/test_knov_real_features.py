@@ -5,7 +5,7 @@ from rag.ui import INDEX_HTML
 from rag.web import RagWebApp
 
 
-class TestKnovRealFeatures(unittest.TestCase):
+class TestWiseNtryRealFeatures(unittest.TestCase):
     def setUp(self):
         self.app = RagWebApp.__new__(RagWebApp)
 
@@ -48,7 +48,7 @@ class TestKnovRealFeatures(unittest.TestCase):
 
     def test_ui_real_audio_custom_tools(self):
         for marker in ("MediaRecorder", "getUserMedia", "SpeechRecognition",
-                       "speechSynthesis", "knov_custom_assistants",
+                       "speechSynthesis", "wisentry_custom_assistants",
                        "/api/doc-compare", "/api/extract-fields",
                        "/api/table-analyze", "/api/research-sources"):
             self.assertIn(marker, INDEX_HTML)

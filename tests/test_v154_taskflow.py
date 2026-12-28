@@ -57,7 +57,7 @@ class TestUnicodePdf(unittest.TestCase):
                 "हिन्दी परीक्षण: नमस्ते\n"
                 "Deutsch: Grüße aus Berlin, Straße\n"
                 "English: Hello world")
-        pdf = make_unicode_pdf("Knov పరీక్ష", body)
+        pdf = make_unicode_pdf("WiseNtry పరీక్ష", body)
         text = PdfReader(io.BytesIO(pdf)).pages[0].extract_text()
         clean = text.replace("\u200b", "")
         for needle in ("తెలుగు", "నమస్కారం", "हिन्दी", "नमस्ते",
@@ -169,9 +169,9 @@ class TestCleanUi(unittest.TestCase):
         cls.html = INDEX_HTML
 
     def test_features_hidden_behind_more_and_plus(self):
-        self.assertIn("knov-more-btn", self.html)
-        self.assertIn("body.knov-more", self.html)
-        self.assertIn("knov-menu-tools", self.html)
+        self.assertIn("wisentry-more-btn", self.html)
+        self.assertIn("body.wisentry-more", self.html)
+        self.assertIn("wisentry-menu-tools", self.html)
         self.assertIn("Make PDF from images", self.html)
         self.assertIn(".empty .cards", self.html)
 

@@ -1,0 +1,34 @@
+{
+  "benchmark": "wisentry-public-benchmark",
+  "version": "1.0.0",
+  "seed": 20261227,
+  "task_count": 235,
+  "by_category": {
+    "code": 30,
+    "doc_rag": 30,
+    "finance": 20,
+    "indic_native": 42,
+    "indic_romanized": 30,
+    "instruction": 23,
+    "math": 40,
+    "reasoning": 20
+  },
+  "by_language": {
+    "bn": 7,
+    "de": 2,
+    "en": 163,
+    "gu": 3,
+    "hi": 11,
+    "kn": 8,
+    "ml": 8,
+    "mr": 7,
+    "or": 1,
+    "pa": 3,
+    "ta": 8,
+    "te": 11,
+    "ur": 3
+  },
+  "tasks_sha256": "70caf495cdbdf97ba7ed0bb2c713d8ce491ae36c8b5b4dde4a2928a5968f7db7",
+  "provenance": "Authored for this benchmark; math/finance/doc answers computed. Held out from WiseNtry training data; verify with check_leakage.py.",
+  "licence": "MIT (same as repository)"
+}
