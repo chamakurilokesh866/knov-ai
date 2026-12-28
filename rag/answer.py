@@ -29,6 +29,9 @@ from .languages import (abstain_message, apology_text,
     transliterate_name, mentioned_language)
 from .instructions import extract_instructions
 from .model import calibrated_threshold
+from .offline_fallback import (
+    coding_skeleton, coding_template as _offline_coding_template,
+    instruction_answer, python_snippet)
 from .retrieval import HybridRetriever, SearchResult
 from .router import (
     AI_LABELS,
@@ -1784,6 +1787,17 @@ def _offline_chat_fallback(question: str, route: Route) -> Answer:
             route=route.to_dict(), sources_used=[],
             label=AI_LABELS.get("writing", GENERAL_LABEL),
             suggestions=_suggestions(route.language, route.language_script))
+    # v15.17: strict-format instructions (JSON-only, exactly-N
+    # bullets, one-word, transforms...) execute deterministically
+    # instead of the generic "temporarily unavailable" message.
+    instructed = instruction_answer(question)
+    if instructed is not None:
+        return Answer(
+            question=question, text=instructed, confidence=0.95,
+            abstained=False, mode="general-ai",
+            route=route.to_dict(), sources_used=[],
+            label=GENERAL_LABEL,
+            suggestions=_suggestions(route.language, route.language_script))
     if route.intent == "creative":
         text = (
             "Here's a short original piece for you:\n\n"
@@ -1855,59 +1869,44 @@ def _offline_chat_fallback(question: str, route: Route) -> Answer:
     )
 
 
-def _coding_template(question: str) -> str:
-    """Small correct runnable template for the detected language."""
-    lowered = question.lower()
-    if "sql" in lowered:
-        return (
-            "```sql\n"
-            "SELECT department, COUNT(*) AS employees\n"
-            "FROM employees\n"
-            "WHERE active = 1\n"
-            "GROUP BY department\n"
-            "ORDER BY employees DESC;\n"
-            "```\n"
-            "SELECT picks columns, WHERE filters rows, GROUP BY "
-            "aggregates per group, ORDER BY sorts the result."
-        )
-    elif any(w in lowered for w in ("javascript", "js", "node", "react")):
-        return (
-            "```javascript\n"
-            "function greet(name) {\n"
-            "  return `Hello, ${name}!`;\n"
-            "}\n\n"
-            "console.log(greet(\"Hyderabad\")); // Hello, Hyderabad!\n"
-            "```\n"
-            "A function takes input, returns output; template "
-            "literals (backticks) embed values with ${...}."
-        )
-    else:
-        return (
-            "```python\n"
-            "def is_prime(n: int) -> bool:\n"
-            "    if n < 2:\n"
-            "        return False\n"
-            "    i = 2\n"
-            "    while i * i <= n:\n"
-            "        if n % i == 0:\n"
-            "            return False\n"
-            "        i += 1\n"
-            "    return True\n"
-            "```\n"
-            "Trial division up to sqrt(n): O(sqrt(n)) time, O(1) space."
-        )
+def _coding_template(question: str) -> str | None:
+    """Recognised correct template for the request, else None.
+
+    v15.17: never return a canned function the user did not ask
+    for (the old fallback shipped is_prime for every request).
+    """
+    return _offline_coding_template(question)
 
 
 def _offline_coding_fallback(
     retriever: HybridRetriever, question: str, route: Route,
     *, ai_error: str | None = None, ai_error_detail: dict | None = None,
 ) -> Answer:
-    """No-AI coding fallback: corpus basics + runnable templates.
+    """No-AI coding fallback: recognised algorithm, else honest.
 
-    Tries the programming corpus first (cited); otherwise returns a
-    small correct template for the detected language and says
-    honestly that full code generation needs server AI.
+    A recognised standard algorithm is returned exactly as asked
+    (code-only stays code-only, no unavailable note).  Otherwise
+    corpus basics are tried; failing that, an honest skeleton /
+    clarification instead of wrong canned code.
     """
+    ins = extract_instructions(question)
+    snippet = python_snippet(question)
+    template = _coding_template(question)
+    if template is not None:
+        text = snippet if (ins.only and snippet) else template + (
+            "\n\n(Offline template — full code generation needs "
+            "server AI.)" if route.language == "en" else
+            "\n\n(Offline-Vorlage — vollständige Code-Generierung "
+            "braucht Server-KI.)")
+        return Answer(
+            question=question, text=text, confidence=0.95,
+            abstained=False, mode="general-ai", route=route.to_dict(),
+            sources_used=[],
+            suggestions=_suggestions(route.language,
+                                     route.language_script),
+            ai_error=ai_error, ai_error_detail=ai_error_detail,
+            llm_error=_ai_unavailable_note(ai_error) if ai_error else None,
+        )
     results = retriever.search(
         question, top_k=5,
         allowed_sources={
@@ -1919,32 +1918,41 @@ def _offline_coding_fallback(
     note = (
         "Full code generation needs server AI, which isn't "
         "available right now — here's what I can give you from my "
-        "programming notes and templates:\n\n"
+        "programming notes:\n\n"
         if route.language == "en" else
         "Vollständige Code-Generierung braucht Server-KI, die "
         "gerade nicht verfügbar ist — hier ist, was ich aus meinen "
-        "Programmier-Notizen und Vorlagen geben kann:\n\n"
+        "Programmier-Notizen geben kann:\n\n"
     )
     if results and confidence >= 0.32:
         answer = extractive_answer(question, results, confidence)
-        answer.text = note + answer.text
-        if "```" not in answer.text:
-            head, sep, tail = answer.text.partition("\n\nSources:")
-            answer.text = head + "\n\n" + _coding_template(question) \
-                + (sep + tail if sep else "")
-        answer.route = route.to_dict()
-        answer.sources_used = _sources_used(results, answer.citations)
-        answer.suggestions = _suggestions(route.language, route.language_script)
-        if ai_error:
-            answer.ai_error = ai_error
-            answer.ai_error_detail = ai_error_detail
-            answer.llm_error = _ai_unavailable_note(ai_error)
-        return answer
-    template = _coding_template(question)
+        if not answer.abstained:
+            answer.text = note + answer.text
+            answer.route = route.to_dict()
+            answer.sources_used = _sources_used(results, answer.citations)
+            answer.suggestions = _suggestions(
+                route.language, route.language_script)
+            if ai_error:
+                answer.ai_error = ai_error
+                answer.ai_error_detail = ai_error_detail
+                answer.llm_error = _ai_unavailable_note(ai_error)
+            return answer
+    skeleton = coding_skeleton(question)
+    if skeleton and ins.only:
+        text = skeleton
+    elif skeleton:
+        text = (note + skeleton + "\n\nTell me the exact inputs, "
+                "output and an example, and I can fill this in — "
+                "or retry when server AI is back.")
+    else:
+        text = (note.rstrip() + " Tell me the language, the exact "
+                "inputs/output and an example, or retry when "
+                "server AI is back.")
     return Answer(
-        question=question, text=note + template, confidence=0.5,
+        question=question, text=text, confidence=0.3,
         abstained=False, mode="chat", route=route.to_dict(),
-        sources_used=[], suggestions=_suggestions(route.language, route.language_script),
+        sources_used=[],
+        suggestions=_suggestions(route.language, route.language_script),
         ai_error=ai_error, ai_error_detail=ai_error_detail,
         llm_error=_ai_unavailable_note(ai_error) if ai_error else None,
     )
@@ -2088,6 +2096,15 @@ def _ai_chat_answer(
             suggestions=_suggestions(route.language, route.language_script),
         )
     if route.intent == "language":
+        instructed = instruction_answer(question)
+        if instructed is not None:
+            return Answer(
+                question=question, text=instructed, confidence=0.95,
+                abstained=False, mode="general-ai",
+                route=route.to_dict(), sources_used=[],
+                label=GENERAL_LABEL,
+                suggestions=_suggestions(route.language,
+                                         route.language_script))
         return Answer(
             question=question,
             text=("I don't have a verified "
@@ -2323,7 +2340,8 @@ def _answer_question_impl(
                 # v15.16: a provider failure is not evidence the
                 # question is unanswerable — deterministic maths
                 # still answers instead of a routing abstention.
-                offline = _offline_math_answer(question)
+                offline = (_offline_math_answer(question)
+                           or instruction_answer(question))
                 if not offline and results:
                     # Corpus sentence that actually covers the
                     # question beats abstaining (Indic factual).

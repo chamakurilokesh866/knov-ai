@@ -134,8 +134,9 @@ def extract_instructions(text: str) -> Instructions:
     if re.search(r"\b(code only|only (the )?code|just (the )?code|"
                  r"no explanation)\b", low):
         ins.format, ins.only = "code_only", True
-    elif re.search(r"\b(json only|only (in )?json|in json|as json|"
-                   r"json format)\b", low):
+    elif re.search(r"\b(json only|only (a |an |the )?(in )?json|"
+                   r"only json object|json object|json array|in json|"
+                   r"as json|json format)\b", low):
         ins.format = "json"
         ins.only = bool(re.search(r"\bonly\b", low))
     elif re.search(r"\bpros and cons\b|\badvantages and disadvantages\b", low):
@@ -147,7 +148,8 @@ def extract_instructions(text: str) -> Instructions:
             r"\b(in a table|as a table|table format|tabular|"
             r"and a table|with a table)\b", low):
         ins.format = "table"
-    elif re.search(r"\bbullet points?\b|\bbullets\b", low):
+    elif re.search(r"\bbullet points?\b|\bbullets\b|"
+                   r"one bullet|starting with '- '", low):
         ins.format = "bullets"
     elif re.search(r"\bnumbered list\b|\bnumbered points?\b", low):
         ins.format = "numbered"
@@ -172,6 +174,23 @@ def extract_instructions(text: str) -> Instructions:
     m = re.search(r"\bin (\d+) words\b|\b(\d+) words (only|or less|max)\b", low)
     if m:
         ins.words = int(m.group(1) or m.group(2))
+    m = re.search(r"\b(?:at most|within|under|max(?:imum)? of?)\s+"
+                  r"(\d+)\s+words\b", low)
+    if m:
+        ins.words = int(m.group(1))
+    if re.search(r"\bone word only\b|\bonly one word\b|"
+                 r"\bin one word\b", low):
+        ins.words, ins.only = 1, True
+    if ins.count is None:
+        m = re.search(
+            r"\bexactly\s+(\d+|one|two|three|four|five|six|seven|"
+            r"eight|nine|ten)\s+([a-z]+)", low)
+        if m and m.group(2) not in ("words", "sentences", "lines"):
+            ins.count = _num(m.group(1))
+    if re.search(r"\bnothing else\b|\bno other text\b|"
+                 r"\banswer only\b|\bonly that\b|\bonly the name\b|"
+                 r"\bdo not explain\b|\bno introduction\b", low):
+        ins.only = True
     if re.search(r"\bone sentence\b|\bsingle sentence\b|\bone line\b|"
                  r"\bone-line\b", low):
         ins.sentences = ins.sentences or 1
