@@ -98,6 +98,69 @@ def _sentences(text: str) -> list[str]:
     return [p for p in parts if p.strip()]
 
 
+_INTERROGATIVE = (r"(?:what|which|when|where|who|whom|why|how|"
+                  r"is|are|was|were|did|does|do|can|could)")
+
+
+def split_multipart(question: str) -> list[str]:
+    """Split a multi-part factual question into sub-questions.
+
+    Deterministic: splits on ``?`` boundaries, ``;`` and on
+    ``and <interrogative>`` ("capital of India and when was the
+    Taj Mahal built?" -> two parts).  A single question returns a
+    one-item list; ordinary "X and Y" noun phrases never split.
+    """
+    q = " ".join(str(question or "").split()).strip()
+    if not q:
+        return []
+    chunks: list[str] = []
+    for piece in re.split(r"\?\s+", q):
+        piece = piece.strip().strip("?").strip()
+        if not piece:
+            continue
+        for sub in re.split(
+                r";\s+|\s+and\s+(?=" + _INTERROGATIVE + r"\b)",
+                piece, flags=re.IGNORECASE):
+            sub = sub.strip().strip(",;").strip()
+            if len(sub.split()) < 3:
+                continue
+            # Later fragments must look like questions; trailing
+            # format instructions ("Reply with one word only")
+            # are not sub-questions.
+            if chunks and (not re.match(
+                    _INTERROGATIVE + r"\b", sub, re.IGNORECASE)
+                    or re.match(r"(?:do not|don't|never)\b", sub,
+                                re.IGNORECASE)):
+                continue
+            chunks.append(sub[0].upper() + sub[1:] + "?")
+    return chunks or [q]
+
+
+def missing_parts(question: str, answer: str) -> list[str]:
+    """Sub-questions whose topic terms never appear in the answer.
+
+    Direct-answer-first guard for multi-part asks: every part must
+    be addressed, not just the first (the old capital handler
+    answered "New Delhi" and silently dropped the Taj Mahal part).
+    """
+    parts = split_multipart(question)
+    if len(parts) < 2:
+        return []
+    answer_terms = {_stem(w) for w in
+                    re.findall(r"[A-Za-z0-9][A-Za-z0-9+#.-]*",
+                               answer or "")}
+    missing = []
+    for part in parts:
+        terms = topic_terms(part)
+        # Capital-style parts are answered by the place name alone
+        # ("New Delhi"), so one shared distinctive term is enough
+        # only when the part is short; longer parts need two.
+        need = 1 if len(terms) <= 2 else 2
+        if len(terms & answer_terms) < min(need, len(terms)):
+            missing.append(part)
+    return missing
+
+
 def is_simple_question(question: str) -> bool:
     """Single-aspect factual question: short answer expected."""
     q = (question or "").strip()
@@ -168,6 +231,10 @@ def scope_issues(question: str, answer: str,
     if _FILLER.match(text):
         issues.append("Answer opens with filler instead of the "
                       "direct answer")
+    # Multi-part guard: every sub-question must be addressed.
+    for part in missing_parts(question, text):
+        issues.append(f"Multi-part question part not addressed: "
+                      f"\"{part}\"")
     if intent in _EXEMPT_INTENTS:
         return list(dict.fromkeys(issues))
     # Unsolicited boilerplate sections on a simple question.

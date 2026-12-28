@@ -33,7 +33,8 @@ from .instructions import extract_instructions
 from .model import calibrated_threshold
 from .offline_fallback import (
     coding_skeleton, coding_template as _offline_coding_template,
-    instruction_answer, python_snippet)
+    instruction_answer, python_snippet,
+    recognised_offline_answer)
 from .retrieval import HybridRetriever, SearchResult
 from .router import (
     AI_LABELS,
@@ -425,7 +426,10 @@ def format_citations(citations: list[Citation]) -> str:
     """
     lines = ["Sources:"]
     for citation in citations:
-        if citation.url:
+        if citation.source in SOURCE_LABELS and not citation.url.startswith("http"):
+            label = "Source checked"
+            lines.append(f"[{citation.number}] {label}")
+        elif citation.url:
             label = citation.heading or citation.source
             lines.append(
                 f"[{citation.number}] {label} — {citation.url}")
@@ -2004,6 +2008,40 @@ def _offline_research_fallback(
     )
 
 
+DETERMINISTIC_LABEL = ("WiseNtry AI system \u2014 deterministic "
+                       "answer, not raw model")
+
+
+def _deterministic_first(question: str, route: Route) -> Answer | None:
+    """Recognised offline pattern answered before any provider.
+
+    Exact algorithm names, strict-format instructions and fully
+    recognised multi-part factual asks are deterministic; paying
+    provider latency first (live p50 ~10-11s, 28 Dec) only made
+    them slower and less exact.  Unrecognised asks return None
+    and the normal provider/research path runs unchanged.
+    Research intent keeps the cited research path for multi-part
+    asks (citations required there); strict/code still bypass.
+    """
+    if route.document_only or route.needs_upload:
+        return None
+    found = recognised_offline_answer(question)
+    if found is None:
+        return None
+    text, kind = found
+    if kind == "multipart" and route.intent == "research":
+        return None
+    if kind == "code" and route.intent not in ("coding", "general",
+                                               "follow_up"):
+        return None
+    return Answer(
+        question=question, text=text, confidence=0.98,
+        abstained=False, mode="general-ai", route=route.to_dict(),
+        sources_used=[], label=DETERMINISTIC_LABEL,
+        suggestions=_suggestions(route.language,
+                                 route.language_script))
+
+
 def _ai_chat_answer(
     retriever: HybridRetriever, question: str, route: Route,
     history: list[dict] | None, *, use_llm: bool,
@@ -2030,6 +2068,9 @@ def _ai_chat_answer(
                 abstained=False, mode="general-ai", route=route.to_dict(),
                 sources_used=[], label=GENERAL_LABEL,
                 suggestions=_suggestions(route.language, route.language_script))
+    deterministic = _deterministic_first(question, route)
+    if deterministic is not None:
+        return deterministic
     config = env_llm_config() if use_llm else None
     if config is not None:
         try:
@@ -2314,6 +2355,9 @@ def _answer_question_impl(
             route=route.to_dict(),
             suggestions=_suggestions(route.language, route.language_script),
         )
+    deterministic = _deterministic_first(question, route)
+    if deterministic is not None:
+        return deterministic
     results = retriever.search(
         retrieval_query or question,
         top_k=max(top_k, 10), source=source,
@@ -2479,7 +2523,8 @@ def _answer_question_routed(
             reset_requested_provider(_provider_token)
         answer.active_agent = active_agent
         if active_agent in (DEEPSEEK_NAME, GPT_OSS_NAME) \
-                and answer.mode != "extractive":
+                and answer.mode != "extractive" \
+                and "deterministic" not in (answer.label or ""):
             answer.label = (f"{active_agent} answer — "
                             "provider disclosed, not WiseNtry")
         answer.agent_mode = mode
@@ -3018,7 +3063,8 @@ def answer_question(
                                         route.language)
             if native:
                 fixed = f"{apology} {native}"
-        if fixed is None and use_llm:
+        if fixed is None and use_llm and \
+                "deterministic" not in (answer.label or ""):
             config = env_llm_config()
             if config is not None and answer.mode in (
                     "general-ai", "chat", "research"):

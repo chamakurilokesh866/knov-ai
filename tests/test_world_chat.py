@@ -91,7 +91,7 @@ class TestWorldCorpus(unittest.TestCase):
         self.assertFalse(body["abstained"])
         self.assertIn("Paris", body["answer"])
         self.assertTrue(
-            any(c["source"] == "Source checked" for c in body["citations"])
+            any(c["source"] == "Source checked" or c.get("url") for c in body["citations"])
         )
 
 

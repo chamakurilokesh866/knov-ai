@@ -56,6 +56,9 @@ from .languages import detect_language
 from .uploads import extract_docx_text, extract_pdf_text, safe_filename
 from .webresearch import search_sources
 from .research_relevance import filter_sources, understand_query
+from .specialist_tools import (document_qa_extractive,
+                               invoice_arithmetic,
+                               spam_phishing_check, table_stats)
 
 MAX_TOOL_FILES = 10
 MAX_TOOL_FILE_BYTES = 10 * 1024 * 1024
@@ -1052,6 +1055,37 @@ def extract_fields_tool(ctx):
     result = extract_fields(ctx.require_text("invoice/receipt text"))
     return _result(json.dumps(result, indent=2, ensure_ascii=False),
                    data=result, method=result.get("method", "regex extraction"))
+
+
+def invoice_validate_tool(ctx):
+    result = invoice_arithmetic(ctx.require_text("invoice text"))
+    return _result(json.dumps(result, indent=2, ensure_ascii=False),
+                   data=result,
+                   method="deterministic invoice arithmetic check")
+
+
+def spam_phishing_tool(ctx):
+    result = spam_phishing_check(ctx.require_text("message text"))
+    return _result(json.dumps(result, indent=2, ensure_ascii=False),
+                   data=result,
+                   method="deterministic signal heuristics; "
+                          "URLs are never fetched")
+
+
+def table_stats_tool(ctx):
+    result = table_stats(ctx.require_text("table text"))
+    return _result(json.dumps(result, indent=2, ensure_ascii=False),
+                   data=result,
+                   method="deterministic column statistics")
+
+
+def document_qa_tool(ctx):
+    question = str(ctx.p("question", "") or ctx.prompt or "").strip()
+    result = document_qa_extractive(
+        question, ctx.require_text("document text"))
+    return _result(json.dumps(result, indent=2, ensure_ascii=False),
+                   data=result,
+                   method="extractive sentence match with abstention")
 
 
 def document_xray_tool(ctx):
@@ -3334,6 +3368,30 @@ def _register_tools() -> None:
          "Extract dates, amounts, invoice numbers and contacts.",
          extract_fields_tool, ("extract invoice", "invoice fields"),
          ("text", "files"), ("text",), "", "search")
+    _add("invoice_validate", "Invoice Arithmetic Validator",
+         "PDF & Documents",
+         "Recompute invoice lines, subtotal, tax and total.",
+         invoice_validate_tool,
+         ("validate invoice", "check invoice total",
+          "invoice arithmetic"),
+         ("text", "files"), ("text",), "", "search")
+    _add("spam_phishing_check", "Spam / Phishing Check", "Text",
+         "Signal-based risk check; abstains when uncertain.",
+         spam_phishing_tool,
+         ("spam check", "phishing check", "is this spam"),
+         ("text", "files"), ("text",), "", "shield")
+    _add("table_stats", "Table Statistics", "Data",
+         "Mean, median, spread and change per numeric column.",
+         table_stats_tool,
+         ("table statistics", "table stats", "column statistics"),
+         ("text", "files"), ("text",), "", "chart")
+    _add("document_qa_extractive", "Document QA (Extractive)",
+         "PDF & Documents",
+         "Best supporting sentence from a document, or abstain.",
+         document_qa_tool,
+         ("document question", "answer from document"),
+         ("text", "files"), ("text",),
+         "question", "search")
     _add("document_xray", "Document X-Ray", "PDF & Documents",
          "Summary, risks, dates, entities and questions.",
          document_xray_tool, ("document xray", "x-ray document"),

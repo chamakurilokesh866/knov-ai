@@ -38,4 +38,4 @@ __all__ = [
     "sync_env",
 ]
 
-__version__ = "14.2.0"
+from .version import RELEASE_VERSION as __version__

@@ -9,7 +9,7 @@ Repository: https://github.com/chamakurilokesh866/knov-ai
 ## Highlights
 
 - **Grounded answers** — hybrid BM25 + TF-IDF retrieval with reciprocal-rank fusion, inline citations, confidence checks and abstention when sources do not support an answer.
-- **166 backend tools** — document, PDF, image, data, text, calculation and workflow tools exposed through the chat experience and the tools API.
+- **170 backend tools** — document, PDF, image, data, text, calculation and workflow tools exposed through the chat experience and the tools API.
 - **Document understanding** — upload documents for question answering, extraction, comparison and summarisation, including OCR for scanned pages and images.
 - **WiseNtry Voice** — voice input and spoken replies where the deployment has voice configured.
 - **Offline-capable core** — the retrieval, tools and deterministic answering paths run without a model key; optional server-side model configuration adds generative answers.
@@ -65,7 +65,7 @@ WiseNtry AI service (Python)
   |- chat + streaming API
   |- grounded retrieval (BM25 + TF-IDF + rank fusion)
   |- specialist router + offline fallback
-  |- 166 backend tools
+  |- 170 backend tools
   |- document upload, extraction and OCR
   |- accounts, memory, API keys and analytics
         |

@@ -161,6 +161,7 @@ from .image_edit import ImageEditError, edit_image
 from .unicode_pdf import available as unicode_pdf_available
 from .webresearch import search_sources
 from .scope import prune_answer
+from .version import DISPLAY_VERSION, RELEASE_VERSION
 from .lid import lid_status
 from .voice_live import (voice_connect_src, voice_session,
                          voice_status)
@@ -619,7 +620,7 @@ class RagWebApp:
         img = image_status()
         health = {
             "status": "ok",
-            "version": "v14.2",
+            "version": DISPLAY_VERSION,
             "model": MODEL_NAME,
             "documents": len(self._sources),
             "chunks": len(self.retriever.chunks),
@@ -696,7 +697,7 @@ class RagWebApp:
                 "backend_sources_hidden": True,
                 "health_instant": True,
                 # v11 worldwide / India-first simple answers.
-                "version": "v14.2",
+                "version": DISPLAY_VERSION,
                 "worldwide": True,
                 "india_first": True,
                 "simple_mode": True,
@@ -1784,10 +1785,10 @@ class RagWebApp:
         public = []
         for citation in citations or []:
             source = citation.get("source") or ""
-            if citation.get("url"):
+            if str(citation.get("url") or "").startswith("http"):
                 public.append({
                     "number": citation.get("number"),
-                    "source": citation.get("source") or "Web source",
+                    "source": "Source checked",
                     "title": citation.get("title")
                     or citation.get("heading") or "Web source",
                     "url": citation.get("url"),
@@ -3883,7 +3884,7 @@ class RagWebApp:
 
 def make_handler(app: RagWebApp):
     class Handler(BaseHTTPRequestHandler):
-        server_version = "WiseNtryAI/14.2"
+        server_version = f"WiseNtryAI/{RELEASE_VERSION}"
         sys_version = ""  # do not fingerprint the Python version
 
         def log_message(self, format, *args):  # noqa: A002 - stdlib name

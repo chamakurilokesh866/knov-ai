@@ -138,7 +138,7 @@ class VerificationTrust(unittest.TestCase):
         app = RagWebApp.from_directories("data/corpus",
                                          "data/datasets")
         health = app.health()
-        self.assertEqual(health["version"], "v14.2")
+        self.assertEqual(health["version"], "v15.19")
         self.assertTrue(
             health["features"]["correction_detection"])
         self.assertTrue(health["features"]["honest_trust_metrics"])

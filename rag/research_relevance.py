@@ -32,6 +32,7 @@ import re
 import urllib.parse
 
 from .languages import research_abstention
+from .scope import split_multipart
 from dataclasses import dataclass, field
 
 __all__ = [
@@ -135,6 +136,7 @@ class QueryInfo:
     specific_related: list[str] = field(default_factory=list)
     display_topic: str = ""
     subqueries: list[str] = field(default_factory=list)
+    parts: list[str] = field(default_factory=list)
 
 
 def understand_query(question: str) -> QueryInfo:
@@ -194,6 +196,15 @@ def understand_query(question: str) -> QueryInfo:
         q = " ".join(q.split()).strip()
         if q and q.lower() not in {s.lower() for s in subqueries}:
             subqueries.append(q)
+    parts = split_multipart(raw)
+    if len(parts) > 1:
+        # One focused subquery per sub-question, so each part
+        # gets its own relevant sources (capital / Taj Mahal),
+        # not one blended query that matches neither well.
+        for part in parts:
+            add(" ".join(
+                w for w in _TOKEN_RE.findall(part)
+                if w.lower() not in _COMMAND_WORDS))
     add(topic)
     if intent in ("alternatives", "compare", "rank"):
         add(topic + " alternatives comparison")
@@ -209,10 +220,16 @@ def understand_query(question: str) -> QueryInfo:
                          if w.lower() not in (
                              "research", "compare", "please", "tell", "me",
                              "investigate", "deep", "dive")) or topic,
-                     subqueries=subqueries[:6])
+                     subqueries=subqueries[:6], parts=parts)
 
 
 def score_source(info: QueryInfo, source: dict) -> float:
+    if len(info.parts) > 1:
+        # Multi-part ask: a source answering ONE part well is
+        # relevant.  Scoring it against the blended question
+        # (capital + Taj Mahal) filtered out both real sources.
+        return max(score_source(understand_query(part), source)
+                   for part in info.parts)
     title = str(source.get("title") or "")
     snippet = str(source.get("snippet") or "")
     title_tokens = set(_tokens(title))
@@ -359,6 +376,39 @@ def _evidence_sentence(info: QueryInfo, source: dict) -> str:
     return best
 
 
+def _direct_part_answers(info: QueryInfo,
+                         sources: list[dict]) -> list[str | None]:
+    """Best cited evidence sentence per sub-question, or None.
+
+    Direct-answer-first guard: a multi-part factual ask leads
+    with one cited sentence answering each part, extracted from
+    the kept sources -- never a snippet dump, never invented.
+    A part with no sentence covering at least half its topic
+    terms returns None so the caller can say so honestly.
+    """
+    out: list[str | None] = []
+    for part in info.parts:
+        terms = {t for t in _tokens(part)
+                 if t not in _COMMAND_WORDS and len(t) > 2}
+        best, best_score, best_idx = None, 0, 0
+        for idx, src in enumerate(sources, start=1):
+            text = " ".join(str(src.get("snippet") or "").split())
+            for sent in re.split(r"(?<=[.!?])\s+", text):
+                if not sent.strip():
+                    continue
+                score = len(terms & set(_tokens(sent)))
+                if score > best_score:
+                    best, best_score, best_idx = sent.strip(), score, idx
+        need = max(1, (len(terms) + 1) // 2)
+        if best is None or best_score < need:
+            out.append(None)
+        else:
+            if len(best) > 240:
+                best = best[:240].rsplit(" ", 1)[0].rstrip(",;:") + "\u2026"
+            out.append(f"{best.rstrip('.')} [{best_idx}].")
+    return out
+
+
 def synthesize(info: QueryInfo, sources: list[dict],
                language: str = "en",
                language_script: str | None = None) -> str:
@@ -373,7 +423,22 @@ def synthesize(info: QueryInfo, sources: list[dict],
         return research_abstention(
             language, language_script, topic, len(sources))
     lines = ["**Answer**"]
-    if info.intent in ("compare", "alternatives", "rank"):
+    if len(info.parts) > 1 and info.intent not in (
+            "compare", "alternatives", "rank"):
+        direct = _direct_part_answers(info, sources)
+        for part, sentence in zip(info.parts, direct):
+            if sentence:
+                lines.append(sentence)
+            else:
+                lines.append(
+                    f"The sources I checked do not cover: {part}")
+        lines.append("")
+        lines.append("**Evidence**")
+        for i, src in enumerate(sources, start=1):
+            name = str(src.get("title") or "Source")
+            lines.append(
+                f"- **{name}** \u2014 {_evidence_sentence(info, src)} [{i}]")
+    elif info.intent in ("compare", "alternatives", "rank"):
         lines.append(
             f"Here is a comparison for **{topic}**, built only "
             f"from {len(sources)} relevant sources I checked. "
@@ -400,8 +465,10 @@ def synthesize(info: QueryInfo, sources: list[dict],
             name = str(src.get("title") or "Source")
             lines.append(
                 f"- **{name}** — {_evidence_sentence(info, src)} [{i}]")
-    lines += ["", "**Evidence**",
-              "Only sources passing the relevance check for your "
+    if not (len(info.parts) > 1 and info.intent not in (
+            "compare", "alternatives", "rank")):
+        lines += ["", "**Evidence**"]
+    lines += ["Only sources passing the relevance check for your "
               "question are cited above; unrelated search results "
               "were filtered out.",
               "", "**Contradictions & uncertainty**",

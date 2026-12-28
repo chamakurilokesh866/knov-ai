@@ -618,6 +618,11 @@ def instruction_answer(question: str) -> str | None:
     lowered = q.lower()
     if not q:
         return None
+    # Multi-part asks must never be truncated to the first part
+    # (e.g. capital-only).  multipart_answer() handles recognised
+    # parts; anything else falls through to research/provider.
+    if len(_multipart_parts(q)) > 1:
+        return None
 
     # JSON-only objects built from stated/known facts.
     if "json" in lowered:
@@ -710,4 +715,132 @@ def instruction_answer(question: str) -> str | None:
         return ("Green leaves in soft light\n"
                 "a gentle breeze moves through trees\n"
                 "the day breathes slowly")
+    return None
+
+
+# ------------------------------------------------------------------
+# Deterministic-first recognition (v15.19 speed patch).
+#
+# Recognised patterns answer locally BEFORE any provider call:
+# exact requested algorithm names and strict-format instructions.
+# Everything else returns None and the provider path runs as
+# before.  Callers must label these as system/deterministic
+# answers, never as raw-model output.
+# ------------------------------------------------------------------
+
+# Landmark construction dates (general knowledge, precise ranges).
+_LANDMARKS = {
+    "taj mahal": ("the Taj Mahal was built in 1632-1653 "
+                  "(mausoleum completed 1643/1648; the full "
+                  "complex finished in 1653)"),
+    "eiffel tower": "the Eiffel Tower was built in 1887-1889",
+    "statue of liberty": ("the Statue of Liberty was built in "
+                          "1875-1886 and dedicated in 1886"),
+    "india gate": "India Gate was built in 1921-1931",
+    "gateway of india": ("the Gateway of India was built in "
+                         "1913-1924"),
+    "charminar": "the Charminar was built in 1591",
+    "qutub minar": ("the Qutub Minar was built in 1199-1220, "
+                    "with later additions"),
+    "red fort": "the Red Fort in Delhi was built in 1639-1648",
+}
+
+
+def _multipart_parts(question: str) -> list[str]:
+    from .scope import split_multipart
+    return split_multipart(question)
+
+
+def _part_answer(part: str) -> str | None:
+    """Direct sentence for one recognised factual sub-question."""
+    lowered = part.lower()
+    capital = _capital_of(part)
+    if capital and "capital of" in lowered:
+        return (f"The capital of {capital[0].title()} is "
+                f"{capital[1]}")
+    if re.search(r"\b(when|built|constructed|year)\b", lowered):
+        for name, fact in _LANDMARKS.items():
+            if name in lowered:
+                return fact[0].upper() + fact[1:]
+    return None
+
+
+def multipart_answer(question: str) -> str | None:
+    """Direct answer to a multi-part factual ask, else None.
+
+    Fires only when *every* part is recognised, so a partly-known
+    question still goes to research/provider instead of getting a
+    truncated answer.  Direct answer first, one sentence per part,
+    in the order asked.
+    """
+    parts = _multipart_parts(question)
+    if len(parts) < 2:
+        return None
+    answers = [_part_answer(part) for part in parts]
+    if any(a is None for a in answers):
+        return None
+    return ". ".join(a.rstrip(".") for a in answers) + "."
+
+
+def exact_algorithm_answer(question: str) -> str | None:
+    """Code for an *exact* requested algorithm name, else None.
+
+    Description-keyword matches (``_KEYWORDS``) deliberately do
+    not qualify for provider bypass: "write a function about
+    prime numbers in a story" must not be hijacked.  Code-only
+    asks return the bare snippet; otherwise snippet + note.
+    """
+    name, _params = _parse_signature(question)
+    if not name:
+        return None
+    key = name.lower()
+    if key not in _SNIPPETS and key not in _ALIASES:
+        return None
+    snippet = python_snippet(question)
+    if snippet is None:
+        return None
+    lowered = (question or "").lower()
+    if re.search(r"only (one )?(python )?code|code only|"
+                 r"no explanation|nothing else", lowered):
+        return snippet
+    note = snippet_note(question)
+    return snippet + (f"\n{note}" if note else "")
+
+
+_STRICT_RE = re.compile(
+    r"\bonly\b|nothing else|no other text|exactly\s+\d|"
+    r"at most\s+\d+\s+words|within\s+\d+\s+words|"
+    r"in\s+\d+\s+words|one word|one sentence|one line|"
+    r"json|bullet|comma|correct it|that is wrong|"
+    r"do not (explain|mention)|answer only|name only|"
+    r"yes or no first|haiku", re.IGNORECASE)
+
+
+def strict_instruction_answer(question: str) -> str | None:
+    """Strict-format instruction answer, else None.
+
+    ``instruction_answer`` also answers loose factual asks (any
+    capital question); only explicit format constraints qualify
+    for provider bypass, so ordinary chat is never hijacked.
+    """
+    if not _STRICT_RE.search(question or ""):
+        return None
+    return instruction_answer(question)
+
+
+def recognised_offline_answer(question: str) -> tuple[str, str] | None:
+    """(text, kind) for a recognised deterministic pattern.
+
+    kind is ``code`` | ``instruction`` | ``multipart``.  None means
+    "not recognised -- use the normal provider/research path".
+    """
+    code = exact_algorithm_answer(question)
+    if code is not None:
+        return code, "code"
+    instructed = strict_instruction_answer(question)
+    if instructed is not None:
+        return instructed, "instruction"
+    multi = multipart_answer(question)
+    if multi is not None:
+        return multi, "multipart"
     return None

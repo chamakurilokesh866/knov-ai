@@ -1,4 +1,4 @@
-"""166 backend tools: registry, router, handlers, security, API, UI."""
+"""170 backend tools: registry, router, handlers, security, API, UI."""
 import base64
 import io
 import json
@@ -61,18 +61,18 @@ def make_image(width=40, height=20):
 class TestRegistryAndRouter(unittest.TestCase):
     def test_exact_count_categories_and_handlers(self):
         catalog = tool_catalog()
-        self.assertEqual(catalog["count"], 166)
+        self.assertEqual(catalog["count"], 170)
         self.assertEqual(catalog["categories"], {
-            "PDF & Documents": 40,
+            "PDF & Documents": 42,
             "Image": 27,
-            "Text": 26,
-            "Data": 21,
+            "Text": 27,
+            "Data": 22,
             "Code & Developer": 20,
             "Web": 10,
             "Productivity & Finance": 22,
         })
-        self.assertEqual(len(catalog["tools"]), 166)
-        self.assertEqual(len({t["id"] for t in catalog["tools"]}), 166)
+        self.assertEqual(len(catalog["tools"]), 170)
+        self.assertEqual(len({t["id"] for t in catalog["tools"]}), 170)
         for tool in TOOLS.values():
             self.assertTrue(callable(tool.handler), tool.id)
             self.assertTrue(tool.name and tool.description, tool.id)
@@ -285,7 +285,7 @@ class TestApiAndUi(unittest.TestCase):
     def test_catalog_route_run_and_health(self):
         status, body = self.app.tools_catalog()
         self.assertEqual(status, 200)
-        self.assertEqual(body["count"], 166)
+        self.assertEqual(body["count"], 170)
         status, body = self.app.tools_route(
             None, {"prompt": "merge pdf", "filenames": ["a.pdf"]})
         self.assertEqual(status, 200)
@@ -297,7 +297,7 @@ class TestApiAndUi(unittest.TestCase):
         self.assertEqual(body["result"]["data"]["result"], 30.0)
         health = self.app.health()
         self.assertEqual(
-            health["features"]["backend_tools_count"], 166)
+            health["features"]["backend_tools_count"], 170)
         self.assertEqual(
             health["features"]["backend_tools_categories"]["Image"], 27)
 
