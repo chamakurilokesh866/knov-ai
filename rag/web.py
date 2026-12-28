@@ -152,6 +152,8 @@ from .languages import (
 from .verify import detect_correction
 from .doc_tools import analyze_table, compare_documents, extract_fields
 from .tools import ToolError, route_prompt, run_tool, tool_catalog
+from .specialist_tools import (abstain_message, public_view,
+                               route_specialist, specialist_status)
 from .taskflow import (OCR_LANG_STRING, TaskStore, cancelled_message,
                        detect_task, done_message, execute_task, is_no,
                        is_yes, server_tesseract_langs)
@@ -665,6 +667,7 @@ class RagWebApp:
                 "agent_team": True,
                 "compare_agents": True,
                 "backend_tools": True,
+                **specialist_status(),
                 "backend_tools_count": tool_catalog()["count"],
                 "backend_tools_categories": tool_catalog()["categories"],
                 "task_orchestration": True,
@@ -2469,6 +2472,28 @@ class RagWebApp:
             filenames = [str(d.get("source") or "")
                          for d in prep.get("uploads") or []]
         explicit = payload.get("tool_id")
+        # Backend-only specialist routing (hidden registry):
+        # planned specialist predictions abstain honestly instead
+        # of a general-model guess; ready handlers run below via
+        # the normal tool path; model-handled topics fall through.
+        if not explicit:
+            specialist = route_specialist(question, filenames)
+            if specialist and specialist["action"] == "abstain":
+                answer = Answer(
+                    question=question,
+                    text=abstain_message(specialist),
+                    confidence=specialist["confidence"],
+                    abstained=True, mode="specialist_abstain",
+                    route=prep["route"].to_dict(),
+                    label="Specialist check not available yet")
+                body = self._body_from_answer(prep, answer, [])
+                body["specialist"] = public_view(specialist)
+                return body
+            if specialist and specialist["action"] == "run" and (
+                    files or payload.get("tool_text")
+                    or payload.get("text") or prep.get("uploads")):
+                explicit = specialist["backend_tool"]
+                prep["specialist"] = public_view(specialist)
         route = None
         if isinstance(explicit, str) and explicit:
             route = {"tool_id": explicit, "params": {},
@@ -2521,6 +2546,8 @@ class RagWebApp:
             label="Backend tool — deterministic result")
         body = self._body_from_answer(prep, answer, [])
         body["tool_route"] = route
+        if prep.get("specialist"):
+            body["specialist"] = prep["specialist"]
         body["tool_result"] = result
         body["download"] = result.get("file")
         body["suggestions"] = [
