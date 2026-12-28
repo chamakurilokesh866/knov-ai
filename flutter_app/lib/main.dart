@@ -451,7 +451,7 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
             if (_healthInfo.isNotEmpty &&
-                MediaQuery.sizeOf(context).width >= 700)
+                MediaQuery.sizeOf(context).width >= 1100)
               Flexible(
                 child: Padding(
                   padding: const EdgeInsets.only(left: 8),

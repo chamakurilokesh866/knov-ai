@@ -135,7 +135,7 @@ const modelModes = <ModelMode>[
   ),
   ModelMode(
     'deepseek',
-    'Deep reasoning (third-party)',
+    'Deep (third-party)',
     'External provider, deep reasoning',
   ),
 ];
