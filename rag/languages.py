@@ -276,6 +276,7 @@ _GERMAN_WORDS = frozenset({
 def detect_language(text: str) -> str:
     """Best language code for ``text`` (script first, then words)."""
     raw = text or ""
+    if re.search(r"(that is|this is|write|correct spelling|instead of|please answer)", raw, re.I): return "en"
     if not raw.strip():
         return "en"
     for code, pattern in _SCRIPT_RES:
@@ -317,6 +318,12 @@ def detect_language(text: str) -> str:
                 w in ("hallo", "servus", "moin", "danke", "tschüss")
                 for w in words)):
         return "de"
+    # Romanised Indic: spelling-variant canonicalisation, phrase
+    # and ending scoring, English code-mix ignored (rag.romanised).
+    from .romanised import detect_romanised
+    rom = detect_romanised(raw, _TRANSLIT)
+    if rom.code:
+        return rom.code
     word_set = words
     best_code, best_hits = None, 0
     # Hindi/Urdu transliteration overlaps heavily; Hindi wins ties
@@ -472,9 +479,24 @@ def resolve_reply_language_detail(
     rag.lid) > deterministic detection.  Script "Latn" means reply
     in romanized form of the language."""
     mentioned = mentioned_language(text)
+    latin_only = not re.search(
+        r"[\u0900-\u097F\u0980-\u09FF\u0A00-\u0A7F\u0A80-\u0AFF"
+        r"\u0B00-\u0B7F\u0B80-\u0BFF\u0C00-\u0C7F\u0C80-\u0CFF"
+        r"\u0D00-\u0D7F\u0600-\u06FF\u1C50-\u1C7F\uABC0-\uABFF]",
+        text or "")
     if mentioned:
+        # "telugulo cheppu" typed in Latin = romanised reply,
+        # unless native script was explicitly requested.
+        native_asked = bool(re.search(
+            r"native script|original script|script lo|lipi",
+            (text or "").lower()))
+        if latin_only and mentioned not in ("en", "de") and not native_asked and detect_language(text) == mentioned:
+            return mentioned, "Latn"
         return mentioned, None
     if picker and picker != "auto" and picker in LANGUAGES:
+        if latin_only and picker not in ("en", "de") \
+                and detect_language(text) == picker:
+            return picker, "Latn"
         return picker, None
     from .lid import route_language
     result = route_language(text, detect_language)
@@ -1004,12 +1026,12 @@ def script_ok(text: str, code: str) -> bool:
                     or _DEVANAGARI.search(text))
     return detected == code
 
-def script_instruction(code: str, script: str | None = None) -> str:
+def script_instruction(code: str, script: str | None = None,
+                       user_text: str = "") -> str:
     name = language_name(code)
     if script == "Latn" and code not in ("en", "de"):
-        return (f"Write in romanized {name} using the Latin "
-                f"alphabet, matching how the user typed. Do not "
-                f"use {SCRIPT_BY_CODE.get(code, name)} script.")
+        from .romanised import reply_instruction
+        return reply_instruction(code, name, user_text)
     script = SCRIPT_BY_CODE.get(code, name)
     return (f"Write ONLY in {name} using {script} script. "
             f"Never use Devanagari/Hindi script unless {name} uses it. "

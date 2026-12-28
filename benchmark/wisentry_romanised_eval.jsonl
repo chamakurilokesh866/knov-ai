@@ -1,0 +1,100 @@
+{"id": "rom-hi-1", "lang": "hi", "script": "Latn", "kind": "standard", "text": "aap kaise hain"}
+{"id": "rom-hi-2", "lang": "hi", "script": "Latn", "kind": "variant", "text": "kese ho bhai, theek ho na"}
+{"id": "rom-hi-3", "lang": "hi", "script": "Latn", "kind": "code_mix", "text": "please mujhe ye topic simple mein samjhao"}
+{"id": "rom-hi-4", "lang": "hi", "script": "Latn", "kind": "question", "text": "kal ka mausam kaisa hoga batao"}
+{"id": "rom-te-1", "lang": "te", "script": "Latn", "kind": "standard", "text": "meeru ela unnaru"}
+{"id": "rom-te-2", "lang": "te", "script": "Latn", "kind": "variant", "text": "miru ela unaru, bagunnara"}
+{"id": "rom-te-3", "lang": "te", "script": "Latn", "kind": "code_mix", "text": "please naaku UPI gurinchi simple ga cheppandi"}
+{"id": "rom-te-4", "lang": "te", "script": "Latn", "kind": "question", "text": "repu varsham vastunda cheppandi"}
+{"id": "rom-ta-1", "lang": "ta", "script": "Latn", "kind": "standard", "text": "neenga eppadi irukkinga"}
+{"id": "rom-ta-2", "lang": "ta", "script": "Latn", "kind": "variant", "text": "epdi irukka, nalla irukkiya"}
+{"id": "rom-ta-3", "lang": "ta", "script": "Latn", "kind": "code_mix", "text": "please enakku idhu simple aa sollunga"}
+{"id": "rom-ta-4", "lang": "ta", "script": "Latn", "kind": "question", "text": "naalaikku mazhai varuma sollunga"}
+{"id": "rom-kn-1", "lang": "kn", "script": "Latn", "kind": "standard", "text": "neevu hegiddira"}
+{"id": "rom-kn-2", "lang": "kn", "script": "Latn", "kind": "variant", "text": "hege iddira, chennagiddira"}
+{"id": "rom-kn-3", "lang": "kn", "script": "Latn", "kind": "code_mix", "text": "please nanage idu simple aagi heli"}
+{"id": "rom-kn-4", "lang": "kn", "script": "Latn", "kind": "question", "text": "naale male barutta heli"}
+{"id": "rom-ml-1", "lang": "ml", "script": "Latn", "kind": "standard", "text": "ningal sukhamano"}
+{"id": "rom-ml-2", "lang": "ml", "script": "Latn", "kind": "variant", "text": "sughamano, sugam thanne alle"}
+{"id": "rom-ml-3", "lang": "ml", "script": "Latn", "kind": "code_mix", "text": "please enikku ithu simple aayi parayu"}
+{"id": "rom-ml-4", "lang": "ml", "script": "Latn", "kind": "question", "text": "naale mazha peyyumo parayu"}
+{"id": "rom-mr-1", "lang": "mr", "script": "Latn", "kind": "standard", "text": "tumhi kase aahat"}
+{"id": "rom-mr-2", "lang": "mr", "script": "Latn", "kind": "variant", "text": "kasa aahat, changla aahat na"}
+{"id": "rom-mr-3", "lang": "mr", "script": "Latn", "kind": "code_mix", "text": "please mala he simple madhe sanga"}
+{"id": "rom-mr-4", "lang": "mr", "script": "Latn", "kind": "question", "text": "udya paus padel ka sanga"}
+{"id": "rom-bn-1", "lang": "bn", "script": "Latn", "kind": "standard", "text": "apni kemon achen"}
+{"id": "rom-bn-2", "lang": "bn", "script": "Latn", "kind": "variant", "text": "kemon acho, bhalo acho to"}
+{"id": "rom-bn-3", "lang": "bn", "script": "Latn", "kind": "code_mix", "text": "please amake eta simple kore bolun"}
+{"id": "rom-bn-4", "lang": "bn", "script": "Latn", "kind": "question", "text": "kalke brishti hobe ki bolun"}
+{"id": "rom-gu-1", "lang": "gu", "script": "Latn", "kind": "standard", "text": "tame kem cho"}
+{"id": "rom-gu-2", "lang": "gu", "script": "Latn", "kind": "variant", "text": "kem cho, majama cho ne"}
+{"id": "rom-gu-3", "lang": "gu", "script": "Latn", "kind": "code_mix", "text": "please mane aa simple rite kaho"}
+{"id": "rom-gu-4", "lang": "gu", "script": "Latn", "kind": "question", "text": "kaale varsad padshe ke kaho"}
+{"id": "rom-pa-1", "lang": "pa", "script": "Latn", "kind": "standard", "text": "tusi kive ho"}
+{"id": "rom-pa-2", "lang": "pa", "script": "Latn", "kind": "variant", "text": "ki haal hai, theek ho na"}
+{"id": "rom-pa-3", "lang": "pa", "script": "Latn", "kind": "code_mix", "text": "please mainu eh simple vich dasso"}
+{"id": "rom-pa-4", "lang": "pa", "script": "Latn", "kind": "question", "text": "kal meenh pavega ki dasso"}
+{"id": "rom-or-1", "lang": "or", "script": "Latn", "kind": "standard", "text": "apana kemiti achhanti"}
+{"id": "rom-or-2", "lang": "or", "script": "Latn", "kind": "variant", "text": "kemiti achha, bhala achha ta"}
+{"id": "rom-or-3", "lang": "or", "script": "Latn", "kind": "code_mix", "text": "please mote eha simple re kuhantu"}
+{"id": "rom-or-4", "lang": "or", "script": "Latn", "kind": "question", "text": "kali barsha haba ki kuhantu"}
+{"id": "rom-as-1", "lang": "as", "script": "Latn", "kind": "standard", "text": "apuni kenekua ase"}
+{"id": "rom-as-2", "lang": "as", "script": "Latn", "kind": "variant", "text": "kenekua asa, bhal ne"}
+{"id": "rom-as-3", "lang": "as", "script": "Latn", "kind": "code_mix", "text": "please mok eitu simple koi kouk"}
+{"id": "rom-as-4", "lang": "as", "script": "Latn", "kind": "question", "text": "kali boroxun hobo ne kouk"}
+{"id": "rom-ur-1", "lang": "ur", "script": "Latn", "kind": "standard", "text": "aap kaise hain janab"}
+{"id": "rom-ur-2", "lang": "ur", "script": "Latn", "kind": "variant", "text": "kese hain aap, theek hain na"}
+{"id": "rom-ur-3", "lang": "ur", "script": "Latn", "kind": "code_mix", "text": "please mujhe ye simple mein batayein shukriya"}
+{"id": "rom-ur-4", "lang": "ur", "script": "Latn", "kind": "question", "text": "kal barish hogi kya batayein meharbani"}
+{"id": "rom-sa-1", "lang": "sa", "script": "Latn", "kind": "standard", "text": "bhavan katham asti"}
+{"id": "rom-sa-2", "lang": "sa", "script": "Latn", "kind": "variant", "text": "katham bhavati, shobhanam va"}
+{"id": "rom-sa-3", "lang": "sa", "script": "Latn", "kind": "code_mix", "text": "kripaya mahyam idam saralam vadatu"}
+{"id": "rom-sa-4", "lang": "sa", "script": "Latn", "kind": "question", "text": "shvah vrishti bhavishyati va vadatu"}
+{"id": "rom-brx-1", "lang": "brx", "script": "Latn", "kind": "standard", "text": "nwng mwjang dong na"}
+{"id": "rom-brx-2", "lang": "brx", "script": "Latn", "kind": "variant", "text": "khulumbai, nwng mwjang na"}
+{"id": "rom-brx-3", "lang": "brx", "script": "Latn", "kind": "code_mix", "text": "please angni hefajab khalam"}
+{"id": "rom-brx-4", "lang": "brx", "script": "Latn", "kind": "question", "text": "gaham dinwi jobod dong na"}
+{"id": "rom-doi-1", "lang": "doi", "script": "Latn", "kind": "standard", "text": "tus kiyan o"}
+{"id": "rom-doi-2", "lang": "doi", "script": "Latn", "kind": "variant", "text": "tunda ki haal hai"}
+{"id": "rom-doi-3", "lang": "doi", "script": "Latn", "kind": "code_mix", "text": "please migi eh simple gall dasso"}
+{"id": "rom-doi-4", "lang": "doi", "script": "Latn", "kind": "question", "text": "kal meenh pauga ki dasso dogri vich"}
+{"id": "rom-ks-1", "lang": "ks", "script": "Latn", "kind": "standard", "text": "tohi vaaray chhiva"}
+{"id": "rom-ks-2", "lang": "ks", "script": "Latn", "kind": "variant", "text": "vaarai chhiva tohi"}
+{"id": "rom-ks-3", "lang": "ks", "script": "Latn", "kind": "code_mix", "text": "please meharbani karith vaniv"}
+{"id": "rom-ks-4", "lang": "ks", "script": "Latn", "kind": "question", "text": "pagah rud peyi kya vaniv"}
+{"id": "rom-kok-1", "lang": "kok", "script": "Latn", "kind": "standard", "text": "tumhi kaso asa"}
+{"id": "rom-kok-2", "lang": "kok", "script": "Latn", "kind": "variant", "text": "kashi asa tumhi, borem asa"}
+{"id": "rom-kok-3", "lang": "kok", "script": "Latn", "kind": "code_mix", "text": "please mhaka hem simple sang"}
+{"id": "rom-kok-4", "lang": "kok", "script": "Latn", "kind": "question", "text": "falea paus padtalo kai sang"}
+{"id": "rom-mai-1", "lang": "mai", "script": "Latn", "kind": "standard", "text": "ahan kehan chhi"}
+{"id": "rom-mai-2", "lang": "mai", "script": "Latn", "kind": "variant", "text": "ahan nik chhi na"}
+{"id": "rom-mai-3", "lang": "mai", "script": "Latn", "kind": "code_mix", "text": "please hamra ee simple me kahab"}
+{"id": "rom-mai-4", "lang": "mai", "script": "Latn", "kind": "question", "text": "kaal barkha hotai ki kahab"}
+{"id": "rom-mni-1", "lang": "mni", "script": "Latn", "kind": "standard", "text": "adom kamdouri"}
+{"id": "rom-mni-2", "lang": "mni", "script": "Latn", "kind": "variant", "text": "kamdouri, nungaairi bra"}
+{"id": "rom-mni-3", "lang": "mni", "script": "Latn", "kind": "code_mix", "text": "please eigi mateng pangbiyu haiyu"}
+{"id": "rom-mni-4", "lang": "mni", "script": "Latn", "kind": "question", "text": "hayeng nong chugadra haiyu"}
+{"id": "rom-ne-1", "lang": "ne", "script": "Latn", "kind": "standard", "text": "tapai kasto hunuhunchha"}
+{"id": "rom-ne-2", "lang": "ne", "script": "Latn", "kind": "variant", "text": "kasto hunuhunchha, sanchai hunuhunchha"}
+{"id": "rom-ne-3", "lang": "ne", "script": "Latn", "kind": "code_mix", "text": "please malai yo simple ma bhannuhos"}
+{"id": "rom-ne-4", "lang": "ne", "script": "Latn", "kind": "question", "text": "bholi pani parchha ki bhannuhos"}
+{"id": "rom-sat-1", "lang": "sat", "script": "Latn", "kind": "standard", "text": "johar, chet leka menama"}
+{"id": "rom-sat-2", "lang": "sat", "script": "Latn", "kind": "variant", "text": "sarhaw, amag nyutum kana"}
+{"id": "rom-sat-3", "lang": "sat", "script": "Latn", "kind": "code_mix", "text": "please in goro menama kana"}
+{"id": "rom-sat-4", "lang": "sat", "script": "Latn", "kind": "question", "text": "tehenj dak kana ki menama"}
+{"id": "rom-sd-1", "lang": "sd", "script": "Latn", "kind": "standard", "text": "tawhan keeyan aahyo"}
+{"id": "rom-sd-2", "lang": "sd", "script": "Latn", "kind": "variant", "text": "keeyan aahyo tawhan, bhali aahyo"}
+{"id": "rom-sd-3", "lang": "sd", "script": "Latn", "kind": "code_mix", "text": "please mehrbani kare budhayo"}
+{"id": "rom-sd-4", "lang": "sd", "script": "Latn", "kind": "question", "text": "su bhane meenh pawando ki budhayo"}
+{"id": "rom-en-1", "lang": "en", "script": null, "kind": "negative", "text": "what is the capital of India"}
+{"id": "rom-en-2", "lang": "en", "script": null, "kind": "negative", "text": "please explain photosynthesis simply"}
+{"id": "rom-en-3", "lang": "en", "script": null, "kind": "negative", "text": "how does UPI work"}
+{"id": "rom-en-4", "lang": "en", "script": null, "kind": "negative", "text": "write a python function for prime numbers"}
+{"id": "rom-en-5", "lang": "en", "script": null, "kind": "negative", "text": "tell me about the monsoon"}
+{"id": "rom-en-6", "lang": "en", "script": null, "kind": "negative", "text": "what is 25 times 16"}
+{"id": "rom-en-7", "lang": "en", "script": null, "kind": "negative", "text": "hello how are you today"}
+{"id": "rom-en-8", "lang": "en", "script": null, "kind": "negative", "text": "thank you very much"}
+{"id": "rom-en-9", "lang": "en", "script": null, "kind": "negative", "text": "where is Berlin located"}
+{"id": "rom-en-10", "lang": "en", "script": null, "kind": "negative", "text": "who wrote the national anthem"}
+{"id": "rom-en-11", "lang": "en", "script": null, "kind": "negative", "text": "explain gravity in simple words"}
+{"id": "rom-en-12", "lang": "en", "script": null, "kind": "negative", "text": "what is the largest planet"}

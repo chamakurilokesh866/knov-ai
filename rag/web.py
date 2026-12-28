@@ -265,7 +265,7 @@ def normalize_research_sources(items) -> list[dict]:
             "number": len(out) + 1,
             "title": str(item.get("title") or domain or "Web source")[:200],
             "url": url, "domain": domain,
-            "source": domain or item.get("source") or "Web source",
+            "source": "Source checked",
             "snippet": str(item.get("snippet") or "")[:500],
             "favicon": f"https://{domain}/favicon.ico" if domain else "",
             "relevance": item.get("relevance"),
@@ -1795,7 +1795,7 @@ class RagWebApp:
                     "heading": "",
                     "kind": "web",
                 })
-            elif source in upload_sources:
+            elif source in upload_sources and source.lower().endswith((".md",".txt",".pdf",".docx",".csv",".json",".jsonl")):
                 public.append({
                     "number": citation.get("number"),
                     "source": source,
@@ -1828,7 +1828,7 @@ class RagWebApp:
                 continue
             citations.append({
                 "number": len(citations) + 1,
-                "source": item.get("source") or "Web source",
+                "source": "Source checked",
                 "title": item.get("title") or "Web source",
                 "url": item.get("url"),
                 "heading": "",
