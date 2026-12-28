@@ -19,15 +19,19 @@ answer immediately — confirmation is for file/output tasks, which
 is where the user asked for the friendly ask-confirm-do flow.
 
 Multilanguage: replies follow the detected prompt language
-(English, Hindi, Telugu, Tamil, Kannada, Malayalam, Marathi,
-Bengali, Gujarati, Punjabi, Odia, Urdu, German; Assamese/Sanskrit
-fall back to Hindi/English templates).  Confirmation words are
-recognised in those languages too.  OCR runs in the browser with
-Tesseract.js language data for all of them (see rag/ui.py); the
+(English, all 22 scheduled Indian languages, German).
+Confirmation words are recognised in the main languages.  OCR
+runs in the browser with Tesseract.js language data; the
 extracted text is then processed on the server (cleaning, field
 extraction, Unicode PDF).  If a server ``tesseract`` binary with
 language data is present it is used instead — checked honestly,
-never assumed.
+never assumed.  Tesseract has native models for only some
+scheduled languages (see TESSERACT_NATIVE below): Nepali (nep)
+and Sindhi (snd) among the newest nine; Bodo/Dogri/Konkani/
+Maithili fall back to a Devanagari model, Kashmiri to Urdu,
+Manipuri to Bengali (Bengali-script Manipuri only — Meitei Mayek
+has no model), and Santali/Ol Chiki has no Tesseract model at
+all, so OCR for it is not claimed.
 """
 
 from __future__ import annotations
@@ -47,16 +51,33 @@ from .tools import TOOLS, ToolError, route_prompt, run_tool
 TASK_TTL_SECONDS = 30 * 60
 MAX_TASKS = 200
 
-# Tesseract language codes for every WiseNtry language (browser OCR +
-# optional server tesseract).  Order: user language first at use.
-TESSERACT_LANGS = {
+# Tesseract language codes (browser OCR + optional server
+# tesseract).  Honest split: TESSERACT_NATIVE codes are real
+# traineddata models for that language; TESSERACT_SCRIPT_FALLBACK
+# codes are a same-script model borrowed for a language Tesseract
+# does not train (glyphs read, language model wrong — accuracy
+# will be lower and must not be marketed as native OCR).
+# Santali (Ol Chiki) has neither: it is absent on purpose.
+TESSERACT_NATIVE = {
     "en": "eng", "de": "deu", "hi": "hin", "mr": "mar", "sa": "san",
     "te": "tel", "ta": "tam", "kn": "kan", "ml": "mal", "bn": "ben",
     "as": "asm", "gu": "guj", "pa": "pan", "or": "ori", "ur": "urd",
+    "ne": "nep", "sd": "snd",
 }
+TESSERACT_SCRIPT_FALLBACK = {
+    # Devanagari languages with no own model -> Hindi model.
+    "brx": "hin", "doi": "hin", "kok": "hin", "mai": "hin",
+    # Perso-Arabic Kashmiri -> Urdu model (closest script/vocab).
+    "ks": "urd",
+    # Bengali-script Manipuri -> Bengali model.  Meitei Mayek
+    # script has no Tesseract model; this does not read it.
+    "mni": "ben",
+    # "sat": no Ol Chiki model exists — deliberately unmapped.
+}
+TESSERACT_LANGS = {**TESSERACT_NATIVE, **TESSERACT_SCRIPT_FALLBACK}
 OCR_LANG_STRING = "+".join(
     ["eng", "deu", "hin", "tel", "tam", "kan", "mal", "mar", "ben",
-     "guj", "pan", "ori", "urd", "asm", "san"])
+     "guj", "pan", "ori", "urd", "asm", "san", "nep", "snd"])
 
 # Calculator-family tools answer instantly (no file, no output
 # file); everything needing input/output goes through confirm.
@@ -610,7 +631,12 @@ def ocr_lang_choice(language: str, installed: list[str]) -> str:
     pages, brasspage.com Telugu OCR test, 2026-11). Latin-script
     German/English documents commonly mix both, so deu+eng.
     """
-    primary = TESSERACT_LANGS.get(language, "eng")
+    if language not in TESSERACT_LANGS:
+        # No native or same-script model (e.g. Santali/Ol Chiki):
+        # English-only is an explicit fallback, never a claim
+        # that the script was read.
+        return "eng" if "eng" in installed else ""
+    primary = TESSERACT_LANGS[language]
     if primary in ("eng", "deu"):
         wanted = ["deu", "eng"] if primary == "deu" else ["eng", "deu"]
     else:
@@ -726,15 +752,15 @@ def _execute_ocr(task: Task) -> dict:
     from .uploads import clean_ocr_text
 
     text = task.ocr_text.strip()
-    method = "browser Tesseract.js OCR (all WiseNtry languages) + " \
-             "server cleaning/field extraction"
+    method = "browser Tesseract.js OCR (" + OCR_LANG_STRING + \
+             ") + server cleaning/field extraction"
     if not text and task.files:
         text = _server_ocr(task.files, task.language)
         method = "server tesseract OCR + cleaning/field extraction"
     if not text:
         raise ToolError(
             "OCR text was not received. Please send the image again "
-            "so it can be read in your browser (all languages: "
+            "so it can be read in your browser (OCR models: "
             + OCR_LANG_STRING + "), or paste the text.",
             code="ocr_text_missing")
     cleaned = clean_ocr_text(text)
@@ -768,6 +794,7 @@ def cancelled_message(task: Task) -> str:
 
 __all__ = ["Task", "TaskStore", "detect_task", "execute_task",
            "is_yes", "is_no", "done_message", "cancelled_message",
-           "TESSERACT_LANGS", "OCR_LANG_STRING",
+           "TESSERACT_LANGS", "TESSERACT_NATIVE",
+           "TESSERACT_SCRIPT_FALLBACK", "OCR_LANG_STRING",
            "server_tesseract_langs", "ocr_lang_choice",
            "TASK_TTL_SECONDS"]

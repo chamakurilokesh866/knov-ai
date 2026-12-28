@@ -216,8 +216,10 @@ class TestV7Endpoints(unittest.TestCase):
             self.assertIs(features[key], True, key)
         self.assertEqual(features["languages"],
                          ["en", "hi", "te", "ta", "kn", "ml", "mr",
-                          "bn", "gu", "pa", "or", "as", "ur", "sa",
-                          "de"])  # v11 India-first, German last
+                          "bn", "gu", "pa", "or", "as", "ur", "mai",
+                          "ks", "sat", "ne", "doi", "kok", "mni",
+                          "sd", "brx", "sa",
+                          "de"])  # 22 scheduled Indian, German last
         self.assertIs(features["whatsapp_webhook"], False)
 
     def test_ui_markers(self):

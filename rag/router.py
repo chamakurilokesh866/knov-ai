@@ -513,15 +513,24 @@ _THANKS_WORDS = frozenset({
 _NATIVE_GREETINGS = (
     "नमस्ते", "नमस्कार", "నమస్కారం", "வணக்கம்", "ನಮಸ್ಕಾರ",
     "നമസ്കാരം", "নমস্কার", "નમસ્તે", "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ", "ନମସ୍କାର",
-    "নমস্কাৰ", "السلام علیکم", "vanakkam", "namaskaram",
+    "নমস্কাৰ", "السلام علیکم", "खुलुमबाय", "जै देया", "आदाब",
+    "प्रणाम", "ꯈꯨꯔꯨꯝꯖꯔꯤ", "ᱡᱚᱦᱟᱨ", "السلام عليڪم",
+    "vanakkam", "namaskaram",
     "sat sri akaal", "kem cho", "kemon achen", "ela unnaru",
     "kaise ho", "eppadi irukkinga", "hegiddira", "sukhamano",
     "kasa aahat", "kemiti achha", "kenekua ase",
+    "khulumbai", "tus kiyan", "tohi chhiva", "kaso asa",
+    "ahan kehan", "khurumjari", "tapai kasto", "johar",
+    "tawhan keeyan",
 )
 _NATIVE_THANKS = (
     "धन्यवाद", "ధన్యవాదాలు", "நன்றி", "ಧನ್ಯವಾದಗಳು", "നന്ദി",
     "ধন্যবাদ", "આભાર", "ਧੰਨਵਾਦ", "ଧନ୍ୟବାଦ", "ধন্যবাদ",
-    "شکریہ", "nandri", "dhanyavadalu", "shukriya",
+    "شکریہ", "साबायखर", "धन्नवाद", "देव बरें करूं",
+    "ꯊꯥꯒꯠꯆꯔꯤ", "ᱥᱟᱨᱦᱟᱣ", "توهان جي مهرباني",
+    "nandri", "dhanyavadalu", "shukriya", "sabaikhar",
+    "thagatchari", "sarhaw", "dev borem korum",
+    "tawhan jee mehrbani",
 )
 _NATIVE_HELP = (
     "आप क्या कर सकते", "మీరు ఏమి చేయగలరు", "நீங்கள் என்ன செய்ய",

@@ -18,7 +18,7 @@ Repository: https://github.com/chamakurilokesh866/knov-ai
 
 ## Languages
 
-WiseNtry AI currently supports **13 Indian languages live, plus English and German**. A **22-language scheduled training target** guides the next training cycle; that target is a training plan, not a claim that all 22 are live today.
+WiseNtry AI offers a live language picker with **22 Indian languages plus English and German** (24 entries). Training and native-speaker review are ongoing; new templates have not yet had full native review, and some scripts have known OCR/PDF-font gaps that the app reports honestly.
 
 Language handling includes script-aware replies, transliteration support, language identification and verification checks so answers stay in the requested language and script as far as possible.
 

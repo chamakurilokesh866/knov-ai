@@ -26,7 +26,7 @@ def retriever():
 
 class ApologyTemplates(unittest.TestCase):
     def test_all_languages_localised(self):
-        self.assertEqual(len(LANGUAGE_CODES), 15)
+        self.assertEqual(len(LANGUAGE_CODES), 24)
         for code in LANGUAGE_CODES:
             for reason in (None, "script", "source"):
                 text = apology_text(code, reason)

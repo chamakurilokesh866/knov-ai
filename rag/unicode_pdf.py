@@ -9,10 +9,18 @@ per font so the text also *extracts* correctly (copy/search/OCR
 pipelines see the real characters, not glyph ids).
 
 Honest limits: scripts without a bundled font (CJK, Thai, Hebrew,
-...) fall back to the Latin font and may show .notdef boxes; the
-caller keeps the Latin-1 writer as a fallback when uharfbuzz or
-the font files are unavailable.  No fake claim: ``available()``
-reports whether the real path can run.
+Meitei Mayek, Ol Chiki, ...) cannot render here.  Checked against
+the bundled font cmaps: Devanagari (Bodo/Dogri/Konkani/Maithili/
+Nepali) and Arabic (Kashmiri/Sindhi) samples are fully covered,
+while Meitei Mayek (Manipuri) and Ol Chiki (Santali) have zero
+glyphs in every bundled font.  ``make_unicode_pdf`` therefore
+raises ``UnicodePdfUnavailable`` for text in a known unsupported
+script instead of silently emitting .notdef boxes; callers keep
+their honest fallbacks (Latin-1 writer with a footer note, or
+skipping the caption page).  Adding Noto Sans Meetei Mayek /
+Noto Sans Ol Chiki under rag/fonts and _FONTS is the fix.
+No fake claim: ``available()`` reports whether the real path
+can run, ``unsupported_scripts_in()`` names the gaps in a text.
 """
 
 from __future__ import annotations
@@ -51,7 +59,12 @@ _RANGES = [
     ("arabic", 0x0600, 0x06FF), ("arabic", 0x0750, 0x077F),
     ("arabic", 0x08A0, 0x08FF), ("arabic", 0xFB50, 0xFDFF),
     ("arabic", 0xFE70, 0xFEFF),
+    # Recognised but NOT bundled (no font): named so callers can
+    # refuse honestly instead of rendering boxes.
+    ("meetei-mayek", 0xABC0, 0xABFF),
+    ("ol-chiki", 0x1C50, 0x1C7F),
 ]
+UNSUPPORTED_SCRIPTS = frozenset({"meetei-mayek", "ol-chiki"})
 
 
 class UnicodePdfUnavailable(RuntimeError):
@@ -68,6 +81,11 @@ def script_of(ch: str) -> str:
 
 def scripts_in(text: str) -> set[str]:
     return {script_of(c) for c in text if not c.isspace()}
+
+
+def unsupported_scripts_in(text: str) -> set[str]:
+    """Known scripts in ``text`` with no bundled font (PDF gap)."""
+    return scripts_in(text) & UNSUPPORTED_SCRIPTS
 
 
 def available() -> bool:
@@ -218,7 +236,19 @@ def make_unicode_pdf(title: str, body: str, *, footer: str = "",
                      title_size: float = 16, body_size: float = 11,
                      page_w: float = 595.28, page_h: float = 841.89,
                      margin: float = 48) -> bytes:
-    """A4 PDF, embedded subset-free Noto fonts, shaped + extractable."""
+    """A4 PDF, embedded subset-free Noto fonts, shaped + extractable.
+
+    Raises UnicodePdfUnavailable when the text uses a script with
+    no bundled font (Meitei Mayek / Ol Chiki) rather than
+    emitting .notdef boxes.
+    """
+    gaps = unsupported_scripts_in(
+        "\n".join([title or "", body or "", footer or ""]))
+    if gaps:
+        raise UnicodePdfUnavailable(
+            "no bundled PDF font for script(s): "
+            + ", ".join(sorted(gaps))
+            + " (Markdown export keeps full Unicode)")
     fonts: dict[str, _Font] = {}
     max_w = page_w - 2 * margin
     blocks: list[tuple[list[_Line], float]] = []
@@ -371,4 +401,5 @@ def make_unicode_pdf(title: str, body: str, *, footer: str = "",
 
 
 __all__ = ["make_unicode_pdf", "available", "scripts_in", "script_of",
+           "unsupported_scripts_in", "UNSUPPORTED_SCRIPTS",
            "UnicodePdfUnavailable", "FONT_DIR"]

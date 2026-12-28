@@ -28,9 +28,10 @@ class LanguageDetectionTests(unittest.TestCase):
         self.assertEqual(
             set(LANGUAGE_CODES),
             {"en", "de", "hi", "te", "ta", "kn", "ml", "mr", "bn",
-             "gu", "pa", "or", "as", "ur", "sa"})
-        self.assertEqual(len(INDIAN_LANGUAGE_CODES), 13)
-        self.assertEqual(len(public_languages()), 15)
+             "gu", "pa", "or", "as", "ur", "sa", "mai", "ks",
+             "sat", "ne", "doi", "kok", "mni", "sd", "brx"})
+        self.assertEqual(len(INDIAN_LANGUAGE_CODES), 22)
+        self.assertEqual(len(public_languages()), 24)
         for code in LANGUAGE_CODES:
             self.assertTrue(tts_locale(code))
             self.assertTrue(template(code, "greeting"))

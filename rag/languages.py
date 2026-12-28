@@ -1,13 +1,20 @@
-"""WiseNtry v11 language system: English first, India's major
+"""WiseNtry language system: English first, all 22 scheduled Indian
 languages next, German last (worldwide, India-first audience).
-Languages: English, India's major
-languages (Hindi, Telugu, Tamil, Kannada, Malayalam, Marathi,
-Bengali, Gujarati, Punjabi, Odia, Assamese, Urdu, Sanskrit).
+Indian languages: Hindi, Telugu, Tamil, Kannada, Malayalam,
+Marathi, Bengali, Gujarati, Punjabi, Odia, Assamese, Urdu,
+Maithili, Kashmiri, Santali, Nepali, Dogri, Konkani, Manipuri,
+Sindhi, Bodo and Sanskrit.
 
-Script-first detection (Unicode blocks), with keyword disambiguation
-for shared scripts (Devanagari: Hindi/Marathi/Sanskrit; Bengali-
-Assamese: Bengali/Assamese) and common Roman transliteration for
+Script-first detection (Unicode blocks: Meitei Mayek and Ol Chiki
+are deterministic), with keyword disambiguation for shared scripts
+(Devanagari: Hindi/Marathi/Sanskrit/Bodo/Dogri/Konkani/Maithili/
+Nepali plus Devanagari Kashmiri/Sindhi; Bengali-Assamese:
+Bengali/Assamese/Bengali-script Manipuri; Perso-Arabic:
+Urdu/Kashmiri/Sindhi) and common Roman transliteration for
 chat-style input ("ela unnaru", "kaise ho", "eppadi irukkinga").
+Shared-script keyword detection is best-effort: a short ambiguous
+Devanagari or Perso-Arabic prompt can still land on Hindi/Urdu,
+and the picker or an explicit "answer in X" always wins.
 
 Honest scope: detection + localised greeting/help/thanks/suggestion
 templates + reply-language instruction to the AI engine + voice/TTS
@@ -52,6 +59,24 @@ LANGUAGES: dict[str, dict] = {
            "script": "Bengali-Assamese"},
     "ur": {"name": "Urdu", "native": "اردو", "tts": "ur-PK",
            "script": "Arabic (Nastaliq)"},
+    "mai": {"name": "Maithili", "native": "मैथिली", "tts": "mai-IN",
+            "script": "Devanagari"},
+    "ks": {"name": "Kashmiri", "native": "کٲشُر", "tts": "ks-IN",
+           "script": "Perso-Arabic"},
+    "sat": {"name": "Santali", "native": "ᱥᱟᱱᱛᱟᱲᱤ", "tts": "sat-IN",
+            "script": "Ol Chiki"},
+    "ne": {"name": "Nepali", "native": "नेपाली", "tts": "ne-IN",
+           "script": "Devanagari"},
+    "doi": {"name": "Dogri", "native": "डोगरी", "tts": "doi-IN",
+            "script": "Devanagari"},
+    "kok": {"name": "Konkani", "native": "कोंकणी", "tts": "kok-IN",
+            "script": "Devanagari"},
+    "mni": {"name": "Manipuri", "native": "ꯃꯩꯇꯩꯂꯣꯟ",
+            "tts": "mni-IN", "script": "Meitei Mayek"},
+    "sd": {"name": "Sindhi", "native": "سنڌي", "tts": "sd-IN",
+           "script": "Arabic (Sindhi)"},
+    "brx": {"name": "Bodo", "native": "बर'", "tts": "brx-IN",
+            "script": "Devanagari"},
     "sa": {"name": "Sanskrit", "native": "संस्कृतम्", "tts": "sa-IN",
            "script": "Devanagari"},
     "de": {"name": "German", "native": "Deutsch", "tts": "de-DE",
@@ -80,6 +105,9 @@ def public_languages() -> list[dict]:
 # Detection
 # ------------------------------------------------------------------
 _SCRIPT_RANGES = [
+    # Meitei Mayek (U+ABC0-U+ABFF) and Ol Chiki (U+1C50-U+1C7F)
+    # belong to exactly one scheduled language each: deterministic.
+    ("mni", "\uabc0-\uabff"), ("sat", "\u1c50-\u1c7f"),
     ("pa", "਀-੿"), ("gu", "઀-૿"), ("or", "଀-୿"),
     ("ta", "஀-௿"), ("te", "ఀ-౿"), ("kn", "ಀ-೿"),
     ("ml", "ഀ-ൿ"),
@@ -99,6 +127,43 @@ _SANSKRIT_WORDS = ("संस्कृत", "भवति", "अस्ति", "
 _ASSAMESE_CHARS = "ৰৱ"
 _ASSAMESE_WORDS = ("অসমীয়া", "কেনে", "আছে", "ধন্যবাদ", "নমস্কাৰ",
                    "মই", "আপুনি", "কি", "হয়")
+# Bengali-script Manipuri (Meiteilon) distinctive words.
+_MANIPURI_BENGALI_WORDS = ("মৈতৈলোন্", "খুরুমজরি", "থাগৎচরি",
+                           "কমদৌরি", "নুংঙাইরি", "ঐগী")
+# Devanagari shared-script disambiguation.  Distinctive words only;
+# scored by distinct hits, specific languages before Hindi (the
+# default when nothing distinctive is present).
+_DEVANAGARI_WORDS: dict[str, tuple[str, ...]] = {
+    "brx": ("खुलुमबाय", "साबायखर", "माबोरै", "नोंथां", "नोंथांखौ",
+            "जोबोद", "मोजां", "बर'", "आं", "नों", "दं", "हेफाजाब",
+            "बेसेबां", "दाजाबब्ला", "जागोन", "बुंफोर", "आरो"),
+    "doi": ("डोगरी", "तुस", "तुंदा", "तुंदी", "मिगी", "केह्", "ऐ",
+            "नेईं", "कियां", "धन्नवाद", "गल्ल", "अ'ऊं", "कुत्थें",
+            "किन्ना", "होग", "दस्सो", "जोड़ीए", "गी"),
+    "kok": ("कोंकणी", "हांव", "म्हाका", "तुका", "कितें", "आसा",
+            "बरें", "करूं", "कसो", "कशी", "तुमी", "कित्याक", "नाका",
+            "उदक", "मजत", "मेळयल्यार", "कितलें", "जातलें", "सांगात",
+            "संक्षेपान", "आनी"),
+    "mai": ("मैथिली", "अहाँ", "अहाँक", "छी", "अछि", "हमर", "केहन",
+            "केना", "कऽ", "सकैत", "प्रणाम", "कतऽ", "बुझल", "कतेक",
+            "होयत", "एहि", "कहू", "जोड़ला"),
+    "ne": ("नेपाली", "तपाईं", "तपाईंलाई", "तपाईंको", "हुनुहुन्छ",
+           "कस्तो", "सन्चै", "गर्नुहोस्", "भन्नुहोस्", "होइन",
+           "सक्छु", "गर्छ", "छ", "जोड्दा", "कति", "हुन्छ"),
+    "ks": ("कॉशुर", "छिवा", "वारय", "तोहय", "तुहुंद", "मेहरबॅानी"),
+    "sd": ("सिन्धी", "तव्हां", "आहियो", "आहियां", "छा", "मुहिंजो"),
+    "mr": _MARATHI_WORDS,
+    "sa": _SANSKRIT_WORDS,
+}
+# Perso-Arabic shared-script disambiguation (Urdu is the default).
+# Sindhi-specific letters (implosives etc.) and Kashmiri vowel
+# letters are strong signals; keywords break remaining ties.
+_SINDHI_CHARS = "ٻڀڄڃڇڱڳڦٽڊڍڙڻڪ"
+_SINDHI_WORDS = ("سنڌي", "توهان", "مهرباني", "ڪيئن", "آهيو", "آهيان",
+                 "ڀارت", "ٻولي", "ڪجهه", "ٿو")
+_KASHMIRI_CHARS = "ٲۄ"
+_KASHMIRI_WORDS = ("کٲشُر", "کٲشِر", "چھوٕ", "چھُس", "وارٕ", "توہہِ",
+                   "بۄ", "کٔرِتھ", "مَنٛز", "کٔرِو", "یِہ", "کٔتۍ")
 
 # Roman transliteration (chat style) per language.  Distinctive
 # words only; "namaste" alone is shared, so it is not decisive.
@@ -162,6 +227,42 @@ _TRANSLIT: dict[str, frozenset] = {
     "sa": frozenset({
         "samskritam", "sanskrit", "bhavati", "asti", "katham",
         "shloka", "mantra", "veda", "aham", "tvam", "kim"}),
+    "brx": frozenset({
+        "khulumbai", "khulumbaay", "sabaikhar", "sabaykhar",
+        "nwng", "nongthang", "angni", "maborai", "mwjang",
+        "jobod", "bodo", "boro", "hefajab", "gwjwn"}),
+    "doi": frozenset({
+        "tus", "kiyan", "tunda", "tundi", "migi", "dogri",
+        "dhannavad", "khara", "kuthen", "gall", "kehh",
+        "aauun"}),
+    "ks": frozenset({
+        "koshur", "kashmiri", "vaaray", "waarai", "chivaa",
+        "chhiva", "tohi", "tohy", "aadab", "meharbani",
+        "kith", "kani", "chhus"}),
+    "kok": frozenset({
+        "hanv", "mhaka", "tuka", "kitem", "asa", "borem",
+        "korum", "konkani", "kaso", "kashi", "kiteak", "zai",
+        "naka", "udok", "tumhi", "majot"}),
+    "mai": frozenset({
+        "ahan", "aahan", "kehan", "chhi", "achhi", "hamar",
+        "maithili", "kena", "katek", "sakait", "bujhal",
+        "anhake", "hamra"}),
+    "mni": frozenset({
+        "khurumjari", "thagatchari", "meiteilon", "manipuri",
+        "nanggi", "kamdouri", "nungaairi", "eigi", "adomgi",
+        "mateng", "karamna", "wahang"}),
+    "ne": frozenset({
+        "tapai", "tapaai", "hunuhunchha", "kasto", "nepali",
+        "sanchai", "garnuhunchha", "bhannuhos", "bujhina",
+        "sakchhu", "garchha", "hoina", "tapailai"}),
+    "sat": frozenset({
+        "johar", "sarhaw", "sarhao", "santali", "santhali",
+        "chet", "leka", "menama", "amag", "nyutum", "kana",
+        "goro", "tehenj", "kukli"}),
+    "sd": frozenset({
+        "tawhan", "tawhaan", "keeyan", "aahyo", "mehrbani",
+        "sindhi", "muhnjo", "tawhanjo", "chha", "aahiyan",
+        "aahyo", "bhali", "sutho"}),
 }
 _GERMAN_WORDS = frozenset({
     "und", "die", "der", "das", "ist", "ich", "nicht", "wie",
@@ -181,17 +282,31 @@ def detect_language(text: str) -> str:
         if pattern.search(raw):
             return code
     if _DEVANAGARI.search(raw):
-        if any(w in raw for w in _SANSKRIT_WORDS):
-            return "sa"
-        if any(w in raw for w in _MARATHI_WORDS):
-            return "mr"
-        return "hi"
+        # Token-exact hits for short words (Bodo "आं" must not fire
+        # inside a longer Hindi word); substring for longer ones.
+        tokens = set(re.findall(r"[^\s।,.!?;:()\[\]{}'\"“”]+", raw))
+        best_code, best_hits = "hi", 0
+        for code, words in _DEVANAGARI_WORDS.items():
+            hits = sum(1 for w in words
+                       if w in tokens or (len(w) >= 4 and w in raw))
+            if hits > best_hits:
+                best_code, best_hits = code, hits
+        return best_code
     if _BENGALI.search(raw):
+        if any(w in raw for w in _MANIPURI_BENGALI_WORDS):
+            return "mni"
         if any(c in raw for c in _ASSAMESE_CHARS) or \
                 any(w in raw for w in _ASSAMESE_WORDS):
             return "as"
         return "bn"
     if _ARABIC.search(raw):
+        sd_hits = (2 if any(c in raw for c in _SINDHI_CHARS) else 0) \
+            + sum(1 for w in _SINDHI_WORDS if w in raw)
+        ks_hits = (2 if any(c in raw for c in _KASHMIRI_CHARS)
+                   else 0) \
+            + sum(1 for w in _KASHMIRI_WORDS if w in raw)
+        if sd_hits or ks_hits:
+            return "sd" if sd_hits >= ks_hits else "ks"
         return "ur"
     words = re.findall(r"[a-zäöüß]+", raw.lower())
     if not words:
@@ -207,8 +322,9 @@ def detect_language(text: str) -> str:
     # Hindi/Urdu transliteration overlaps heavily; Hindi wins ties
     # (Urdu script input is detected above).  Order matters only
     # for equal hit counts.
-    for code in ("te", "ta", "kn", "ml", "mr", "bn", "gu", "pa",
-                 "or", "as", "sa", "hi"):
+    for code in ("brx", "doi", "ks", "kok", "mai", "mni", "ne",
+                 "sat", "sd", "te", "ta", "kn", "ml", "mr", "bn",
+                 "gu", "pa", "or", "as", "sa", "hi"):
         hits = sum(w in _TRANSLIT[code] for w in word_set)
         if hits > best_hits:
             best_code, best_hits = code, hits
@@ -239,6 +355,15 @@ _LANGUAGE_ALIASES: dict[str, tuple[str, ...]] = {
     "or": ("odia", "oriya", "ଓଡ଼ିଆ"),
     "as": ("assamese", "axomiya", "অসমীয়া"),
     "ur": ("urdu", "اردو"),
+    "mai": ("maithili", "मैथिली"),
+    "ks": ("kashmiri", "koshur", "کٲشُر", "कॉशुर"),
+    "sat": ("santali", "santhali", "ᱥᱟᱱᱛᱟᱲᱤ"),
+    "ne": ("nepali", "नेपाली"),
+    "doi": ("dogri", "डोगरी"),
+    "kok": ("konkani", "कोंकणी"),
+    "mni": ("manipuri", "meiteilon", "ꯃꯩꯇꯩꯂꯣꯟ"),
+    "sd": ("sindhi", "سنڌي", "सिन्धी"),
+    "brx": ("bodo", "boro", "बर'"),
     "sa": ("sanskrit", "samskritam", "संस्कृत", "संस्कृतम्"),
     "de": ("german", "deutsch", "deutsche"),
 }
@@ -252,12 +377,15 @@ _FUSED_FORMS: dict[str, str] = {
     "banglay": "bn", "banglate": "bn", "gujaratima": "gu",
     "punjabich": "pa", "punjabivich": "pa", "odi re": "or",
     "urdule": "ur", "urdumein": "ur",
+    "nepalima": "ne", "nepalime": "ne", "maithilime": "mai",
+    "konkanint": "kok", "dogrich": "doi", "sindhimein": "sd",
 }
 _REQUEST_VERBS = (
     "answer|reply|respond|explain|tell|write|speak|say|translate|"
     "continue|describe|summarise|summarize|give|use|chat|talk|"
     "cheppu|cheppandi|batao|bataiye|samjhao|sollu|sollunga|"
-    "helu|heli|parayu|bolo|boliye|sanga|kuhantu|kouk|dasso|kaho"
+    "helu|heli|parayu|bolo|boliye|sanga|kuhantu|kouk|dasso|kaho|"
+    "bhannuhos|bhanus|kahu|bolu"
 )
 _ALIAS_TO_CODE: dict[str, str] = {}
 for _code, _aliases in _LANGUAGE_ALIASES.items():
@@ -364,9 +492,12 @@ _TEMPLATES: dict[str, dict] = {
         "help": "I can explain topics simply with sources, research "
                 "current questions online, write and debug code, "
                 "generate images, read a document if you share one, "
-                "and chat — in English, Hindi, Telugu, Tamil, "
-                "Kannada, Malayalam, Marathi, Bengali, Gujarati, "
-                "Punjabi, Odia, Assamese, Urdu, Sanskrit and German. "
+                "and chat — in English, all 22 scheduled Indian "
+                "languages (Hindi, Telugu, Tamil, Kannada, "
+                "Malayalam, Marathi, Bengali, Gujarati, Punjabi, "
+                "Odia, Assamese, Urdu, Maithili, Kashmiri, "
+                "Santali, Nepali, Dogri, Konkani, Manipuri, "
+                "Sindhi, Bodo, Sanskrit) and German. "
                 "Just ask in your language, or say e.g. 'answer in "
                 "Telugu'. Try a suggestion below.",
         "suggestions": [
@@ -572,6 +703,15 @@ _TEMPLATES: dict[str, dict] = {
             "Python भाषायां prime number function लिखतु",
             "सूर्योदये ताजमहलस्य चित्रं निर्मातु"],
     },
+    'brx': {'greeting': 'खुलुमबाय! 😊 आं WiseNtry-1B — दिनै आं नोंथांखौ माबोरै हेफाजाब होनो हागोन?', 'thanks': 'साबायखर! आरो मा — सोंथि, नोंथांनि CV, एबा document नायनो हागोन ना?', 'help': "आं फोरमानजों फिन होनो हायो, CV/PDF फरायनो हायो, code लिरनो हायो, बिजिरनो हायो, सावगारि बानायनो हायो आरो रायज्लायनो हायो — बर'जों लोगोसे गोबां रावआव।", 'suggestions': ['भारतआव UPI माबोरै खामानि मावो?', 'मोनसुन भारतनि थाखाय मानो गोनांथार?', 'Pythonआव prime number function लिर', 'सान ओंखारनाय समाव ताज महलनि सावगारि बानाय']},
+    'doi': {'greeting': "नमस्ते! 😊 अ'ऊं WiseNtry-1B आं — अज्ज अ'ऊं तुंदी किस चाल्ली मदद करी सकना?", 'thanks': 'तुंदा स्वागत ऐ! होर किश — सवाल, तुंदा CV, जां दस्तावेज दिक्खिए?', 'help': "अ'ऊं सबूतां कन्नै जवाब देई सकना, CV/PDF पढ़ी सकना, कोड लिखी सकना, खोज करी सकना, तस्वीरां बनाई सकना ते गल्ल करी सकना — डोगरी समेत कई भाषां च।", 'suggestions': ['भारत च UPI किस चाल्ली कम्म करदा ऐ?', 'मानसून भारत लेई कीं जरूरी ऐ?', 'Python च prime number function लिखो', 'सूरज चढ़दे ताज महल दी तस्वीर बनाओ']},
+    'ks': {'greeting': 'آداب! 😊 بۄ چھُس WiseNtry-1B — اَز کِتھ کٔنۍ ہؠکَھ بۄ توہہِ مَدَد کٔرِتھ؟', 'thanks': 'مہربانی! بیٚیِہ کیا — سَوال، تُہٕند CV، یا دَستاویز وٕچھو؟', 'help': 'بۄ ہؠکَھ ثُبوتَس سۭتۍ جَواب دِتھ، CV/PDF پَرِتھ، کوڈ لؠکھِتھ، تَحقیق کٔرِتھ، تَصویر بناوِتھ تہٕ کَتھ کٔرِتھ — کٲشِرِ سۭتۍ واریاہَن زَبانَن مَنٛز۔', 'suggestions': ['ہِندوستانَس مَنٛز UPI کِتھ کٔنۍ کٲم چھُ کَران؟', 'مون سون ہِندوستانَس خٲطرٕ کیاہ چھُ ضٔروٗری؟', 'Python مَنٛز prime number function لؠکھِو', 'صُبحَس تاج محلٕچ تَصویر بنٲوِو']},
+    'kok': {'greeting': 'नमस्कार! 😊 हांव WiseNtry-1B — आयज हांव तुमकां कशी मजत करूंक शकता?', 'thanks': 'देव बरें करूं! आनी कितें — प्रस्न, तुमचें CV, वा दस्तावेज पळोवया?', 'help': 'हांव पुराव्यासयत जाप दिवंक शकता, CV/PDF वाचूंक शकता, कोड बरोवंक शकता, संशोधन करूंक शकता, चित्रां घडोवंक शकता आनी उलोवंक शकता — कोंकणीसयत जायत्या भाशांनी.', 'suggestions': ['भारतांत UPI कशें काम करता?', 'पावसाळो भारताक कित्याक म्हत्वाचो?', 'Python-ांत prime number function बरयात', 'सुर्योदयाक ताज म्हालाचें चित्र घडयात']},
+    'mai': {'greeting': 'प्रणाम! 😊 हम WiseNtry-1B छी — आइ हम अहाँक कोना सहायता कऽ सकैत छी?', 'thanks': 'धन्यवाद! आर किछु — प्रश्न, अहाँक CV, वा दस्तावेज देखी?', 'help': 'हम प्रमाणक संग उत्तर दऽ सकैत छी, CV/PDF पढ़ि सकैत छी, कोड लिखि सकैत छी, शोध कऽ सकैत छी, चित्र बना सकैत छी आ गप कऽ सकैत छी — मैथिलीक संग बहुत भाषा मे।', 'suggestions': ['भारत मे UPI कोना काज करैत अछि?', 'मानसून भारत लेल किएक महत्वपूर्ण अछि?', 'Python मे prime number function लिखू', 'सूर्योदय मे ताज महलक चित्र बनाउ']},
+    'mni': {'greeting': 'ꯈꯨꯔꯨꯝꯖꯔꯤ! 😊 ꯑꯩ WiseNtry-1B ꯅꯤ — ꯉꯁꯤ ꯑꯩꯅꯥ ꯑꯗꯣꯝꯒꯤ ꯃꯇꯦꯡ ꯀꯔꯝꯅꯥ ꯄꯥꯡꯕꯤꯒꯦ?', 'thanks': 'ꯊꯥꯒꯠꯆꯔꯤ! ꯑꯃꯨꯛ ꯀꯔꯤ — ꯋꯥꯍꯪ, ꯑꯗꯣꯝꯒꯤ CV, ꯅꯠꯇꯔꯒꯥ ꯆꯦ-ꯆꯥꯡ ꯌꯦꯡꯁꯤ?', 'help': 'ꯑꯩꯅꯥ ꯄꯔꯃꯥꯟꯒꯥ ꯂꯣꯏꯅꯅꯥ ꯄꯥꯎꯈꯨꯝ ꯄꯤꯕꯥ ꯉꯝꯃꯤ, CV/PDF ꯄꯥꯕꯥ ꯉꯝꯃꯤ, ꯀꯣꯗ ꯏꯕꯥ ꯉꯝꯃꯤ, ꯊꯤꯖꯤꯟꯕꯥ ꯉꯝꯃꯤ, ꯃꯤ ꯁꯦꯝꯕꯥ ꯉꯝꯃꯤ, ꯋꯥꯔꯤ ꯁꯥꯅꯕꯥ ꯉꯝꯃꯤ — ꯃꯩꯇꯩꯂꯣꯟ ꯌꯥꯎꯅꯥ ꯂꯣꯟ ꯀꯌꯥꯗꯥ.', 'suggestions': ['ꯕꯥꯔꯠꯇꯥ UPI ꯀꯔꯝꯅꯥ ꯊꯕꯛ ꯇꯧꯕꯒꯦ?', 'ꯃꯣꯟꯁꯨꯟ ꯑꯁꯤ ꯕꯥꯔꯠꯀꯤꯗꯃꯛ ꯀꯔꯤꯒꯤ ꯃꯔꯨꯑꯣꯏꯕꯒꯦ?', 'Python-ꯗꯥ prime number function ꯏꯕꯤꯌꯨ', 'ꯅꯨꯃꯤꯠ ꯊꯣꯔꯛꯄꯗꯥ ꯇꯥꯖ ꯃꯍꯜꯒꯤ ꯃꯤ ꯁꯦꯝꯕꯤꯌꯨ']},
+    'ne': {'greeting': 'नमस्ते! 😊 म WiseNtry-1B हुँ — आज म तपाईंलाई कसरी सहयोग गर्न सक्छु?', 'thanks': 'धन्यवाद! अरू केही — प्रश्न, तपाईंको CV, वा कागजात हेरौं?', 'help': 'म प्रमाणसहित उत्तर दिन सक्छु, CV/PDF पढ्न सक्छु, कोड लेख्न सक्छु, अनुसन्धान गर्न सक्छु, तस्बिर बनाउन सक्छु र कुराकानी गर्न सक्छु — नेपालीसहित धेरै भाषामा।', 'suggestions': ['भारतमा UPI कसरी काम गर्छ?', 'मनसुन भारतका लागि किन महत्त्वपूर्ण छ?', 'Python मा prime number function लेख्नुहोस्', 'सूर्योदयमा ताज महलको तस्बिर बनाउनुहोस्']},
+    'sat': {'greeting': 'ᱡᱚᱦᱟᱨ! 😊 ᱤᱧ WiseNtry-1B ᱠᱟᱱᱟ᱾ — ᱛᱮᱦᱮᱧ ᱤᱧ ᱟᱢ ᱪᱮᱫ ᱞᱮᱠᱟ ᱜᱚᱲᱚ ᱮᱢ ᱫᱟᱲᱮᱭᱟᱜᱼᱟ?', 'thanks': 'ᱥᱟᱨᱦᱟᱣ! ᱟᱨᱦᱚᱸ ᱪᱮᱫ — ᱠᱩᱠᱞᱤ, ᱟᱢᱟᱜ CV, ᱥᱮ ᱠᱟᱜᱚᱡ ᱧᱮᱞᱟ?', 'help': 'ᱤᱧ ᱯᱨᱚᱢᱟᱱ ᱥᱟᱶ ᱛᱮᱞᱟ ᱮᱢ ᱫᱟᱲᱮᱭᱟᱜᱼᱟ, CV/PDF ᱯᱟᱲᱦᱟᱣ ᱫᱟᱲᱮᱭᱟᱜᱼᱟ, ᱠᱚᱰ ᱚᱞ ᱫᱟᱲᱮᱭᱟᱜᱼᱟ, ᱥᱮᱸᱫᱽᱨᱟ ᱫᱟᱲᱮᱭᱟᱜᱼᱟ, ᱪᱤᱛᱟᱨ ᱵᱮᱱᱟᱣ ᱫᱟᱲᱮᱭᱟᱜᱼᱟ ᱟᱨ ᱨᱚᱲ ᱫᱟᱲᱮᱭᱟᱜᱼᱟ — ᱥᱟᱱᱛᱟᱲᱤ ᱥᱟᱶ ᱟᱭᱢᱟ ᱯᱟᱹᱨᱥᱤ ᱨᱮ᱾', 'suggestions': ['ᱵᱷᱟᱨᱚᱛ ᱨᱮ UPI ᱪᱮᱫ ᱞᱮᱠᱟ ᱠᱟᱹᱢᱤ ᱠᱟᱱᱟ?', 'ᱢᱚᱱᱥᱩᱱ ᱵᱷᱟᱨᱚᱛ ᱞᱟᱹᱜᱤᱫ ᱪᱮᱫᱟᱜ ᱢᱚᱦᱚᱛᱚᱯᱩᱨᱱᱚ ᱠᱟᱱᱟ?', 'Python ᱨᱮ prime number function ᱚᱞ ᱢᱮ', 'ᱥᱤᱧ ᱨᱟᱠᱟᱵ ᱨᱮ ᱛᱟᱡ ᱢᱚᱦᱚᱞ ᱨᱮᱭᱟᱜ ᱪᱤᱛᱟᱨ ᱵᱮᱱᱟᱣ ᱢᱮ']},
+    'sd': {'greeting': 'السلام عليڪم! 😊 مان WiseNtry-1B آهيان — اڄ مان توهان جي ڪيئن مدد ڪري سگهان ٿو؟', 'thanks': 'توهان جي مهرباني! ٻيو ڪجهه — سوال، توهان جو CV، يا دستاويز ڏسون؟', 'help': 'مان ثبوت سان جواب ڏئي سگهان ٿو، CV/PDF پڙهي سگهان ٿو، ڪوڊ لکي سگهان ٿو، تحقيق ڪري سگهان ٿو، تصويرون ٺاهي سگهان ٿو ۽ ڳالهه ٻولهه ڪري سگهان ٿو — سنڌي سميت ڪيترين ئي ٻولين ۾.', 'suggestions': ['ڀارت ۾ UPI ڪيئن ڪم ڪري ٿو؟', 'مون سون ڀارت لاءِ ڇو اهم آهي؟', 'Python ۾ prime number function لکو', 'سج اڀرڻ وقت تاج محل جي تصوير ٺاهيو']},
 }
 
 
@@ -683,6 +823,15 @@ _ROMANIZED_TEMPLATES: dict[str, dict] = {
                         "Varshakalah Bharataya kimartham mahatvapurnah?",
                         "Python bhashayam prime number function likhatu",
                         "Suryodaye Tajmahalasya chitram nirmatu"]},
+    'brx': {'greeting': 'Khulumbai! 😊 Ang WiseNtry-1B — dinai ang nongthangkhou maborai hefajab hono hagwn?', 'thanks': 'Sabaikhar! Aro ma — songthi, nongthangni CV, eba document naino hagwn na?', 'help': 'Ang forman-jwng fin hono hayw, CV/PDF foraino hayw, code lirno hayw, bijirno hayw, saugari banaino hayw aro raijlaino hayw — Boro-jwng logose gwbang rao-ao.', 'suggestions': ['Bharat-ao UPI maborai khamani mao-w?', 'Monsun Bharat-ni thakhai mano gwnaangthar?', 'Python-ao prime number function lir', 'San ongkharnai somao Taj Mahal-ni saugari banai']},
+    'doi': {'greeting': 'Namaste! 😊 Aauun WiseNtry-1B aan — ajj aauun tundi kis challi madad kari sakna?', 'thanks': 'Tunda swagat ae! Hor kish — sawaal, tunda CV, jaan dastaavez dikkhiye?', 'help': 'Aauun sabutaan kannai jawaab dei sakna, CV/PDF padhi sakna, code likhi sakna, khoj kari sakna, tasveeraan banaai sakna te gall kari sakna — Dogri samet kayi bhaashaan ch.', 'suggestions': ['Bharat ch UPI kis challi kamm karda ae?', 'Mansoon Bharat lei keen zaroori ae?', 'Python ch prime number function likho', 'Sooraj chadhde Taj Mahal di tasveer banaao']},
+    'ks': {'greeting': 'Aadaab! 😊 Boh chhus WiseNtry-1B — az kith kani hekha boh tohi madad karith?', 'thanks': 'Meharbani! Beyi kya — sawaal, tuhund CV, ya dastaavez vuchho?', 'help': 'Boh hekha sabootas sith jawab dith, CV/PDF parith, code lekhith, tehqeeq karith, tasveer banaavith ti kath karith — Kaashiri sith waariyaahan zabaanan manz.', 'suggestions': ['Hindustanas manz UPI kith kani kaam chhu karaan?', 'Monsoon Hindustanas khaatir kyah chhu zaroori?', 'Python manz prime number function lekhiv', 'Subhas Taj Mahalach tasveer banaaviv']},
+    'kok': {'greeting': 'Namaskar! 😊 Hanv WiseNtry-1B — aiz hanv tumkam kashi majot korunk shakta?', 'thanks': 'Dev borem korum! Ani kitem — prosn, tumchem CV, va dastaavez polovya?', 'help': 'Hanv puravya-soit zaap divunk shakta, CV/PDF vachunk shakta, code borovunk shakta, sanshodhan korunk shakta, chitraan ghodovunk shakta ani ulovunk shakta — Konkani-soit zaittya bhashaanni.', 'suggestions': ['Bharataant UPI kashem kaam korta?', 'Pavsallo Bharatak kiteak mhotvacho?', 'Python-aant prime number function boroyat', 'Suryodayak Taj Mhalaachem chitr ghodoyat']},
+    'mai': {'greeting': 'Pranaam! 😊 Ham WiseNtry-1B chhi — aai ham ahaank kona sahaayata ka sakait chhi?', 'thanks': 'Dhanyavaad! Aar kichhu — prashn, ahaank CV, va dastaavej dekhi?', 'help': 'Ham pramaanak sang uttar da sakait chhi, CV/PDF padhi sakait chhi, code likhi sakait chhi, shodh ka sakait chhi, chitra bana sakait chhi aa gap ka sakait chhi — Maithilik sang bahut bhasha me.', 'suggestions': ['Bharat me UPI kona kaaj karait achhi?', 'Mansoon Bharat lel kiyek mahatvapurn achhi?', 'Python me prime number function likhu', 'Suryoday me Taj Mahalak chitra banaau']},
+    'mni': {'greeting': 'Khurumjari! 😊 Ei WiseNtry-1B ni — ngasi eina adomgi mateng karamna pangbige?', 'thanks': 'Thagatchari! Amuk kari — wahang, adomgi CV, nattraga che-chang yengsi?', 'help': 'Eina parmaanga loinana paokhum piba ngammi, CV/PDF paba ngammi, code iba ngammi, thijinba ngammi, mi semba ngammi, wari sanaba ngammi — Meiteilon yaona lon kayada.', 'suggestions': ['Bharat-ta UPI karamna thabak toubage?', 'Monsoon asi Bharat-kidamak karigi maruoibage?', 'Python-da prime number function ibiyu', 'Numit thorakpada Taj Mahal-gi mi sembiyu']},
+    'ne': {'greeting': 'Namaste! 😊 Ma WiseNtry-1B hu — aaja ma tapailai kasari sahayog garna sakchhu?', 'thanks': 'Dhanyabad! Aru kehi — prashna, tapaiko CV, wa kaagajaat herau?', 'help': 'Ma pramaansahit uttar dina sakchhu, CV/PDF padhna sakchhu, code lekhna sakchhu, anusandhaan garna sakchhu, tasbir banauna sakchhu ra kuraakaani garna sakchhu — Nepali-sahit dherai bhashaama.', 'suggestions': ['Bharatma UPI kasari kaam garchha?', 'Mansun Bharatka laagi kina mahatwapurna chha?', 'Python ma prime number function lekhnuhos', 'Suryodayma Taj Mahalko tasbir banaunuhos']},
+    'sat': {'greeting': 'Johar! 😊 In WiseNtry-1B kana — tehenj in am chet leka goro em dareyaga?', 'thanks': 'Sarhaw! Arhon chet — kukli, amag CV, se kagoj nyela?', 'help': 'In proman saw tela em dareyaga, CV/PDF parhaw dareyaga, code ol dareyaga, sendra dareyaga, chitar benaw dareyaga ar ror dareyaga — Santali saw ayma parsi re.', 'suggestions': ['Bharot re UPI chet leka kami kana?', 'Monsun Bharot lagid chedag mohotopurno kana?', 'Python re prime number function ol me', 'Sing rakab re Taj Mohol reyag chitar benaw me']},
+    'sd': {'greeting': 'Assalam alaikum! 😊 Maan WiseNtry-1B aahiyan — ajj maan tawhan ji keeyan madad kare saghaan tho?', 'thanks': 'Tawhan jee mehrbani! Biyo kujh — sawaal, tawhan jo CV, ya dastaavez disoon?', 'help': 'Maan saboot saan jawaab dei saghaan tho, CV/PDF padhi saghaan tho, code likhi saghaan tho, tehqeeq kare saghaan tho, tasveeroon thaahi saghaan tho ain gaalh bolh kare saghaan tho — Sindhi samet ketriyun ee boliyun mein.', 'suggestions': ['Bharat mein UPI keeyan kamm kare tho?', 'Monsoon Bharat laai chho aham aahay?', 'Python mein prime number function likho', 'Sij ubharan waqt Taj Mahal ji tasveer thaahiyo']},
 }
 
 # Honest abstention in the reply language/script.  Research and
@@ -704,6 +853,15 @@ _ABSTAIN: dict[str, str] = {
     "as": "ইয়াৰ বাবে মোৰ ওচৰত এতিয়াও নিৰ্ভৰযোগ্য প্ৰমাণ নাই, সেয়েহে মই অনুমান নকৰোঁ। বেলেগ ধৰণে সুধি চাওক, বা অনলাইন উৎসৰে অনুসন্ধান কৰিবলৈ ResearchMind-1B ক কওক।",
     "ur": "اس کے لیے میرے پاس ابھی قابلِ اعتماد ثبوت نہیں ہے، اس لیے میں اندازہ نہیں لگاؤں گا۔ کسی اور طرح پوچھ کر دیکھیں، یا آن لائن ذرائع کے ساتھ تحقیق کے لیے ResearchMind-1B سے کہیں۔",
     "sa": "अस्य कृते मम समीपे अद्यापि विश्वसनीयं प्रमाणं नास्ति, अतः अहं न अनुमास्यामि। अन्यथा पृच्छतु, अथवा ऑनलाइन-स्रोतैः सह अन्वेष्टुं ResearchMind-1B इति वदतु।",
+    'brx': 'बेनि थाखाय आंनाव दासिमबो फोथायजाथाव फोरमान गैया, बेनिखायनो आं अंदाज होनाय नङा। गुबुन रोखोमै सों, एबा online फुंखाजों बिजिरनो ResearchMind-1B खौ बुं।',
+    'doi': "इस लेई मेरे कोल अजें भरोसेजोग सबूत नेईं ऐ, इस लेई अ'ऊं अंदाजा नेईं लाना। कुसै होर चाल्ली पुछो, जां online स्रोतां कन्नै जांच लेई ResearchMind-1B गी आखो।",
+    'ks': 'اَتھ خٲطرٕ چھُ نَہ مؠ پؠٹھ وَنؠ تام قٲبلِ اِعتِماد ثُبوت، تَمؠ سۭتۍ کَرٕ نَہ بۄ اَندازٕ۔ بیٚیِہ طٔریٖقَس سۭتۍ پٔرژھِو، یا آن لائن ماخَذَن سۭتۍ تَحقیق خٲطرٕ ResearchMind-1B س پٔرژھِو۔',
+    'kok': 'हाचे खातीर म्हजे कडेन अजून विस्वासाचो पुरावो ना, देखून हांव अंदाज लावचो ना. दुसरे तरेन विचारात, वा online स्रोतां सयत तपासूक ResearchMind-1B क सांगात.',
+    'mai': 'एकरा लेल हमरा लग अखन धरि विश्वसनीय प्रमाण नहि अछि, तेँ हम अंदाज नहि लगायब। दोसर तरीकासँ पुछू, वा online स्रोतक संग जाँच लेल ResearchMind-1B केँ कहू।',
+    'mni': 'ꯃꯁꯤꯒꯤꯗꯃꯛ ꯑꯩꯒꯤ ꯃꯅꯥꯛꯇꯥ ꯍꯧꯖꯤꯛ ꯐꯥꯎꯕꯥ ꯌꯥꯕꯥ ꯄꯔꯃꯥꯟ ꯂꯩꯇꯦ, ꯃꯔꯝ ꯑꯗꯨꯅꯥ ꯑꯩꯅꯥ ꯑꯅꯤꯡꯕꯥ ꯇꯧꯔꯣꯏ. ꯑꯇꯣꯞꯄꯥ ꯃꯑꯣꯡꯗꯥ ꯍꯪꯕꯤꯌꯨ, ꯅꯠꯇꯔꯒꯥ online ꯍꯧꯔꯛꯐꯝꯁꯤꯡꯒꯥ ꯂꯣꯏꯅꯅꯥ ꯊꯤꯖꯤꯟꯕꯤꯅꯕꯥ ResearchMind-1B ꯗꯥ ꯍꯥꯏꯕꯤꯌꯨ.',
+    'ne': 'यसका लागि मसँग अझै भरपर्दो प्रमाण छैन, त्यसैले म अनुमान लगाउँदिनँ। अर्को तरिकाले सोध्नुहोस्, वा online स्रोतहरूसँग अनुसन्धान गर्न ResearchMind-1B लाई भन्नुहोस्।',
+    'sat': 'ᱱᱚᱣᱟ ᱞᱟᱹᱜᱤᱫ ᱤᱧ ᱛᱷᱮᱱ ᱱᱤᱛᱚᱜ ᱯᱚᱛᱤᱭᱟᱹᱣ ᱯᱨᱚᱢᱟᱱ ᱵᱟᱹᱱᱩᱜᱼᱟ, ᱚᱱᱟᱛᱮ ᱤᱧ ᱵᱟᱹᱧ ᱟᱸᱫᱟᱡᱟ᱾ ᱮᱴᱟᱜ ᱞᱮᱠᱟ ᱛᱮ ᱠᱩᱠᱞᱤ ᱢᱮ, ᱥᱮ online ᱥᱩᱛᱨᱚ ᱥᱟᱶ ᱥᱮᱸᱫᱽᱨᱟ ᱞᱟᱹᱜᱤᱫ ResearchMind-1B ᱢᱮᱛᱟᱭ ᱢᱮ᱾',
+    'sd': 'ان لاءِ مون وٽ اڃا قابلِ اعتماد ثبوت ناهي، ان ڪري مان اندازو نه لڳائيندس. ٻي طرح پڇو، يا online ذريعن سان تحقيق لاءِ ResearchMind-1B کي چئو.',
 }
 _ROMANIZED_ABSTAIN: dict[str, str] = {
     "hi": "Iske liye mere paas abhi vishwasniya pramaan nahi hai, isliye main andaaza nahi lagaunga. Doosre tareeke se poochh kar dekhen, ya ResearchMind-1B se online sources ke saath jaanch karwayen.",
@@ -719,6 +877,15 @@ _ROMANIZED_ABSTAIN: dict[str, str] = {
     "or": "Ethipain mo paakhare eparjyanta nirbharajogya pramana naahin, tenu mun anumana karibi naahin. Alagaa bhaabe pacharantu, kimba online utsa saha jaanch karibaaku ResearchMind-1B ku kuhantu.",
     "as": "Iyar babe mur osorot etiyao nirbhorjugyo proman nai, xehe moi onuman nokoron. Beleg dhorone xudhi saok, ba online utxore onuxondhan koriboloi ResearchMind-1B k koouk.",
     "sa": "Asya krute mama sameepe adyaapi vishvasaneeyam pramaanam naasti, atah aham na anumaasyaami. Anyathaa prichchhatu, athavaa online-srotaih saha anveshtum ResearchMind-1B iti vadatu.",
+    'brx': 'Beni thakhai angnao dasimbo fothaijathao forman gaiya, benikhainw ang andaaj honai nonga. Gubun rokhome song, eba online fungkhajwng bijirnw ResearchMind-1B khou bung.',
+    'doi': 'Is lei mere kol aje bharosejog saboot nein ae, is lei aauun andaaza nein laana. Kusai hor challi puchho, jaan online srotaan kannai jaanch lei ResearchMind-1B gi aakho.',
+    'ks': 'Ath khaatir chhu na me peth wani taam qaabil-e-aitmaad saboot, tami sith kara na boh andaaza. Beyi tareeqas sith parchhiv, ya online maakhazan sith tehqeeq khaatir ResearchMind-1B as parchhiv.',
+    'kok': 'Haache khaatir mhaje kaden ajun visvaasaacho puraavo naa, dekhun hanv andaaj laavcho naa. Dusre teren vichaaraat, va online srotaan soit tapaasuk ResearchMind-1B k saangaat.',
+    'mai': 'Ekra lel hamra lag akhan dhari vishvasniya pramaan nahi achhi, ten ham andaaj nahi lagaayab. Dosar tareekasan puchhu, va online strotak sang jaanch lel ResearchMind-1B ken kahu.',
+    'mni': 'Masigidamak eigee manaakta houjik phaoba yaaba parmaan leite, maram aduna eina aningba touroid. Atoppa maongda hangbiyu, nattraga online hourakphamsingga loinana thijinbinaba ResearchMind-1B da haibiyu.',
+    'ne': 'Yaska laagi masanga ajhai bharpardo pramaan chhaina, tyasaile ma anumaan lagaaundina. Arko tarikaale sodhnuhos, wa online strotaharusanga anusandhaan garna ResearchMind-1B laai bhannuhos.',
+    'sat': 'Nowa lagid in then nitog potiyaw proman banuga, onate in bang andaja. Etag leka te kukli me, se online sutro saw sendra lagid ResearchMind-1B metay me.',
+    'sd': 'In laai moon wat ajaan qaabil-e-aitmaad saboot naahay, in kare maan andaazo na lagaaiendus. Bii tarah puchho, ya online zariyun saan tehqeeq laai ResearchMind-1B khe chao.',
 }
 
 
@@ -797,9 +964,14 @@ def suggestions_for(code: str,
 SCRIPT_BY_CODE = {"hi":"Devanagari","mr":"Devanagari","sa":"Devanagari",
  "te":"Telugu","ta":"Tamil","kn":"Kannada","ml":"Malayalam",
  "bn":"Bengali","as":"Assamese","gu":"Gujarati","pa":"Gurmukhi",
- "or":"Odia","ur":"Urdu (Nastaliq)"}
+ "or":"Odia","ur":"Urdu (Nastaliq)",
+ "brx":"Devanagari","doi":"Devanagari","kok":"Devanagari",
+ "mai":"Devanagari","ne":"Devanagari",
+ "ks":"Perso-Arabic (Devanagari also accepted — match the user)",
+ "sd":"Arabic (Sindhi; Devanagari also accepted — match the user)",
+ "mni":"Meitei Mayek","sat":"Ol Chiki"}
 _NAME_TABLE = {
- "lokesh": {"te":"లోకేష్","hi":"लोकेश","mr":"लोकेश","sa":"लोकेशः","ta":"லோகேஷ்","kn":"ಲೋಕೇಶ್","ml":"ലോകേഷ്","bn":"লোকেশ","as":"লোকেশ","gu":"લોકેશ","pa":"ਲੋਕੇਸ਼","or":"ଲୋକେଶ","ur":"لوکیش"},
+ "lokesh": {"te":"లోకేష్","hi":"लोकेश","mr":"लोकेश","sa":"लोकेशः","ta":"லோகேஷ்","kn":"ಲೋಕೇಶ್","ml":"ലോകേഷ്","bn":"লোকেশ","as":"লোকেশ","gu":"લોકેશ","pa":"ਲੋਕੇਸ਼","or":"ଲୋକେଶ","ur":"لوکیش","brx":"लोकेश","doi":"लोकेश","kok":"लोकेश","mai":"लोकेश","ne":"लोकेश","ks":"لوکیش","sd":"لوڪيش","mni":"ꯂꯣꯀꯦꯁ","sat":"ᱞᱚᱠᱮᱥ"},
  "chamakuri": {"te":"చమకూరి","hi":"चमकुरी","ta":"சமகூரி","kn":"ಚಮಕೂರಿ","ml":"ചമകൂരി","bn":"চমকুরি","gu":"ચમકુરી","pa":"ਚਮਕੁਰੀ","or":"ଚମକୁରି","ur":"چمکوری"},
  "india": {"te":"భారతదేశం","hi":"भारत","ta":"இந்தியா","kn":"ಭಾರತ","ml":"ഇന്ത്യ","bn":"ভারত","gu":"ભારત","pa":"ਭਾਰਤ","or":"ଭାରତ","ur":"بھارت"},
  "hyderabad": {"te":"హైదరాబాద్","hi":"हैदराबाद","ta":"ஹைதராபாத்","kn":"ಹೈದರಾಬಾದ್","ml":"ഹൈദരാബാദ്","bn":"হায়দরাবাদ","gu":"હૈદરાબાદ","pa":"ਹੈਦਰਾਬਾਦ","or":"ହାଇଦ୍ରାବାଦ","ur":"حیدرآباد"},
@@ -818,12 +990,18 @@ def script_ok(text: str, code: str) -> bool:
     if code in ("en", "de") or not text:
         return True
     detected = detect_language(text)
-    if code in ("hi", "mr", "sa"):
+    if code in ("hi", "mr", "sa", "brx", "doi", "kok", "mai",
+                "ne"):
         return bool(_DEVANAGARI.search(text))
     if code in ("bn", "as"):
         return bool(_BENGALI.search(text))
-    if code == "ur":
-        return bool(_ARABIC.search(text))
+    if code == "mni":
+        # Meitei Mayek primary; Bengali-script Manipuri is also
+        # legitimate published usage, so accept either script.
+        return detected == "mni" or bool(_BENGALI.search(text))
+    if code in ("ur", "ks", "sd"):
+        return bool(_ARABIC.search(text)
+                    or _DEVANAGARI.search(text))
     return detected == code
 
 def script_instruction(code: str, script: str | None = None) -> str:
@@ -890,6 +1068,15 @@ _APOLOGIES: dict[str, tuple[str, str, str]] = {
     "sa": ("अहो, क्षम्यताम्! मया त्रुटिः कृता — अहं तत् संशोधयामि।",
            "अहं त्रुटिपूर्णां लिपिं प्रयुक्तवान्।",
            "अहं त्रुटिपूर्णं स्रोतं प्रयुक्तवान्।"),
+    'brx': ('निमाहा होदो! आं गोरोन्थि खालामबाय — आं बेखौ थार खालामगोन।', 'आं गोरोन्थि हांखो बाहायबाय।', 'आं गोरोन्थि फुंखा बाहायबाय।'),
+    'doi': ("माफ करेओ! मेरेआ कोला गलती होई गेई — अ'ऊं इसगी ठीक करदा आं।", 'मैं गलत लिपि बरती।', 'मैं गलत स्रोत बरतेआ।'),
+    'ks': ('ماف کٔرِو! مؠ گٔیہِ غَلطی — بۄ کَرٕ یہِ ٹھیٖک۔', 'مؠ اِستِمال کٔر غَلط رَسمُ الخَط۔', 'مؠ اِستِمال کٔر غَلط ماخَذ۔'),
+    'kok': ('माफ करात! म्हजी चूक जाली — हांव ती दुरुस्त करता.', 'हांवें चुकीची लिपी वापरली.', 'हांवें चुकीचो स्रोत वापरला.'),
+    'mai': ('क्षमा करू! हमरा सँ गलती भऽ गेल — हम एकरा ठीक करैत छी।', 'हम गलत लिपिक प्रयोग केलहुँ।', 'हम गलत स्रोतक प्रयोग केलहुँ।'),
+    'mni': ('ꯂꯥꯟꯖꯔꯦ! ꯑꯩ ꯁꯣꯢꯈꯔꯦ — ꯑꯩꯅꯥ ꯃꯁꯤ ꯆꯨꯝꯊꯣꯛꯀꯅꯤ.', 'ꯑꯩꯅꯥ ꯑꯔꯥꯟꯕꯥ ꯃꯌꯦꯛ ꯁꯤꯖꯤꯟꯅꯈꯤ.', 'ꯑꯩꯅꯥ ꯑꯔꯥꯟꯕꯥ ꯍꯧꯔꯛꯐꯝ ꯁꯤꯖꯤꯟꯅꯈꯤ.'),
+    'ne': ('माफ गर्नुहोस्! मबाट गल्ती भयो — म यसलाई सच्याउँछु।', 'मैले गलत लिपि प्रयोग गरें।', 'मैले गलत स्रोत प्रयोग गरें।'),
+    'sat': ('ᱤᱠᱟᱹ ᱠᱟᱹᱧ ᱢᱮ! ᱤᱧ ᱵᱷᱩᱞ ᱠᱮᱫᱟ᱾ — ᱤᱧ ᱱᱚᱣᱟ ᱛᱷᱤᱠ ᱠᱟᱱᱟ᱾', 'ᱤᱧ ᱵᱷᱩᱞ ᱚᱞᱚᱞ ᱵᱮᱵᱷᱟᱨ ᱠᱮᱫᱟ᱾', 'ᱤᱧ ᱵᱷᱩᱞ ᱥᱩᱛᱨᱚ ᱵᱮᱵᱷᱟᱨ ᱠᱮᱫᱟ᱾'),
+    'sd': ('معافي ڏيو! مون کان غلطي ٿي وئي — مان ان کي درست ڪريان ٿو.', 'مون غلط رسم الخط استعمال ڪيو.', 'مون غلط ذريعو استعمال ڪيو.'),
 }
 
 _APOLOGY_MARKERS = (
@@ -899,6 +1086,9 @@ _APOLOGY_MARKERS = (
     "ക്ഷമിക്കണം", "दुःखित", "দুঃখিত", "માફ", "ਮਾਫ਼",
     "ଦୁଃଖିତ", "معاف", "manninchandi", "maaf keejiye",
     "maaf karo", "kshamisi", "mannikkavum", "dukkhito",
+    "निमाहा", "खिमा", "माफ करात", "क्षमा करू", "माफ गर्नुहोस्",
+    "ꯂꯥꯟꯖꯔꯦ", "ᱤᱠᱟᱹ", "معافي", "ماف کٔرِو",
+    "nimaha hodo", "lanjare", "maaf garnuhos", "ika kanj me",
 )
 
 
@@ -925,6 +1115,15 @@ _ROMANIZED_APOLOGIES: dict[str, tuple[str, str, str]] = {
     "ur": ("Are, maaf keejiye! Mujh se galti ho gayi — main ise durust kar deta hoon.",
            "Maine galat rasm-ul-khat istemaal kiya.",
            "Maine galat maakhaz istemaal kiya."),
+    'brx': ('Nimaha hodo! Ang gwrwnthi khalaambai — ang bekhou thaar khalaamgwn.', 'Ang gwrwnthi haangkho baahaai-bai.', 'Ang gwrwnthi fungkha baahaai-bai.'),
+    'doi': ('Maaf kareo! Merea kola galti hoi gei — aauun isgi theek karda aan.', 'Main galat lipi barti.', 'Main galat strot barteaa.'),
+    'ks': ('Maaf kariv! Me gai galti — boh kara yi theek.', 'Me istemaal kar galat rasm-ul-khat.', 'Me istemaal kar galat maakhaz.'),
+    'kok': ('Maaf koraat! Mhaji chook zaali — hanv ti durust korta.', 'Hanven chukichi lipi vaaparli.', 'Hanven chukicho strot vaaparla.'),
+    'mai': ('Kshamaa karu! Hamra san galti bha gel — ham ekra theek karait chhi.', 'Ham galat lipik prayog kelahun.', 'Ham galat strotak prayog kelahun.'),
+    'mni': ('Lanjare! Ei soikhre — eina masi chumthokkani.', 'Eina aranba mayek sijinnakhi.', 'Eina aranba hourakpham sijinnakhi.'),
+    'ne': ('Maaf garnuhos! Maabaata galti bhayo — ma yaslaai sachyaauchhu.', 'Maile galat lipi prayog garen.', 'Maile galat strot prayog garen.'),
+    'sat': ('Ika kanj me! In bhul keda — in nowa thik kana.', 'In bhul olol bebohar keda.', 'In bhul sutro bebohar keda.'),
+    'sd': ('Maafi diyo! Moon khaan galti thi wai — maan in khe durust karaan tho.', 'Moon galat rasm-ul-khat istemaal kayo.', 'Moon galat zariyo istemaal kayo.'),
 }
 
 

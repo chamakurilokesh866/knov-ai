@@ -45,10 +45,14 @@ class RouteLanguageTests(unittest.TestCase):
         self.assertEqual(r.source, "fallback-lowconf")
         self.assertEqual(r.code, detect_language("kemon achen apni"))
 
-    def test_unsupported_sd_falls_back(self):
+    def test_sd_supported_since_22lang(self):
+        # Sindhi gained picker/templates in the 22-language
+        # upgrade, so its existing sd-Latn label is now accepted
+        # instead of falling back.
         r = route_language("tavhan kiyan aahiyo", detect_language,
                            scores_fn=scores(**{"sd-Latn": 0.95}))
-        self.assertEqual(r.source, "fallback-lowconf")
+        self.assertEqual(r.source, "indic-lid")
+        self.assertEqual((r.code, r.script), ("sd", "Latn"))
 
     def test_native_script_never_calls_model(self):
         def boom(text):

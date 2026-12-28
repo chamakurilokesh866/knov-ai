@@ -32,7 +32,7 @@ state with suggestion cards, and a bottom composer whose bottom row
 holds the attach button, the model chooser pill (Auto / WiseNtry-1B /
 CodeMind-1B; 2B/3B shown as coming soon) and an Auto switch. No build step and no external assets for the core UI, so
 it works offline. The only CDN use is lazy: Tesseract.js (OCR,
-all WiseNtry languages) and pdf.js (rendering scanned PDF pages for OCR) load on
+Tesseract-trained WiseNtry languages + same-script fallbacks) and pdf.js (rendering scanned PDF pages for OCR) load on
 demand when a user uploads an image or a scanned PDF.
 
 Honesty note: "WiseNtry-1B" is the product name of our retrieval +
@@ -1786,7 +1786,7 @@ body.light .tools-status.err{color:#b91c1c}
       <div class="view-inner"><h2 class="view-title">Training Dashboard</h2>
       <p class="view-sub">Our own WiseNtry model family. Static registry snapshot (updated 2026-12-15) — live training telemetry is not connected yet, so loss/GPU figures update when a run finishes, never faked.</p>
       <div class="studio-grid">
-      <div class="studio-card"><h3>WiseNtry-1B · training</h3><p class="helper">Base an open-weight 1.5B instruct model (1.5B parameters — product name says 1B, documented accurately; not 3B, not from scratch). QLoRA on Kaggle T4, 28,150 examples (SQuAD v2 20k + Dolly 8k + CV templates 150), 2 epochs. Loss/eval: pending run completion.</p></div>
+      <div class="studio-card"><h3>WiseNtry-1B · training</h3><p class="helper">Base: an open-weight 1.5B instruct model (1.5B parameters — product name says 1B, documented accurately; not 3B, not from scratch). QLoRA on Kaggle T4, 28,150 examples (SQuAD v2 20k + Dolly 8k + CV templates 150), 2 epochs. Loss/eval: pending run completion.</p></div>
       <div class="studio-card"><h3>VisionMind-1B · trained</h3><p class="helper">SD1.5 LoRA (~1.07B total), COCO 5,000 pairs, 1,500 steps, final loss 0.2168. CLIPScore 0.3216 → 0.3354. Adapter saved on Kaggle; hosting swap via IMAGE_BASE_URL pending.</p></div>
       <div class="studio-card"><h3>Versions</h3><p class="helper">WiseNtry v1 training · v2 prepared (1,361 instruction examples, coding + conversation) · v3 Indian languages planned (~60k Indic mix). CodeMind/ResearchMind are agent personas over the shared engine today.</p></div>
       <div class="studio-card"><h3>Provider priority</h3><p class="helper">Own WiseNtry models first (WISENTRY_* endpoint), then own-hosted LLM_*, then external third-party provider/Open-weight fallbacks — always disclosed, never presented as proprietary.</p></div>
@@ -2036,6 +2036,15 @@ body.light .tools-status.err{color:#b91c1c}
               <option value="or">ଓଡ଼ିଆ (Odia)</option>
               <option value="as">অসমীয়া (Assamese)</option>
               <option value="ur">اردو (Urdu)</option>
+              <option value="mai">मैथिली (Maithili)</option>
+              <option value="ks">کٲشُر (Kashmiri)</option>
+              <option value="sat">ᱥᱟᱱᱛᱟᱲᱤ (Santali)</option>
+              <option value="ne">नेपाली (Nepali)</option>
+              <option value="doi">डोगरी (Dogri)</option>
+              <option value="kok">कोंकणी (Konkani)</option>
+              <option value="mni">ꯃꯩꯇꯩꯂꯣꯟ (Manipuri)</option>
+              <option value="sd">سنڌي (Sindhi)</option>
+              <option value="brx">बर' (Bodo)</option>
               <option value="sa">संस्कृतम् (Sanskrit)</option>
               <option value="de">Deutsch (German)</option>
             </select>
@@ -2094,6 +2103,11 @@ body.light .tools-status.err{color:#b91c1c}
               <option value="bn">বাংলা</option><option value="gu">ગુજરાતી</option>
               <option value="pa">ਪੰਜਾਬੀ</option><option value="or">ଓଡ଼ିଆ</option>
               <option value="as">অসমীয়া</option><option value="ur">اردو</option>
+              <option value="mai">मैथिली</option><option value="ks">کٲشُر</option>
+              <option value="sat">ᱥᱟᱱᱛᱟᱲᱤ</option><option value="ne">नेपाली</option>
+              <option value="doi">डोगरी</option><option value="kok">कोंकणी</option>
+              <option value="mni">ꯃꯩꯇꯩꯂꯣꯟ</option><option value="sd">سنڌي</option>
+              <option value="brx">बर'</option>
               <option value="sa">संस्कृतम्</option><option value="de">Deutsch</option>
             </select>
           </span>
@@ -2931,7 +2945,7 @@ function loadScript(src) {
   return scriptCache[src];
 }
 async function ocrImage(image, label) {
-  uploadStatus("Loading OCR engine (Tesseract.js, all WiseNtry languages)… first use downloads it.");
+  uploadStatus("Loading OCR engine (Tesseract.js, trained WiseNtry languages + script fallbacks)… first use downloads it.");
   await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
   const worker = await Tesseract.createWorker("eng+deu+hin+tel+tam+kan+mal+mar+ben+guj+pan+ori+urd+asm+san", 1, {
     logger: m => {
@@ -3922,7 +3936,9 @@ function addGallery(col, images, kind) {
 }
 const TTS_LOCALES = {en:"en-US",de:"de-DE",hi:"hi-IN",te:"te-IN",
   ta:"ta-IN",kn:"kn-IN",ml:"ml-IN",mr:"mr-IN",bn:"bn-IN",
-  gu:"gu-IN",pa:"pa-IN",or:"or-IN",as:"as-IN",ur:"ur-PK",sa:"sa-IN"};
+  gu:"gu-IN",pa:"pa-IN",or:"or-IN",as:"as-IN",ur:"ur-PK",sa:"sa-IN",
+  mai:"mai-IN",ks:"ks-IN",sat:"sat-IN",ne:"ne-IN",doi:"doi-IN",
+  kok:"kok-IN",mni:"mni-IN",sd:"sd-IN",brx:"brx-IN"};
 function replyMore() {
   const d = el("details", "reply-more");
   d.appendChild(el("summary", "", "More"));

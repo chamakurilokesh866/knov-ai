@@ -11,7 +11,8 @@ Task flow in chat: assistant message carries action buttons
 (Add files / Start / Cancel) from the server task state; files
 are sent to /api/task/files, confirmation to /api/task/confirm,
 and the result returns in chat with a download button.  OCR uses
-Tesseract.js with language data for all WiseNtry languages
+Tesseract.js with language data for the WiseNtry languages
+Tesseract actually trains (see rag/taskflow.py honesty split)
 (eng+deu+hin+tel+tam+kan+mal+mar+ben+guj+pan+ori+urd+asm+san);
 extracted text goes to the server for cleaning/PDF.
 
@@ -80,7 +81,7 @@ body.light .task-actions button:hover{background:rgba(0,0,0,.05)}
 <script>
 (function () {
   "use strict";
-  var OCR_LANGS = "eng+deu+hin+tel+tam+kan+mal+mar+ben+guj+pan+ori+urd+asm+san";
+  var OCR_LANGS = "eng+deu+hin+tel+tam+kan+mal+mar+ben+guj+pan+ori+urd+asm+san+nep+snd";
   var pendingTask = null;
 
   function byId(id) { return document.getElementById(id); }
@@ -191,14 +192,15 @@ body.light .task-actions button:hover{background:rgba(0,0,0,.05)}
       "works anywhere.";
   }
 
-  /* ---- OCR: all WiseNtry languages ---- */
+  /* ---- OCR: Tesseract-trained WiseNtry languages ---- */
   function installOcr() {
     if (typeof ocrImage !== "function" || ocrImage.__wisentryAllLangs) return;
     var allLangs = async function (image, label) {
       if (typeof uploadStatus === "function")
-        uploadStatus("Loading OCR engine (all languages: Telugu, " +
-          "Hindi, Tamil, Kannada, Malayalam, Bengali, Gujarati, " +
-          "Punjabi, Odia, Urdu, German, English)… first use " +
+        uploadStatus("Loading OCR engine (Telugu, Hindi, " +
+          "Tamil, Kannada, Malayalam, Bengali, Gujarati, " +
+          "Punjabi, Odia, Urdu, Nepali, Sindhi, German, " +
+          "English + same-script fallbacks)… first use " +
           "downloads it.");
       await loadScript(
         "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");

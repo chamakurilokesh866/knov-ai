@@ -11,7 +11,13 @@ Fallback-safe by design, per workspace/knov-lid-eval/REPORT.md:
 explicit user choice and native Indic script never reach the model,
 Latin-script input needs >= 2 words, hi-Latn+ur-Latn merge to Hindi,
 only confidence >= WISENTRY_LID_MIN_CONF (0.55) for a WiseNtry-supported
-code is accepted (sd/si fall back), hard timeout
+code is accepted (si falls back; sd is supported since the
+22-language upgrade, its sd/sd-Latn labels already existed), hard
+timeout.  The model has NO labels for brx/doi/ks/kok/mai/mni/ne/sat
+(checked against LABELS below), so those languages never come from
+the model: native script and romanized keyword detection in
+rag.languages handle them, and a low-confidence/other result falls
+back to that detector unchanged.
 WISENTRY_LID_TIMEOUT_MS (250 ms), and ANY error returns the existing
 detector's answer.  No sidecar configured = behaviour unchanged.
 This is a third-party model, not a WiseNtry model; see
@@ -38,15 +44,19 @@ LABELS = (
     "ml-Latn", "mr-Latn", "pa-Latn", "sd-Latn", "si-Latn",
     "ta-Latn", "te-Latn", "ur-Latn", "en", "other",
 )
-# WiseNtry reply languages the model can name.  sd/si detected but no
-# WiseNtry reply templates -> fallback.  de/or/as/sa have no label and
-# stay with the deterministic detector via other/low-confidence.
+# WiseNtry reply languages the model can name.  si detected but no
+# WiseNtry reply templates -> fallback.  de/or/as/sa and the other
+# eight scheduled languages (brx/doi/ks/kok/mai/mni/ne/sat) have no
+# label and stay with the deterministic detector via
+# other/low-confidence.  sd gained templates in the 22-language
+# upgrade, so its existing labels are now accepted.
 SUPPORTED = frozenset(
-    {"en", "hi", "te", "ta", "kn", "ml", "mr", "bn", "gu", "pa", "ur"})
+    {"en", "hi", "te", "ta", "kn", "ml", "mr", "bn", "gu", "pa",
+     "ur", "sd"})
 _DIM = 384
 _NATIVE_INDIC = re.compile(
     "[ऀ-ॿঀ-৿਀-੿઀-૿଀-୿஀-௿ఀ-౿ಀ-೿"
-    "ഀ-ൿ؀-ۿ]")
+    "ഀ-ൿ؀-ۿ\u1c50-\u1c7f\uabc0-\uabff]")
 _WORDS = re.compile(r"[^\W\d_]+", re.UNICODE)
 
 
@@ -170,8 +180,11 @@ def _fallback(raw, fallback, source, confidence=None):
     code = fallback(raw)
     if _NATIVE_INDIC.search(raw or ""):
         script = "native"
-    elif code in SUPPORTED and code != "en" and any(
+    elif code not in ("en", "de") and any(
             "a" <= c.lower() <= "z" for c in (raw or "")):
+        # Deterministic romanized detection (incl. the eight
+        # scheduled languages the model cannot name) is Latin
+        # script by construction: reply romanized, not native.
         script = "Latn"
     else:
         script = None
