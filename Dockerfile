@@ -45,11 +45,24 @@ RUN pip install --no-cache-dir -r requirements.txt
 # llama-server runtime libs (binary needs GLIBC <= 2.34, libstdc++,
 # libgomp; libssl3 already ships with the slim base).
 ARG KNOV_LID
-RUN if [ "$KNOV_LID" = "1" ]; then \
-      apt-get update \
-   && apt-get install -y --no-install-recommends libstdc++6 libgomp1 \
-   && rm -rf /var/lib/apt/lists/*; \
-    fi
+# Server OCR: Tesseract (Apache-2.0) + Indic/German language data.
+# Light (~tens of MB, low RAM) so it fits beside the LID sidecar on
+# a 512 MB host; rag/taskflow.py uses it when present and the
+# browser Tesseract.js path remains the fallback. KNOV_OCR=0 skips.
+ARG KNOV_OCR=1
+RUN apt-get update \
+ && if [ "$KNOV_LID" = "1" ]; then \
+      apt-get install -y --no-install-recommends libstdc++6 libgomp1; \
+    fi \
+ && if [ "$KNOV_OCR" = "1" ]; then \
+      apt-get install -y --no-install-recommends \
+        tesseract-ocr tesseract-ocr-deu tesseract-ocr-hin \
+        tesseract-ocr-mar tesseract-ocr-san tesseract-ocr-tel \
+        tesseract-ocr-tam tesseract-ocr-kan tesseract-ocr-mal \
+        tesseract-ocr-ben tesseract-ocr-asm tesseract-ocr-guj \
+        tesseract-ocr-pan tesseract-ocr-ori tesseract-ocr-urd; \
+    fi \
+ && rm -rf /var/lib/apt/lists/*
 COPY --from=lid-fetch /opt/llama /opt/llama
 COPY --from=lid-fetch /opt/lid /opt/lid
 

@@ -624,7 +624,7 @@ class RagWebApp:
                 # only) + ai_model in use — never the key.
                 **ai,
                 "upload": True,
-                "ocr": "browser",
+                "ocr": "server+browser" if server_tesseract_langs() else "browser",
                 "images": True,
                 "auto_routing": True,
                 "agents": ["auto", MODEL_NAME, CODEMIND_NAME,

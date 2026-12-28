@@ -33,6 +33,7 @@ never assumed.
 from __future__ import annotations
 
 import base64
+import functools
 import re
 import secrets
 import shutil
@@ -585,6 +586,7 @@ class TaskStore:
             task.ocr_text = ""
 
 
+@functools.lru_cache(maxsize=1)
 def server_tesseract_langs() -> list[str]:
     """Installed server tesseract languages, [] when unavailable."""
     exe = shutil.which("tesseract")
@@ -600,15 +602,52 @@ def server_tesseract_langs() -> list[str]:
         return []
 
 
+def ocr_lang_choice(language: str, installed: list[str]) -> str:
+    """Tesseract -l value for a Knov language.
+
+    Indic scripts run single-language: adding eng measurably hurts
+    (Telugu letters 90.3% tel-only vs 80.5% tel+eng on 29 scanned
+    pages, brasspage.com Telugu OCR test, 2026-11). Latin-script
+    German/English documents commonly mix both, so deu+eng.
+    """
+    primary = TESSERACT_LANGS.get(language, "eng")
+    if primary in ("eng", "deu"):
+        wanted = ["deu", "eng"] if primary == "deu" else ["eng", "deu"]
+    else:
+        wanted = [primary]
+    use = [lang for lang in wanted if lang in installed]
+    if not use and "eng" in installed:
+        use = ["eng"]
+    return "+".join(use)
+
+
+def _preprocess_for_ocr(raw: bytes) -> bytes:
+    """Grayscale + upscale small images to ~300 DPI equivalent."""
+    try:
+        import io
+
+        from PIL import Image
+
+        img = Image.open(io.BytesIO(raw))
+        img = img.convert("L")
+        if max(img.size) < 2000:
+            scale = min(3.0, 2000 / max(1, max(img.size)))
+            img = img.resize(
+                (int(img.size[0] * scale), int(img.size[1] * scale)),
+                Image.LANCZOS)
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        return buf.getvalue()
+    except Exception:
+        return raw
+
+
 def _server_ocr(files: list[dict], language: str) -> str:
     """OCR image bytes with server tesseract when really present."""
     langs = server_tesseract_langs()
     if not langs:
         return ""
-    wanted = [TESSERACT_LANGS.get(language, "eng"), "eng", "deu",
-              "hin", "tel"]
-    use = "+".join(dict.fromkeys(
-        lang for lang in wanted if lang in langs))
+    use = ocr_lang_choice(language, langs)
     if not use:
         return ""
     exe = shutil.which("tesseract")
@@ -620,8 +659,11 @@ def _server_ocr(files: list[dict], language: str) -> str:
             continue
         try:
             proc = subprocess.run(
-                [exe, "stdin", "stdout", "-l", use],
-                input=raw, capture_output=True, timeout=120)
+                [exe, "stdin", "stdout", "-l", use,
+                 "--oem", "1", "--psm", "3", "--dpi", "300",
+                 "-c", "preserve_interword_spaces=1"],
+                input=_preprocess_for_ocr(raw),
+                capture_output=True, timeout=120)
             if proc.returncode == 0:
                 texts.append(proc.stdout.decode("utf-8", "replace"))
         except Exception:
@@ -727,4 +769,5 @@ def cancelled_message(task: Task) -> str:
 __all__ = ["Task", "TaskStore", "detect_task", "execute_task",
            "is_yes", "is_no", "done_message", "cancelled_message",
            "TESSERACT_LANGS", "OCR_LANG_STRING",
-           "server_tesseract_langs", "TASK_TTL_SECONDS"]
+           "server_tesseract_langs", "ocr_lang_choice",
+           "TASK_TTL_SECONDS"]

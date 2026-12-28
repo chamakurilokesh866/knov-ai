@@ -28,3 +28,10 @@ unaffected. The browser receives only a short-lived ephemeral
 token minted server-side. Voice audio is streamed to that
 provider for the duration of a call, subject to the provider's
 terms and privacy policy.
+
+## Tesseract OCR (server + browser)
+
+Server OCR uses the Tesseract engine and language data
+(Apache-2.0) installed in the container image; browser OCR uses
+Tesseract.js (Apache-2.0) loaded lazily from CDN. Both are
+third-party engines, not Knov models. See `docs/OCR_MODELS.md`.
